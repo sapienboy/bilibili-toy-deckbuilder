@@ -1,38 +1,36 @@
 # 鲸落邮局
 
-> 寄件人填的是槐花街。可那条街，十三年前就沉到海底去了。
+> 十三年前，照潮城发大水。槐花街沉下去的时候，卖粥的老梁还在扯着嗓子吆喝。
 >
-> 有一封还热着。你闻，是街口梁记的粥。
+> 今夜，箱口挤出三封退信。你还没拆，屋里忽然响起一声吆喝。
+> 「滚烫的粥哎——」
 
-《鲸落邮局》是一款横屏单人卡牌冒险。你从阿翎、钟伯、砚璃和橘九里选一位投递员，带着三封退信出海。航程有三章，每章选一片海，走八站。下一章往哪儿去，靠岸再定。
+这是个横屏单人卡牌游戏。阿翎、钟伯、砚璃、橘九，挑一个人带信上船。每章有两片海，挑一片走八站。
 
-![钟伯与钟表巨人，第二章无昼钟庭](docs/review/clock-landing.webp)
+![砚璃对阵钟表巨人](docs/review/clock-landing.webp)
 
-## 下载试航版 0.6.0
+## 试航 0.6.0
 
-- **[Windows 免安装版](downloads/WhalefallPost-Windows-x64.zip)**：打开链接，点 **Download raw file**，解压后双击 `WhalefallPost.exe`。不需要装 Godot。按 F11 切换全屏。
-- **[网页版](downloads/WhalefallPost-Web.zip)**：下载并解压，在有 `index.html` 的目录启动本地 HTTP 服务。装了 Python 3 的话，打开终端运行下面这行，再访问 [本机邮局](http://127.0.0.1:8765/)。
+[Windows 免安装版](downloads/WhalefallPost-Windows-x64.zip) · [网页版](downloads/WhalefallPost-Web.zip)
+
+**Windows**：打开下载页，点 **Download raw file**。解压后双击 `WhalefallPost.exe`，不用装 Godot。按 F11 切换全屏。
+
+**网页**：解压后，在有 `index.html` 的目录运行下面这行（需要 Python 3），再打开 [127.0.0.1:8765](http://127.0.0.1:8765/)。
 
 ```sh
 python -m http.server 8765 --bind 127.0.0.1
 ```
 
-网页和 Windows 版的存档不互通。网页版下次要用同一个浏览器和地址（包括端口）才能接着玩。B 站 Toy 平台还没提交审核，暂时没有站内游玩入口。
+网页存档和 Windows 存档不互通。下次在网页接着玩，用同一个浏览器和地址。B 站 Toy 暂未提交审核。
 
-## 上船以后
+## 随船手记
 
-点「启程」选投递员。每人从平潮开始，打过一档才开下一档。四个人用同一套难度规则，但通关进度分开记。选人页和航程中的暂停菜单都能打开「难度介绍」。
+> 钟伯若想下场一开打就摸到「破晓铁舟」，眼下就能寄出去。收件人一栏，还是钟伯。
 
-打一张牌有时只是为了凑齐三枚邮戳。邮戳一组一组结算，攒起来的潮可以带到下一场。第二轮起，有些敌招会送来一封可以截的信。你可以转投拆招，也可以付血自拆，拿它的戳来凑自己的连招。手里要是有张好牌舍不得打，还可以花 1 能，把它装进信封寄到下一战。
+牌往战场上一拖就能打，拖回手里就算了。打牌盖戳，够三枚就出连招。有张牌想留给下一战，拖到信封上，确认寄出花 1 能。
 
-拖牌出手，拖回牌区就取消。想看敌人下回合要做什么，点「意图」；想集中打一个敌人或部位，直接点它。航程会自动保存。想留一份不被新航程覆盖的进度，就去「暂停 → 存档」选一个手动档。更多操作见[按键与存档](docs/quick-start.md)。
-
-## 这一版做到了哪儿
-
-0.6.0 加入五档海况，电脑和触屏共用横屏战场。这一版已经能跑完三章，有 288 张角色牌、18 名守门人和 60 场奇遇。Windows 包已试过启动和退出；网页包已在本地 Chrome 试过出海、存档和刷新读回。真人通关用时和手机真机触控还没测完。
-
-[进展与验收](docs/status.md) · [五档实测](docs/difficulty-measurement.md) · [玩家手册](docs/world.md)
+[按键和存档](docs/quick-start.md) · [玩家手册](docs/world.md) · [这版的进展](docs/status.md)
 
 ## 从源码运行
 
-用 [Godot 4.5.1 标准版](https://godotengine.org/download/archive/4.5.1-stable/) 导入 [game/project.godot](game/project.godot)，等资源导入完成后按 F5 运行。[规则和代码索引](docs/dev-contract.md) · [构建与复验](docs/technology.md) · [协作流程](docs/workflow.md)。字体和第三方组件的许可可在游戏内「设置 → 制作与许可」查看。
+用 [Godot 4.5.1](https://godotengine.org/download/archive/4.5.1-stable/) 导入 [game/project.godot](game/project.godot)，等资源导入完，按 F5。[构建说明](docs/technology.md) · [协作流程](docs/workflow.md)
