@@ -1,0 +1,226 @@
+extends RefCounted
+## Encounter-only powers. Each rule has one numeric parameter so the face,
+## upgrade, stacked icon and actual effect use the same total.
+const RANKS=[1,1,1,2,2,2,3,3]
+const OFFSET=64
+# Name, energy, suit, effect, base, upgrade. IDs are stable save data.
+const CARDS=[
+	[
+		["燕衔针",1,2,"swallow_pin",1,2],
+		["拂衣诀",0,1,"brush_cloak",4,6],
+		["过江帖",1,0,"river_post",5,7],
+		["磨剑石",1,0,"whetstone",4,6],
+		["双生翎",1,2,"twin_plumes",6,9],
+		["掌中风",1,1,"palm_wind",2,3],
+		["白虹贯日",1,2,"sun_halo",1,2],
+		["归雁阵",1,0,"geese",1,2]
+	],[
+		["压浪符",1,1,"wave_seal",2,3],
+		["倒钩藤",1,0,"hook_vine",1,2],
+		["铜鳞衣",0,2,"bronze_coat",6,9],
+		["归帆索",1,2,"mooring",3,5],
+		["龙骨钉",1,0,"keel_spike",5,8],
+		["抱礁印",1,1,"reef_seal",6,9],
+		["灯船引",1,1,"lightship",6,9],
+		["北溟垒",1,0,"north_wall",2,4]
+	],[
+		["漏月砚",1,1,"moon_ink",1,2],
+		["绛雪香",0,0,"red_incense",2,4],
+		["眠珠",1,1,"sleep_pearl",3,5],
+		["萤灯渡",1,0,"firefly",4,6],
+		["纸人听雨",1,2,"paper_doll",1,2],
+		["冰壶心",1,2,"ice_heart",4,6],
+		["蝶返魂",0,2,"butterfly",5,8],
+		["一枕星河",1,0,"star_pillow",4,6]
+	],[
+		["猫眼秤",1,1,"cat_scale",1,2],
+		["金线团",1,0,"gold_thread",4,6],
+		["小夜市",1,1,"night_market",4,6],
+		["鱼签筒",1,0,"fish_sticks",4,6],
+		["赊月钱",0,2,"moon_debt",2,3],
+		["鼠来宝",1,1,"mouse_gift",6,9],
+		["摆渡钱",0,2,"ferry_coin",1,2],
+		["千斤坠",1,2,"plummet",1,2]
+	]
+]
+const TERMS={
+	"swallow_pin":"每轮首次连出两张异色牌，得%d羽",
+	"brush_cloak":"每轮首次消耗羽，得%d盾",
+	"river_post":"每轮首次潮后接刃，穿盾%d伤",
+	"whetstone":"每轮首次追斩后，下次牌击加%d伤",
+	"twin_plumes":"剑式改变牌的花色时，得%d盾",
+	"palm_wind":"每轮开始，每点锋得%d盾",
+	"sun_halo":"每轮首次三色截击，得%d锋",
+	"geese":"每轮首次纯色集戳，下轮多抽%d张",
+	"wave_seal":"每轮首张潮牌装%d舱",
+	"hook_vine":"每轮首次消耗舱量，得%d棘",
+	"bronze_coat":"每轮首次用牌耗棘，得%d盾",
+	"mooring":"敌人行动后，每点剩盾装1舱，至多%d舱",
+	"keel_spike":"起锚炮后，下次牌击加%d伤",
+	"reef_seal":"无伤接下敌方本轮攻击，穿盾%d伤",
+	"lightship":"每轮首次在不足6舱时集戳，得%d盾",
+	"north_wall":"轮末有至少8舱，棘衰减时少掉%d点",
+	"moon_ink":"每轮首张潮牌施%d墨",
+	"red_incense":"每轮首次烧墨，额外留%d烬",
+	"sleep_pearl":"每轮开始时有梦，得%d盾",
+	"firefly":"每轮首次消耗烬，穿盾%d伤",
+	"paper_doll":"封梦或续梦时，抽%d张",
+	"ice_heart":"使用惊醒时，留%d烬",
+	"butterfly":"梦种自然破裂时，施%d墨",
+	"star_pillow":"每轮首次三色截击，得%d梦",
+	"cat_scale":"每轮出过零费牌后，首张付费牌得%d筹",
+	"gold_thread":"每轮首次消耗筹，下次牌击加%d伤",
+	"night_market":"每轮开始时有至少3筹，得%d盾",
+	"fish_sticks":"猜中，下次牌击加%d伤",
+	"moon_debt":"猜错后，得%d筹",
+	"mouse_gift":"响铃后手牌至多3张，下轮得%d盾，每轮限一次",
+	"ferry_coin":"收摊后，下轮多抽%d张",
+	"plummet":"每轮首次纯色集戳，每张手牌穿盾%d伤"
+}
+
+static func append_to(collection:Dictionary):
+	for h in CARDS.size():
+		for i in CARDS[h].size():
+			var row=CARDS[h][i]
+			var code=row[3]
+			for plus in [false,true]:
+				var n=row[4+int(plus)]
+				var suffix="+" if plus else ""
+				var id="%d_%02d"%[h,OFFSET+i]+suffix
+				var text=TERMS[code]%n+"。"
+				assert(not collection.has(id),"能力牌编号重复 "+id)
+				collection[id]={"id":id,"name":row[0]+suffix,"hero":h,"rank":RANKS[i],
+					"kind":"power","cost":row[1],"suit":row[2],"art":OFFSET+i,
+					"text":text,"passive":text,"grants":{code:n},"fx":[[code,n,""],["ex",1,""]]}
+
+static func setup(s:Dictionary):
+	s.merge({"boons":{},"boon_marks":[]},false)
+
+# Only the exhausted pile minus mail can prove ownership. Reject a copied
+# or inflated total. Old saves predate all of these powers.
+static func restore(s:Dictionary,slots:Array)->bool:
+	setup(s)
+	if not (s.boons is Dictionary and s.boon_marks is Array):return false
+	var expected={}
+	for item in slots:
+		for code in item.values:
+			if TERMS.has(code):expected[code]=item.values[code]
+	if s.boons!=expected:return false
+	var seen={}
+	for code in s.boon_marks:
+		if not (code is String) or not expected.has(code) or seen.has(code):return false
+		seen[code]=true
+	return true
+
+static func install(s:Dictionary,code:String,n:int):
+	s.boons[code]=s.boons.get(code,0)+n
+
+# A second copy strengthens future activations, never refreshes a spent one.
+static func _once(s:Dictionary,code:String)->int:
+	if s.outcome!="" or not s.boons.has(code) or code in s.boon_marks:return 0
+	s.boon_marks.append(code)
+	return s.boons[code]
+
+static func begin(f):
+	var s=f.s
+	s.boon_marks.clear()
+	if s.boons.is_empty() or s.outcome!="":return
+	match s.hero:
+		0:
+			if s.resource>0:f._shield(s.resource*_once(s,"palm_wind"))
+		2:
+			if s.dream>0:f._shield(_once(s,"sleep_pearl"))
+		3:
+			if s.chips>=3:f._shield(_once(s,"night_market"))
+
+static func after_text(f,card:Dictionary,color:int):
+	var s=f.s
+	if s.boons.is_empty() or s.outcome!="":return
+	match s.hero:
+		0:
+			if s.last>=0 and color!=s.last:
+				s.feather=mini(6,s.feather+_once(s,"swallow_pin"))
+			if s.stance>=0 and s.stance!=card.suit:
+				f._shield(_once(s,"twin_plumes"))
+			if s.last==1 and color==0:
+				f._damage(_once(s,"river_post"),true)
+		1:
+			if color==1 and s.suits[1]==0:
+				s.cargo=mini(24,s.cargo+_once(s,"wave_seal"))
+		2:
+			if color==1 and s.suits[1]==0:f._gain(_once(s,"moon_ink"))
+		3:
+			if card.cost>0 and s.free>0:s.chips=mini(8,s.chips+_once(s,"cat_scale"))
+
+# Take snapshots around individual operations. For example, a card may spend
+# feathers and then earn some back. Net change over a whole play is ambiguous.
+static func stock(s:Dictionary)->int:
+	match s.hero:
+		0:return s.feather
+		1:return s.cargo
+		2:return s.ash
+		_:return s.chips
+
+static func spent(f,prior:int,resource_before:int=-1):
+	var s=f.s
+	if s.boons.is_empty() or s.outcome!="":return
+	match s.hero:
+		0:
+			if s.feather<prior:f._shield(_once(s,"brush_cloak"))
+		1:
+			if s.resource<resource_before:f._shield(_once(s,"bronze_coat"))
+			if s.cargo<prior:f._gain(_once(s,"hook_vine"))
+		2:
+			if s.resource<resource_before:s.ash=mini(12,s.ash+_once(s,"red_incense"))
+			if s.ash<prior:f._damage(_once(s,"firefly"),true)
+		3:
+			if s.chips<prior:s.next+=_once(s,"gold_thread")
+
+static func dream_burst(f):
+	f._gain(_once(f.s,"butterfly"))
+
+static func follow(s:Dictionary):
+	s.next+=_once(s,"whetstone")
+
+static func chime(s:Dictionary):
+	if s.hand.size()<=3:s.slow+=_once(s,"mouse_gift")
+
+static func combo(f,pure:bool,intercept:bool):
+	var s=f.s
+	if s.boons.is_empty() or s.outcome!="":return
+	match s.hero:
+		0:
+			if intercept:f._gain(_once(s,"sun_halo"))
+			if pure:s.extra+=_once(s,"geese")
+		1:
+			if s.cargo<6:f._shield(_once(s,"lightship"))
+		2:
+			if intercept:s.dream=mini(36,s.dream+_once(s,"star_pillow"))
+		3:
+			if pure:f._damage(s.hand.size()*_once(s,"plummet"),true)
+
+static func art(f,index:int):
+	var s=f.s
+	if s.boons.is_empty() or s.outcome!="":return
+	match s.hero:
+		1:
+			# Only successful cannon and first-aid orders get this far.
+			if index!=0:f._gain(_once(s,"hook_vine"))
+			if index==1:s.next+=_once(s,"keel_spike")
+		2:
+			if index==0:f._draw(_once(s,"paper_doll"))
+			if index==1:s.ash=mini(12,s.ash+_once(s,"ice_heart"))
+		3:
+			if index==2:s.extra+=_once(s,"ferry_coin")
+			elif s.win_bet:s.next+=_once(s,"fish_sticks")
+			else:s.chips=mini(8,s.chips+_once(s,"moon_debt"))
+
+static func after_attack(f):
+	var s=f.s
+	if s.hero!=1 or s.boons.is_empty() or s.outcome!="":return
+	if s.block>0:s.cargo=mini(24,s.cargo+mini(s.block,_once(s,"mooring")))
+	if s.clean:f._damage(_once(s,"reef_seal"),true)
+
+static func faded_thorns(s:Dictionary)->int:
+	var kept=_once(s,"north_wall") if s.cargo>=8 else 0
+	return mini(s.resource,floori(s.resource*0.5)+kept)

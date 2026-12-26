@@ -1,26 +1,26 @@
 name: 试玩异常
-description: 写下哪一步出了问题，方便按同样的顺序重试。
+description: 帮助我们从同一局复现问题。
 title: "[异常] "
 labels: ["bug"]
 body:
   - type: input
     id: env
     attributes:
-      label: 设备和版本
-      placeholder: 例如 手机型号、B站 App 或浏览器版本、试玩分支或提交号
+      label: 游戏版本和设备
+      placeholder: 试航版号、设备、窗口方向、浏览器或 B 站客户端
     validations:
       required: true
   - type: textarea
     id: steps
     attributes:
       label: 怎样重现
-      placeholder: 从重开开始，记录回合、出牌顺序和剩余灯油。有种子时也记下种子。
+      placeholder: 暂停菜单的航程编号、投递员、难度、海图、敌人、回合、已选部位、出牌顺序
     validations:
       required: true
   - type: textarea
     id: observed
     attributes:
-      label: 实际发生了什么，原本应该怎样
-      description: 可附截图，请先遮挡个人信息。
+      label: 实际发生了什么，预期是什么
+      description: 可附去掉私人信息的截图或短录像。若从存档继续后不同，请一起说明。
     validations:
       required: true

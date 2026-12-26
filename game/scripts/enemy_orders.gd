@@ -1,0 +1,444 @@
+extends RefCounted
+## Each intent is [base attack, strikes, opening ward, behavior]. The same
+## readable plan powers the preview, the fight and the counter achievement.
+const SUITS = ["刃","潮","星"]
+const FLAGS = ["broken_bell","broken_wing","broken_mask","on_schedule","empty_swallow","clear_scales"]
+const SIGNS = ["钟声停歇","风翼折断","傀儡线断","正中刻度","星火重现","绕过逆鳞"]
+const PATROLS=[
+	[39,[[7,1,7,"salt"],[10,1,0,"claw"],[8,1,9,"salt"]]],
+	[42,[[8,1,0,"steal"],[5,2,0,"string"],[10,1,0,"steal"]]],
+	[40,[[4,3,0,"gust"],[11,1,0,"dive"],[6,2,0,"gust"]]],
+	[42,[[7,1,0,"mirror"],[5,2,0,"string"],[9,1,4,"mirror"]]],
+	[38,[[7,1,0,"spring"],[11,1,0,"sword"],[9,1,2,"spring"]]],
+	[44,[[7,1,3,"ratchet"],[4,2,0,"saw"],[8,1,6,"ratchet"]]],
+	[38,[[14,1,10,"hollow"],[6,2,0,"guard"],[16,1,13,"hollow"]]],
+	[43,[[10,1,0,"frost"],[5,2,0,"spark"],[12,1,0,"frost"]]],
+	[42,[[7,1,0,"crumb"],[4,2,4,"flap"],[9,1,0,"crumb"]]],
+	[39,[[8,1,0,"arrow"],[5,2,0,"sword"],[9,1,3,"arrow"]]],
+	[41,[[12,1,0,"snow"],[9,1,5,"fang"],[15,1,0,"snow"]]],
+	[40,[[7,1,0,"cinder"],[12,1,0,"sword"],[9,1,5,"cinder"]]],
+	[43,[[12,1,0,"flame"],[4,2,4,"spark"],[13,1,0,"flame"]]],
+	[43,[[7,1,11,"reef"],[5,2,0,"sword"],[9,1,14,"reef"]]],
+	[46,[[7,1,0,"tax"],[5,2,4,"claw"],[11,1,0,"tax"]]],
+	[39,[[4,3,0,"steel"],[11,1,0,"dive"],[5,3,0,"steel"]]],
+	[41,[[7,1,0,"plunder"],[5,2,0,"string"],[9,1,3,"plunder"]]],
+	[46,[[13,1,0,"jaw"],[5,2,6,"saw"],[16,1,0,"jaw"]]],
+	[44,[[11,1,4,"pray"],[4,3,0,"flap"],[15,1,0,"pray"]]],
+	[44,[[9,1,2,"redthread"],[5,2,0,"string"],[10,1,6,"redthread"]]],
+	[45,[[5,3,0,"lantern"],[11,1,6,"spark"],[6,3,0,"lantern"]]],
+	[42,[[8,1,0,"stage"],[6,2,0,"sword"],[10,1,4,"stage"]]],
+	[45,[[12,1,2,"parity"],[14,1,4,"parity"],[6,2,0,"saw"]]],
+	[41,[[10,1,0,"dirge"],[5,2,0,"sword"],[13,1,0,"dirge"]]],
+	[43,[[12,1,4,"inspect"],[6,2,6,"guard"],[14,1,0,"inspect"]]],
+	[43,[[9,1,0,"siphon"],[5,2,4,"flap"],[12,1,0,"siphon"]]],
+	[45,[[10,1,0,"veil"],[4,3,0,"spark"],[12,1,5,"veil"]]],
+	[44,[[13,1,4,"lure"],[5,2,0,"sword"],[15,1,3,"lure"]]],
+	[42,[[9,1,0,"horn"],[6,2,0,"fang"],[13,1,4,"horn"]]],
+	[42,[[4,2,4,"rime"],[13,1,0,"sword"],[4,3,0,"rime"]]],
+	[44,[[14,1,0,"lamp"],[5,2,2,"spark"],[17,1,0,"lamp"]]]
+]
+const LIEGES=[
+	[140,[[12,1,0,"claw"],[23,1,7,"hymn"],[6,2,0,"claw"]],[[27,1,9,"hymn"],[17,1,0,"claw"],[28,1,8,"hymn"]]],
+	[145,[[6,2,0,"claw"],[21,1,4,"hush"],[14,1,0,"guard"]],[[24,1,4,"hush"],[6,3,0,"claw"],[24,1,6,"hush"]]],
+	[132,[[4,3,0,"flap"],[20,1,3,"sunwing"],[14,1,0,"dive"]],[[25,1,0,"sunwing"],[8,2,0,"flap"],[24,1,4,"sunwing"]]],
+	[135,[[11,1,0,"dive"],[22,1,0,"shear"],[5,3,0,"flap"]],[[24,1,0,"shear"],[5,3,5,"flap"],[25,1,0,"shear"]]],
+	[170,[[11,1,0,"twins"],[12,1,4,"twins"],[14,1,0,"twins"]],[[14,1,4,"twins"],[16,1,0,"twins"],[13,1,0,"twins"]]],
+	[175,[[10,1,0,"stitch"],[11,1,6,"stitch"],[13,1,0,"stitch"]],[[13,1,0,"stitch"],[15,1,4,"stitch"],[14,1,0,"stitch"]]],
+	[171,[[17,1,2,"sand"],[16,1,6,"sand"],[21,1,0,"sand"]],[[18,1,0,"sand"],[21,1,0,"sand"],[25,1,4,"sand"]]],
+	[170,[[16,1,0,"trial"],[17,1,5,"trial"],[22,1,0,"trial"]],[[20,1,0,"trial"],[19,1,3,"trial"],[24,1,0,"trial"]]],
+	[284,[[15,1,0,"star"],[6,3,5,"star"],[16,1,0,"eclipse"]],[[19,1,0,"star"],[21,1,0,"eclipse"],[7,3,4,"star"]]],
+	[286,[[16,1,3,"star"],[6,3,0,"star"],[17,1,0,"lullaby"]],[[20,1,0,"star"],[20,1,0,"lullaby"],[7,3,0,"star"]]],
+	[282,[[13,1,5,"blizzard"],[16,1,0,"blizzard"],[18,1,0,"blizzard"]],[[16,1,0,"blizzard"],[15,1,5,"blizzard"],[20,1,0,"blizzard"]]],
+	[285,[[14,1,6,"ember"],[15,1,0,"ember"],[17,1,0,"ember"]],[[17,1,0,"ember"],[16,1,4,"ember"],[20,1,0,"ember"]]]
+]
+const NAMES={
+	"salt":"结盐","steal":"窃资","gust":"迷风","mirror":"碎镜","spring":"弦刺",
+	"ratchet":"上弦","hollow":"沉击","frost":"寒灯","crumb":"食星","arrow":"锁箭",
+	"snow":"结霜","cinder":"引火","flame":"吹焰","reef":"礁落","tax":"追邮",
+	"steel":"铁羽","plunder":"掠帆","jaw":"锯浪","pray":"风祷","redthread":"缚手",
+	"lantern":"灯阵","stage":"亮相","parity":"齿噬","dirge":"丧钟","inspect":"查验",
+	"siphon":"夺印","veil":"窥梦","lure":"月钩","horn":"角毒","rime":"霜斩","lamp":"宫火",
+	"hymn":"三叠钟","hush":"禁声潮","sunwing":"裂日","shear":"剪风",
+	"twins":"换面","stitch":"穿针","sand":"落砂","trial":"裁时",
+	"eclipse":"吞日","lullaby":"吞梦","blizzard":"冻鳞","ember":"烛焰"
+}
+const BOSS_TIPS=[
+	["震潮钟鸣","钟甲从13增至18，转阶段首轮立即敲钟。","先破钟甲，普通牌击有效，穿盾伤害不会削甲。"],
+	["折风俯冲","俯冲改需三种花色，且转阶段直接俯冲。","看准俯冲轮，第一阶段出两色，第二阶段集齐三色。"],
+	["挑线换面","面具从一枚变为两枚，须依次对色。","按显示顺序出牌，撕线免追伤，保住下轮能量。"],
+	["三刻摆锤","目标由固定3张变成3、2、4张循环。","恰好停在目标张数减10攻。多出每张加5攻。"],
+	["腹海吞星","首次蓄两星，第二轮就发动吞星。","每次集戳释放一星，在吞星轮清空即可打断。"],
+	["逆鳞天火","每张禁色加攻从5升到7。","每轮至少出一张，避开当轮逆鳞。剑式可以改色。"],
+	["三叠钟","两次命中改为三次，入二阶段立刻敲钟。","钟鸣轮多次造成伤害，多段牌、追斩和打盾都计数。"],
+	["封声大潮","守势门槛从8升至12，潮水来得更勤。","钟鸣时，护盾和截击合计达标就能止钟。"],
+	["裂日俯冲","出牌至少3张，首尾仍须异色。","俯冲轮以不同颜色的牌开场与收尾。"],
+	["剪云坠翼","相邻同色必须是最后两张。","俯冲轮连打两张同色牌。第二阶段打完同色就停手。"],
+	["旦暮双颜","对色之外，还要打满三张。","奇数轮首尾同色，偶数轮首尾异色。错面会追伤并少抽牌。"],
+	["丝雨穿针","引线后还须集戳，引线牌也能凑齐。","打出指定花色引线。失手会招来追伤和锁能。"],
+	["落砂成刻","牌费目标轮换为3、4、2。","只算牌面费用，回能不抵扣，寄信耗能不计入。"],
+	["逆时裁决","目标余能轮换为0、2、1。","至少打一张，再按剩余能量停手。寄信也能调整余能。"],
+	["鲸吞日轮","首次蓄两星，第二轮即吞日。","本轮牌费每满2点放出一星，零费牌不计。"],
+	["沉梦夜航","从星色改为每轮轮换的引路色。","出一张引路色牌释放一星。看清颜色再决定是否换式。"],
+	["缚雪逆鳞","第二阶段只打一张也会受罚。","避免相邻两张同色。第二阶段至少打两张异色牌。"],
+	["烛海鳞火","双禁色交替变为三色轮转。","每出一张牌，禁色都会切换。至少打出一张并避开禁色。"]
+]
+
+static func setup(s:Dictionary):
+	s.merge({"played_colors":[],"paid_sum":0,"impacts":0,"heavy_count":0,
+		"combo_strike":false,"last_attack":{}},false)
+
+static func prepare(s:Dictionary):
+	s.played_colors=[]
+	s.paid_sum=0
+	s.impacts=0
+	s.heavy_count=0
+	s.combo_strike=false
+	if s.enemy==106:
+		s.ticks=([3,4,2] if s.phase==2 else [2,3,2])[(s.pturn-1)%3]
+	if s.enemy==107:
+		s.ticks=([0,2,1] if s.phase==2 else [1,0,1])[(s.pturn-1)%3]
+
+static func boss_index(id:int)->int:
+	return (id-11) if id<17 else (id-94)
+
+static func details(id:int)->Array:
+	return BOSS_TIPS[boss_index(id)]
+
+static func ban(s:Dictionary,position:int=-1)->int:
+	var ix=s.played if position<0 else position
+	if s.enemy==111:
+		return (s.turn+ix%(s.phase+1))%3
+	return (s.turn+2*s.phase)%3
+
+static func prior(s:Dictionary)->int:
+	return s.played_colors[0] if not s.played_colors.is_empty() else -1
+
+static func repeats(s:Dictionary)->int:
+	var count=0
+	for i in range(1,s.played_colors.size()):
+		count+=int(s.played_colors[i]==s.played_colors[i-1])
+	return count
+
+static func echoes(s:Dictionary)->int:
+	var count=0
+	for i in range(2,s.played_colors.size()):
+		count+=int(s.played_colors[i]==s.played_colors[i-2])
+	return count
+
+static func has_pair(s:Dictionary,first:int,second:int)->bool:
+	var i=s.played_colors.find(first)
+	return i>=0 and s.played_colors.find(second,i+1)>=0
+
+static func thread(s:Dictionary)->int:
+	return (s.turn+1)%3
+
+static func beacon(s:Dictionary)->int:
+	return 2 if s.phase==1 else (s.turn+1)%3
+
+static func note_card(s:Dictionary,c:Dictionary,suit:int):
+	s.played_colors.append(suit)
+	var before=s.paid_sum
+	s.paid_sum+=c.cost
+	if c.cost>=2:s.heavy_count+=1
+	match s.enemy:
+		108:
+			var freed=floori(s.paid_sum/2.0)-floori(before/2.0)
+			s.stars=maxi(0,s.stars-freed)
+		109:
+			if suit==beacon(s):s.stars=maxi(0,s.stars-1)
+		110:
+			if s.last==suit:s.scales+=1
+		111:
+			if suit==ban(s,s.played):s.scales+=1
+
+static func after_combo(s:Dictionary):
+	if s.enemy==105 and thread(s) in s.played_colors:
+		s.need=1
+
+static func new_tag(s:Dictionary)->bool:
+	return NAMES.has(s.plan[3])
+
+static func guard_target(s:Dictionary)->int:
+	return 8 if s.phase==1 else 12
+
+static func goal_hit(s:Dictionary)->bool:
+	match s.plan[3]:
+		"hymn":return s.impacts>=s.phase+1
+		"hush":return s.block+s.cut>=guard_target(s)
+		"sunwing":return s.played>=s.phase+1 and prior(s)!=s.last
+		"shear":
+			if s.phase==1:return repeats(s)>0
+			return s.played>=2 and s.played_colors[-1]==s.played_colors[-2]
+		"twins":return s.played>=s.phase+1 and (prior(s)==s.last)==(s.turn%2==1)
+		"stitch":return s.need>0 if s.phase==2 else thread(s) in s.seen
+		"sand":return s.paid_sum==s.ticks
+		"trial":return s.played>0 and s.energy==s.ticks
+		"eclipse","lullaby":return s.stars==0
+		"blizzard":return s.played>=s.phase and s.scales==0
+		"ember":return s.played>0 and s.scales==0
+	return false
+
+static func achievement(s:Dictionary)->String:
+	if s.enemy>=100 and goal_hit(s):
+		var i=s.base_enemy-11
+		s[FLAGS[i]]+=1
+		return SIGNS[i]
+	return ""
+
+# Harden the first two mistakes only. The second-phase minimum for the
+# frost dragon is a separate penalty, not a third way of touching a scale.
+static func _scale_force(s:Dictionary,base:int)->int:
+	return base*s.scales+(2*mini(2,s.scales) if s.difficulty>0 else 0)
+
+static func tweak(s:Dictionary,dmg:int)->int:
+	var tag=s.plan[3]
+	var offset=0
+	match tag:
+		"salt":offset=4 if s.foe_block>0 and s.impacts<2 else 0
+		"gust":return 0 if prior(s)==2 else dmg
+		"mirror":offset=mini(12,repeats(s)*4)
+		"spring":offset=6 if s.energy==0 else 0
+		"ratchet":offset=7 if s.played==3 else 0
+		"hollow":return 0 if s.foe_block==0 else dmg
+		"frost":offset=-3 if s.seen.size()>=2 else 0
+		"crumb":offset=3*s.stamps.size()
+		"arrow":offset=6 if s.hand.size()>2 else 0
+		"snow":offset=-7 if has_pair(s,0,1) else 0
+		"flame":offset=-6 if s.heavy_count>=1 else 0
+		"reef":offset=clampi(ceili((s.foe_block-s.block)*.5),0,7)
+		"steel":offset=-2 if s.energy>=1 else 0
+		"plunder":offset=mini(12,maxi(0,s.played-2)*3)
+		"jaw":offset=-8 if s.impacts>=3 else 0
+		"pray":offset=-7 if s.last==thread(s) else 0
+		"redthread":offset=-4 if repeats(s)>0 else 0
+		"lantern":return 0 if s.seen.size()==3 else dmg
+		"parity":offset=-7 if s.played>0 and s.played%2==s.turn%2 else 0
+		"dirge":offset=-5 if s.art_used else 0
+		"inspect":offset=-6 if s.hand.size()>=2 else 0
+		"veil":offset=-5 if has_pair(s,2,1) else 0
+		"lure":offset=-8 if s.combo_strike else 0
+		"rime":offset=mini(6,echoes(s)*2)
+		"lamp":return 0 if s.last==2 else dmg
+		"hymn","hush","sunwing","shear":return 0 if goal_hit(s) else dmg
+		"twins","stitch":offset=0 if goal_hit(s) else 6
+		"sand":offset=-10 if goal_hit(s) else mini(10,absi(s.ticks-s.paid_sum)*3)
+		"trial":offset=-10 if goal_hit(s) else mini(9,absi(s.ticks-s.energy)*3)
+		"eclipse","lullaby":
+			if s.stars==0:return 0
+			offset=5*s.stars
+		"blizzard":
+			offset=_scale_force(s,6)
+			if s.phase==2 and s.played<2:offset+=6
+		"ember":offset=_scale_force(s,5 if s.phase==1 else 7)
+		_:
+			if s.enemy==0 and tag=="guard" and s.foe_block>0:offset=4
+			if s.enemy==2 and tag=="sword" and s.suits[0]==0:offset=2
+			if s.enemy==9 and tag=="smash" and s.suits[1]>0:offset=-5
+	return maxi(0,dmg+offset)
+
+static func can_buff(s:Dictionary)->bool:
+	if s.enemy==1:return s.suits[2]==0
+	if s.enemy==5:return s.foe_block>0
+	if s.enemy==4:return s.heavy_count==0
+	return true
+
+static func can_parry(s:Dictionary)->bool:
+	match s.plan[3]:
+		"parry":return true
+		"cinder":return prior(s)!=2
+		"stage":return 1 not in s.played_colors
+	return false
+
+static func punish(f,hp_lost:bool):
+	var s=f.s
+	match s.plan[3]:
+		"steal":
+			if s.energy>0:
+				s.future-=1
+				s.log+=" · 被窃1能"
+		"frost":
+			if s.seen.size()<2:
+				s.future-=1
+				s.log+=" · 冰封"
+		"crumb":
+			if not s.stamps.is_empty():
+				s.stamps.clear()
+				s.log+=" · 吞戳"
+		"tax":
+			if s.combos==0:
+				s.rage+=1
+				if hp_lost:s.future-=1
+				s.log+=" · 加征"
+		"redthread":
+			if repeats(s)==0:
+				s.extra-=2
+				s.log+=" · 少抽2张"
+		"dirge":
+			if not s.art_used:
+				s.rage+=1
+				s.log+=" · 敌攻+1"
+		"siphon":
+			if not s.stamps.is_empty():
+				s.rage+=s.stamps.size()
+				s.stamps.clear()
+				s.log+=" · 夺印增攻"
+		"veil":
+			if not has_pair(s,2,1):
+				s.extra-=1
+				s.log+=" · 少抽1张"
+		"horn":
+			if s.last==ban(s):
+				f._injury(4,true)
+				s.log+=" · 逆鳞毒"
+		"twins":
+			if not goal_hit(s):
+				s.extra-=1
+				s.log+=" · 面缚"
+		"stitch":
+			if not goal_hit(s):
+				s.future-=1
+				s.log+=" · 锁能"
+		"eclipse","lullaby":s.stars=0
+		_:
+			if s.enemy==10 and s.plan[3]=="guard" and s.foe_block>0:
+				s.rage+=1
+				s.log+=" · 咬合增攻"
+
+static func counter_text(s:Dictionary)->String:
+	var tag=s.plan[3]
+	match tag:
+		"salt":return "击破剩余%d盾或命中两次，抵消4攻。已命中%d次。"%[s.foe_block,s.impacts]
+		"steal":return "用完本轮能量，否则下轮少1能。"
+		"gust":return "首张出星可打断纸燕齐射。"
+		"mirror":return "相邻同色每对加4攻，至多12。已有%d对。"%repeats(s)
+		"spring":return "保留1能。用尽能量会追加6攻。"
+		"ratchet":return "恰好出3张会加7攻。已出%d张。"%s.played
+		"hollow":return "击碎剩余%d盾，打断沉击。"%s.foe_block
+		"frost":return "凑2色减3攻并免去下轮锁能，已有%d色。"%s.seen.size()
+		"crumb":return "每枚残戳加3攻，敌人行动后残戳清空。"
+		"arrow":return "手牌超2张时敌攻+6，现有%d张。"%s.hand.size()
+		"snow":return "先刃后潮可减7攻，中间允许插入别色。"
+		"cinder":return "首张出星可解除反击，否则每段牌击反2伤。"
+		"flame":return "打出一张至少2费的牌，敌攻减6。"
+		"reef":return "敌甲比你的盾多%d，每多2加1攻，向上取整至多7。"%maxi(0,s.foe_block-s.block)
+		"tax":return "无连招敌攻永久+1，伤到生命再锁1能。"
+		"steel":return "保留1点能量，每段攻击少2伤。"
+		"plunder":return "第3张起每张加3攻，最多加12。已出%d张。"%s.played
+		"jaw":return "本轮累计命中3次减8攻。已命中%d次。"%s.impacts
+		"pray":return "以%s收尾，风祷减7攻。"%SUITS[thread(s)]
+		"redthread":return "连续出同色牌减4攻，否则下轮少抽2张。"
+		"lantern":return "打出三种颜色熄灯，已有%d色。"%s.seen.size()
+		"stage":return "打出潮后停止反击，之前每段牌击反2伤。"
+		"parity":return "出%s张牌减7攻，不出牌无效。已出%d张。"%["奇数" if s.turn%2 else "偶数",s.played]
+		"dirge":return "发动主动技减5攻，否则敌攻永久+1。"
+		"inspect":return "保留至少2张手牌减6攻，现有%d张。"%s.hand.size()
+		"siphon":return "敌人将吞掉残戳，每枚令敌攻永久+1。"
+		"veil":return "先星后潮减5攻，否则下轮少抽1张。"
+		"lure":return "集戳后再造成一次伤害，切断钓线减8攻。"
+		"horn":return "若以%s收尾，将另受4点穿盾毒伤。"%SUITS[ban(s)]
+		"rime":
+			var forbidden="下张避开%s。"%SUITS[s.played_colors[-2]] if s.played_colors.size()>=2 else ""
+			return "隔一张同色每段加2攻，至多6。"+forbidden
+		"lamp":return "以星色收尾可打断宫火。"
+		"hymn":return "钟鸣轮已命中%d/%d次。多段牌击可破钟。"%[s.impacts,s.phase+1]
+		"hush":return "护盾与截击合计%d/%d，达标便可止钟。"%[s.block+s.cut,guard_target(s)]
+		"sunwing":return "首尾异色并打满%d张可打断。首张%s。"%[s.phase+1,SUITS[prior(s)] if prior(s)>=0 else "未出"]
+		"shear":return "最后两张须同色，打断俯冲。" if s.phase==2 else "连出两张同色牌，打断俯冲。"
+		"twins":return "首尾%s色，至少%d张。否则追伤，下轮少抽。"%["同" if s.turn%2 else "异",s.phase+1]
+		"stitch":return "先%s再集戳，免追伤和锁能。"%SUITS[thread(s)] if s.phase==2 else "出一张%s色牌免追伤和锁能。"%SUITS[thread(s)]
+		"sand":return "累计牌费%d，恰好%d减10攻。回能不扣总数。"%[s.paid_sum,s.ticks]
+		"trial":return "出牌后正好余%d能减10攻，当前余%d。"%[s.ticks,s.energy]
+		"eclipse":return "胃中%d星，每2点牌费释1星，清空打断吞日。"%s.stars
+		"lullaby":return "胃中%d星，每张%s牌释1星，清空打断吞梦。"%[s.stars,SUITS[beacon(s)]]
+		"blizzard":
+			var price="前两对各+8，之后+6" if s.difficulty>0 else "每对+6"
+			return "相邻同色%s。%s"%[price,"不足2张另+6。" if s.phase==2 else "已触%d次。"%s.scales]
+		"ember":
+			var order="下张禁%s，逐张轮换。"%SUITS[ban(s)]
+			var base=5 if s.phase==1 else 7
+			return order+("前两次各+%d，之后+%d。"%[base+2,base] if s.difficulty>0 else "每次+%d攻。"%base)
+	if s.enemy==108 and tag=="star":
+		return "胃中%d星，出牌每累计2费释1星。当前%d费。"%[s.stars,s.paid_sum]
+	if s.enemy==109 and tag=="star":
+		return "胃中%d星，本轮每张%s牌释放1星。"%[s.stars,SUITS[beacon(s)]]
+	if s.enemy in [100,101,102,103]:
+		return ["钟鸣时用多段伤害打断，预留连击。","钟鸣时用护盾或截击止钟。","俯冲轮首尾应异色，留好换色牌。","俯冲轮需相邻同色，提前备好一对。"][s.enemy-100]
+	if s.enemy==0 and tag=="guard":return "击破信箱盾，削去4点额外攻击。"
+	if s.enemy==1 and tag=="buff":return "打出星牌阻止磨羽，否则敌攻永久+1。" if can_buff(s) else "星光扰乱磨羽，敌人无法加攻。"
+	if s.enemy==5 and tag=="buff":return "蓄势时可破盾，阻止敌人永久加攻。"
+	if s.enemy==2 and tag=="sword":return "打出一张刃牌格挡剑击，抵消2点额外攻击。" if s.suits[0]==0 else "已格剑，抵消2点额外攻击。"
+	if s.enemy==4 and tag=="buff":return "至少打一张2费牌，阻止剑刃加攻。"
+	if s.enemy==9 and tag=="smash":return "捶打时出一张潮牌可减5攻。"
+	if s.enemy==10 and tag=="guard":return "击破轮甲，阻止敌人永久加攻。"
+	return ""
+
+static func kind(tag:String) -> String:
+	match tag:
+		"bell","hymn","hush":return "bell"
+		"wind","sunwing","shear":return "wind"
+		"mask","twins","stitch":return "mask"
+		"dial","sand","trial":return "dial"
+		"swallow","eclipse","lullaby":return "swallow"
+		"dragon","ember","blizzard":return "dragon"
+		"claw","sword","saw","ratchet","spring","rime","jaw":return "slash"
+		"dive","flap","gust","steel","arrow","string":return "volley"
+		"fang","venom","horn","lure":return "pierce"
+		"smash","guard","plunder","reef","hollow","salt","parity":return "smash"
+		"bind","wipe","redthread","veil","crumb","siphon","steal","tax","inspect":return "bind"
+		"buff":return "charge"
+		"stage","parry","mirror","cinder":return "parry"
+	return "pulse"
+
+static func progress(s:Dictionary)->Dictionary:
+	if s.enemy<100:return {}
+	var label=""
+	var value=0
+	var target=0
+	var met=goal_hit(s)
+	match s.plan[3]:
+		"hymn":
+			label="命中"
+			value=s.impacts
+			target=s.phase+1
+		"hush":
+			label="守势"
+			value=s.block+s.cut
+			target=guard_target(s)
+		"sunwing":
+			label="首尾异色"
+			value=s.played
+			target=s.phase+1
+		"shear":
+			label="末尾同色" if s.phase==2 else "同色连打"
+			value=int(met)
+			target=1
+		"twins":
+			label="首尾同色" if s.turn%2 else "首尾异色"
+			value=s.played
+			target=s.phase+1
+		"stitch":
+			label=SUITS[thread(s)]+("后集戳" if s.phase==2 else "色引线")
+			value=int(thread(s) in s.seen)+int(s.phase==2 and met)
+			target=s.phase
+		"sand":
+			label="牌费"
+			value=s.paid_sum
+			target=s.ticks
+		"trial":
+			label="余能"
+			value=s.energy
+			target=s.ticks
+		"star","eclipse","lullaby":
+			label="剩星"
+			value=s.stars
+			target=0
+			met=value==0
+		"blizzard","ember":
+			label="触鳞"
+			value=s.scales
+			target=0
+		_:return {}
+	return {"label":label,"value":value,"target":target,"met":met}
+
+static func is_warning(a:Array)->bool:
+	return NAMES.has(a[3]) or a[0]*a[1]>=13 or a[3] in ["buff","drain","parry","wipe","bind","venom","bell","wind","swallow","dragon","dial","mask"]

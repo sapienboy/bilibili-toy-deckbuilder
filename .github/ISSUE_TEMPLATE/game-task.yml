@@ -1,28 +1,31 @@
 name: 玩法或开发任务
-description: 把一个想法拆成一次可以亲手验证的改动。
+description: 记录一个玩家能体验到的变化及验收方式。
 title: "[任务] "
 body:
   - type: textarea
     id: goal
     attributes:
       label: 玩家能做什么
-      description: 一句话写出这次完成后能看到的变化。
-      placeholder: 选中一张格浪后，玩家可以把它留到下回合自动获得双倍护盾。
+      placeholder: 战斗左上角能看见随身信物，停在逆风羽上能查看它的作用。
     validations:
       required: true
   - type: textarea
     id: check
     attributes:
-      label: 怎么验收
-      description: 写出起始条件、操作和期望结果。
+      label: 如何验收
       placeholder: |
-        - [ ] 本回合花 1 点灯油，护盾不增加
-        - [ ] 下回合开始获得 8 点护盾，灯油仍有 3 点
-        - [ ] 再过一回合不重复生效
+        - [ ] 选橘九，检查天海龙开场能量 4 对应四格
+        - [ ] 花掉 1 点，仍留四格，其中一格熄灭
+        - [ ] 横屏、手机窄屏和读档后的结果相同
     validations:
       required: true
   - type: textarea
     id: scope
     attributes:
-      label: 这次先不做什么
-      placeholder: 不引入新敌人、动画或存档。
+      label: 谁负责，谁复验
+      description: 列出改动模块、需要协调的接口、负责角色和还需测试的情况。
+  - type: textarea
+    id: material
+    attributes:
+      label: 资源和证据
+      description: 涉及插画、声音或界面时可附校样和来源。

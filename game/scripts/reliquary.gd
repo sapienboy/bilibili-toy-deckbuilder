@@ -1,0 +1,199 @@
+extends RefCounted
+## These objects add situational conversions without changing draw order at reward time.
+const ITEMS=[
+["余烬火柴","付费牌结算后若能量为零，得3盾。每轮限一次。","来借火的姑娘浑身滴水。她划着一根，照了照那条鱼，又吹了。“它亮着呢，省一根。”"],
+["空潮瓶","每轮首张牌若是零费，得5盾。","瓶口朝东，能听见退潮后的沙滩。朝西试试，那个卖蛤蜊的可会讲价了。"],
+["系帆结","首轮打出第2张牌后，穿盾4伤。","头一个结拴住船，第二个留给落水的人。梁家姑娘把绳尾打满了结，长长拖在水里。"],
+["南风哨","每轮首次集戳后，若手牌不足3张，抽2张。","衔在嘴里，南风便替你开口。有人试着吹了个不成调的小曲，隔岸接上了后半截。"],
+["三棱镜","三色截击后，下次牌击加4伤。","隔着棱镜，归岸的红、放海的青、守灯的紫各自流开。三色交叠处，浮出一行小字。"],
+["倒刺钩","敌人行动后若还有剩盾，对当前目标穿盾5伤。","钓上过一只攥紧的手。老渔翁吓得丢了竿，那只手倒先松开，把竿子递还给他。"],
+["朱批","本轮出牌前用战技，得3盾，下次牌击加3伤。","沈局长的朱笔批过一件怪案。灯鱼夜闯城门，免罚。放它进城，跟着走，必有失火。"],
+["第二枚邮票","寄出手牌后，立即抽一张并得2盾。","“倘收信的人搬走了，劳驾再送一程。”下面粘着钱不够时拿来凑数的一枚乳牙。"],
+["定风针","第2、第4回合开始，使敌人虚弱1轮。","把针尖指向大浪，浪头就散成雨。掌灯人教徒弟练这招，先得在雨里站足一个梅季。"],
+["黄昏铃","生命低于一半时获胜，多回6点生命。","粥铺收摊的铃声。小满出门巡夜，一里外听见响，总要回头喊一句，“给我留点锅巴！”"],
+["拾荒筐","获胜时，移出本战的牌每张多得2邮贝，至多10。","筐底的碎纸能拼出一张废邮票。上头画着槐花街的早市，桥头站着个提灯的姑娘。"],
+["三脚灯架","本战每集齐3组戳，得7盾，下次牌击加7伤。","三条腿长短不齐，怎么都摆不平。搁船帮上试试，船往哪边倾，它便自己换一条腿撑着。"],
+["燕归巢","第一回合带2羽，第一次用剑式再得1羽。","燕儿跟着阿翎的红围巾跑了三条街。她站住一瞧，巢里那截红线，分明是自己小时候的发带。"],
+["剑绦","用剑式后，下次牌击加5伤。","剑穗上打着个歪扭的活结。娘只教过一回，阿翎急着学御剑，点头点得太快。"],
+["风折尺","每轮首次追斩后再得2羽。","白天量衣裳，夜里量风。划着阿翎身高的那一格，风每年都比前一年高一指。"],
+["三羽簪","每次集戳，若有3羽，耗3羽再追斩一次。","簪头三只小雀，两只往前飞，一只总回头。阿翎拿钳子掰直了它。次日一早，它又转了过去。"],
+["薄冰鞘","回鞘式另得5盾。引星式使下次牌击加4伤。","春分过了，鞘里还藏着块薄冰。阿翎舍不得化开来，冰里冻着娘留给她的一颗糖山楂。"],
+["赤缎刀谱","每轮首次打出多段刃牌后，使敌人破绽1轮。","末页画着几条小巷。每练完一式换一条路走，都能赶在饭菜凉透前回家。"],
+["铅浮标","舱量为空时集戳，立刻补5舱。","有年风大，钟伯在铅皮里塞了个字条。“走丢的朝这儿游。来不及了就揪我胡子。”"],
+["海盐钉","压舱后，若舱量至少8，得4棘。","沉船捞上来十七根钉，钟伯用它们给渡口的孩子钉了条长凳。最后一颗总是松。"],
+["打捞爪","起锚后立得6盾，急救后多装3舱。","铁爪打捞了七日，捞上一枚白贝扣。轮机长的衣裳缺的那颗，好像也是这么大。"],
+["潮线尺","轮初每满6舱得2盾，不消耗舱量。","水痕旁深深浅浅全是指印。当时海水没过了舷墙，孩子们还记得排着队，一个挨一个上船。"],
+["锈羽扣","寄信时得3棘，且本轮末棘不减半。","舱门最后一次打开，挤出来的是只裹着红绸的木箱。箱里十七封平安信，字都洇了。"],
+["回响甲","无伤接下本轮敌攻，装3舱，下轮得2盾。","从沉船上拆下的舷板。拿指节敲一下，甲里便有人答一声“到”。钟伯夜里不敢翻身。"],
+["梦网","开战自带6梦。","砚璃最初拿这网捞噩梦，十网有九网是尿床。她学会了晒被子，后来才学会解咒。"],
+["入梦香","封梦或续梦后，恢复2墨。","守潮巫女入梦前点的香。有人闻见雪松，砚璃闻见外婆刚掀开蒸笼，豆沙从包子缝里冒出来。"],
+["梦游灯","主动惊醒或回梦后获得1能量和3烬。","砚璃起身，草席边绕了一圈湿脚印。小小的，脚趾缝里沾着沙，正好能套进她儿时的鞋。"],
+["焚香炉","回合结束时，每3烬留给下回合3盾，不消耗烬。","香灰里有颗小火星，不烧纸，不烫手。往上吹口气，便有个孩子催道，“再许个愿！”"],
+["影印纸","每轮首张星牌打出后，若有梦，再施2墨。","把梦压在纸上留个底。砚璃留了七年的底，才发现每张纸的背面都画着同一把钥匙。"],
+["守夜盏","每战首次三色截击，得6梦，梦龄减1轮。","每到三更，灯就往床里挪一寸。砚璃没法子，只得让出半个枕头。怪了，灯也会打鼾。"],
+["响鱼骨","开战时带1铃和2筹。","摇一摇，像油锅里炸小鱼。橘九满城找，卖鱼的指着它脖子笑了半天。"],
+["铜孔钱","每次押中零费多得2筹，押中付费多得1铃。","从钱眼里看出去，满街人都长了猫耳朵。难怪隔三堵墙说的闲话，第四堵墙都知道。"],
+["护身猫眼","猜错时得6盾，下次牌击加4伤。","育婴堂门口捡的。从细缝往里瞧，能瞧见那年门里有十二个孩子，正合力去抬那根门闩。"],
+["小算盘","每轮首张付费牌结算后，若手里没有零费牌，得1筹和3盾。","鱼干进十二，出十二，结余一尾。橘九算了四遍，坚定不移地把那尾鱼装进自己口袋。"],
+["偷闲枕","每轮第一次响铃后获得5盾。","看门大爷给的枕头，正面绣“当值”，翻过来绣“勿扰”。人家也是当过差的。"],
+["金线鱼竿","收摊时获得2筹并再抽一张。","金线另一头系着窗铃。孩子们一钓一个准。橘九发誓下回再不咬钩，除非换条更大的鱼。"],
+["钟芯","每战首次打空敌盾后再得6盾。","蟹神刚学敲钟那会儿，爬到顶上得费半日工夫。钟芯上那排梯子，是梁家姑娘替它搭的。"],
+["换向翼","每轮首次打齐三种花色，回1能。","金翼鸟王换下的第一对翅膀。风向变了，鸟儿不必掉头，只消把心里想去的地方换一换。"],
+["回声线偶","本战第一张星牌使敌人虚弱2轮。","女王指上最后一根线牵着戏台下的摇篮。散了场，她得哄一个比自己大两百岁的孩子入睡。"],
+["第五刻","第5轮获得2能，再抽1张。","守钟人私藏的一刻光阴。拆封一看，他用来在溪边洗脚，看一条鱼啄自己的脚趾头。"],
+["鲸眠石","每次三色截击多拦截4点伤害。","白骨小鲸夜里枕过的石头。闻闻石上那圈浅绿，月下草甸，正是这个味道。"],
+["龙门夜珠","首轮未受伤则在第二轮获得12盾。","天海龙把夜珠滚在门槛上，给门后那位解闷。好些年，珠子只往一个方向滚。"],
+["失声铜片","首轮每次出刃，下次牌击加2伤。","饕钟吞下整条槐花街的门牌，偏在粥铺这块上崩了颗牙。门牌背后还有个小字，赊。"],
+["封潮符","第一次使用战技时获得8盾。","缄海夜叉欠梁小满一声谢。那时姑娘见它说不出话，以为它害了风寒，端来一大碗姜汤。"],
+["破云金翎","第二轮首张牌返还所付能量，至多2能。","风君每天拔一根，替船上的小徒弟裁纸笔。孩子们把一轮红日画成了蛋黄。"],
+["裁风剪","每轮首次集出刃邮、潮邮或星邮，穿盾5伤。","鸢后的大剪刀只剪得断风。每年寒衣节，她照着旧袄的样子，给远行的人剪件暖和的。"],
+["半面傩","出牌后敌人有破绽时，抽2张。本战限一次。","双生傩母合用一张脸，谁先醒谁戴。难怪戏场里头，半夜三更就有人吊嗓子。"],
+["月绣针","打出1张牌后若手牌已空，抽1张。每轮限一次。","绣娘管这针叫鹊桥。月落时走针，夫妻隔了生死，也能在针眼里望上一眼。"],
+["止漏砂","每战首次打出3费牌时获得12盾。","斗枢沙漏里混着一粒米。十三年前那一分钟，老梁举着粥勺没舍得搁下。"],
+["判官笔","每轮打出第3张牌后，下次牌击加4伤。","判官审过一个擅改契约的老头。翻案卷，供词只剩“明早”二字，日子一天一天往后改。"],
+["沉日罗盘","寄信时，对当前目标穿盾10伤。","舟冢最老的船供着一只罗盘。针尖死死指着灶间。厨子把锅一背，罗盘跟着他走。"],
+["流光星螺","第三轮开始时，多抽2张并得5盾。","把螺按在枕边，能听见沉星哄鲸睡觉。唱完一遍它先睡着了，倒累鲸去捞它。"],
+["霜角","每战第一次受伤后存12盾给下轮。","应龙幼时脱下的角，凿冰透气最管用。冰窟窿周围，至今有鱼排着队往外瞧。"],
+["烛龙印","每战首次集戳后回1能，下次牌击加6伤。","烛龙合眼前在门楣上一按，给过夜的人留半截烛火。那火不烧油，烧的是将明未明的天光。"]
+]
+const KEEPERS=[11,12,13,14,15,16,100,101,102,103,104,105,106,107,108,109,110,111]
+static func pool(hero:int,unlocks:Dictionary={}) -> Array:
+	var ids=range(36)+range(36+6*hero,42+6*hero)
+	for i in KEEPERS.size():
+		if KEEPERS[i] in unlocks.get("bosses",[]):ids.append(60+i)
+	return ids
+static func item(i:int) -> Dictionary:
+	var a=ITEMS[i-24]
+	return {"name":a[0],"text":a[1]}
+static func fragment(i:int) -> String:
+	return ITEMS[i-24][2]
+static func setup(s:Dictionary):
+	s.merge({"extra_once":[],"extra_turn":[]},false)
+static func _first(s,id:int,per_turn=true):
+	var marks=s.extra_turn if per_turn else s.extra_once
+	if not id in s.relics or id in marks: return false
+	marks.append(id)
+	return true
+static func begin(f):
+	var s=f.s
+	s.extra_turn.clear()
+	if s.outcome!="":return
+	if s.turn==1:
+		if 36 in s.relics:s.feather=mini(6,s.feather+2)
+		if 48 in s.relics:s.dream=mini(36,s.dream+6)
+		if 54 in s.relics:
+			f._gain(1)
+			s.chips=mini(8,s.chips+2)
+	if 32 in s.relics and s.turn in [2,4]:s.weak+=1
+	if 45 in s.relics:f._shield(floori(s.cargo/6.0)*2)
+	if 63 in s.relics and s.turn==5:
+		s.energy+=2
+		f._draw(1)
+	if 65 in s.relics and s.turn==2 and not s.hurt:f._shield(12)
+	if 75 in s.relics and s.turn==3:
+		f._draw(2)
+		f._shield(5)
+static func broken_guard(f):
+	if _first(f.s,60,false):f._shield(6)
+static func played(f,card:Dictionary,color:int):
+	var s=f.s
+	if s.outcome!="":return
+	if s.energy==0 and card.cost>0 and _first(s,24):f._shield(3)
+	if s.played==1 and card.cost==0 and 25 in s.relics:f._shield(5)
+	if s.turn==1 and s.played==2 and 26 in s.relics:f._damage(4,true)
+	if s.flashes>0 and _first(s,38):s.feather=mini(6,s.feather+2)
+	if color==0 and 41 in s.relics:
+		for fx in card.fx:
+			if fx[0] in ["hit","multi","rain"] and _first(s,41):s.open+=1
+	if s.suits[2]==1 and color==2 and 52 in s.relics and s.dream>0:f._gain(2)
+	if card.cost>0 and _first(s,57):
+		if not s.hand.any(func(id):return f.book.card(id).cost==0):
+			s.chips=mini(8,s.chips+1)
+			f._shield(3)
+	if s.chimes>0 and _first(s,58):f._shield(5)
+	if s.seen.size()==3 and _first(s,61):s.energy+=1
+	if color==2 and _first(s,62,false):s.weak+=2
+	if s.turn==1 and color==0 and 66 in s.relics:s.next+=2
+	if s.turn==2 and s.played==1 and 68 in s.relics:s.energy+=mini(2,card.cost)
+	if s.open>0 and _first(s,70,false):f._draw(2)
+	if s.hand.is_empty() and _first(s,71):f._draw(1)
+	if card.cost==3 and _first(s,72,false):f._shield(12)
+	if s.played==3 and 73 in s.relics:s.next+=4
+static func combo(f,major:int):
+	var s=f.s
+	if s.outcome!="":return
+	if s.combos==1 and s.hand.size()<3 and 27 in s.relics:f._draw(2)
+	if major<0:
+		if 28 in s.relics:s.next+=4
+		if _first(s,53,false):
+			s.dream=mini(36,s.dream+6)
+			s.dream_age=maxi(0,s.dream_age-1)
+	if 35 in s.relics and s.triggers%3==0:
+		f._shield(7)
+		s.next+=7
+	if 39 in s.relics and s.feather>=3:
+		s.feather-=3
+		f._flash()
+	if 42 in s.relics and s.cargo==0:s.cargo=5
+	if major<0 and 64 in s.relics:s.cut+=4
+	if major>=0 and _first(s,69):f._damage(5,true)
+	if _first(s,77,false):
+		s.energy+=1
+		s.next+=6
+static func ability(f,i:int):
+	var s=f.s
+	if s.outcome!="":return
+	if 30 in s.relics and not s.played:
+		f._shield(3)
+		s.next+=3
+	if _first(s,67,false):f._shield(8)
+	match s.hero:
+		0:
+			if _first(s,36,false):s.feather=mini(6,s.feather+1)
+			if 37 in s.relics:s.next+=5
+			if 40 in s.relics:
+				if i==1:f._shield(5)
+				if i==2:s.next+=4
+		1:
+			if i==0 and s.cargo>=8 and 43 in s.relics:f._gain(4)
+			if 44 in s.relics:
+				if i==1:f._shield(6)
+				if i==2:s.cargo=mini(24,s.cargo+3)
+		2:
+			if i==0 and 49 in s.relics:f._gain(2)
+			if i>0 and 50 in s.relics:
+				s.energy+=1
+				s.ash=mini(12,s.ash+3)
+		3:
+			if i==2:
+				if 59 in s.relics:
+					s.chips=mini(8,s.chips+2)
+					f._draw(1)
+			elif s.win_bet and 55 in s.relics:
+				if i==0:s.chips=mini(8,s.chips+2)
+				else:f._gain(1)
+			elif not s.win_bet and 56 in s.relics:
+				f._shield(6)
+				s.next+=4
+			if s.chimes>0 and _first(s,58):f._shield(5)
+static func mail(f):
+	if 74 in f.s.relics:f._damage(10,true)
+	if 31 in f.s.relics:
+		f._draw(1)
+		f._shield(2)
+	if 46 in f.s.relics:
+		f._gain(3)
+		f.s.stay=maxi(1,f.s.stay)
+static func after_attack(f):
+	var s=f.s
+	if s.outcome!="":return
+	if s.clean and 47 in s.relics:
+		s.cargo=mini(24,s.cargo+3)
+		s.slow+=2
+	if 51 in s.relics:s.slow+=floori(s.ash/3.0)*3
+	if s.taken>0 and _first(s,76,false):s.slow+=12
+	if s.block>0 and 29 in s.relics:f._damage(5,true)
+static func win(f):
+	var s=f.s
+	if 33 in s.relics and s.hp*2<s.max_hp:f._heal(6)
+	if 34 in s.relics:s.bonus_gold+=mini(10,s.gone.size()*2)

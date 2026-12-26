@@ -1,0 +1,339 @@
+extends RefCounted
+## Stable target slots. Slot zero deliberately reads the original leader
+## fields, so saves, commissions and every single-enemy rule have one owner.
+const Menagerie=preload("res://scripts/menagerie.gd")
+const Orders=preload("res://scripts/enemy_orders.gd")
+const PARTS=[
+	[["撞钟槌","禁钟鸣","破坏后所有钟鸣都会被打断。"],["护门钳","削钳击","破坏后每段钳击少3伤，钟甲少4。"]],
+	[["疾风翼","削俯冲","破坏后打断俯冲少需一种花色。"],["金翎冠","削刃羽","破坏后刃羽每段少3伤，突刺少4伤。"]],
+	[["红面具","免追击","打碎后，花色不对也不会招来追击。"],["青面具","免锁能","打碎后不再锁能，第二阶段只需对一色。"]],
+	[["钟摆","免过载","击断后，多出牌也不会让摆锤加攻。"],["时针","放宽刻度","折断后，差一张也减10攻，计入委托。"]],
+	[["星核","止蓄星","破坏时清空胃中星，之后至多留一颗。"],["胃骨","削鲸歌","破坏后鲸歌每段少3伤，胃中星只在吞星时每颗加2攻。"]],
+	[["逆鳞","宽免一张","破坏后每轮首次出禁色不触鳞，本轮立即生效。"],["龙珠","免潮甲","破坏后清空敌盾，不再起盾，触鳞只加3攻。"]]
+]
+const TEAMS=[
+	["抱甲","领队存活时为它撑盾。击倒护卫，撤回尚存的援盾。","复仇","每少一名同伴多3伤，优先击倒它。"],
+	["双翼","领队在场时攻击两次。打出两色可少一次。","追风","双翼在场时多2伤。以星开场可打断。"],
+	["续线","单数轮为受伤最多的同伴回至多6血。连出同色可剪线。","伴舞","续线者在场时伤害翻倍。打出潮牌可止舞。"],
+	["换防","单轮守位，双轮攻位。守位撑盾，攻位出击。","换防","双轮守位，单轮攻位。守位撑盾，攻位出击。"],
+	["哀歌","每少一名同伴多3伤。打出星牌可平息悲鸣。","夺光","若留下残戳，行动后鼓舞存活的领队永久加1攻。"],
+	["引焰","与同伴在场时蓄焰，打出指定花色可打断。","接焰","引焰者在场且未被打断时，追加第二段攻击。"]
+]
+
+static func lineup(zone:int,leader:int,elite:bool)->Array:
+	var pool=Menagerie.patrols(zone)
+	if pool.is_empty():return []
+	if leader not in (Menagerie.elites(zone) if elite else pool):return []
+	var start=(leader-30)%3 if elite else pool.find(leader)+1
+	var group=[leader,pool[start%4]]
+	if elite:group.append(pool[(start+1)%4])
+	return group
+
+static func _unit(id:int,n:int)->Dictionary:
+	return {"id":id,"hp":n,"max_hp":n,"block":0}
+
+static func _parts(s:Dictionary):
+	if s.enemy not in range(11,17):return
+	for i in 2:
+		var size=maxi(8,roundi(s.foe_max*(.09 if i==0 else .078)))
+		s.sides.append(_unit(200+2*(s.enemy-11)+i,size))
+
+static func start(s:Dictionary,run:Dictionary):
+	s.target=0
+	s.sides=[]
+	s.team_zone=-1
+	s.ward=0
+	s.grace=false
+	s.last_break=""
+	_parts(s)
+	if Menagerie.boss(s.enemy):return
+	var zone=int(run.get("map_id",-1))
+	var band=run.get("page",{}).get("formation",run.get("formation",[]))
+	if not band is Array or band.size()<2 or band!=lineup(zone,s.enemy,s.elite):return
+	s.team_zone=zone
+	# Preserve the encounter's health budget and split its threat among bodies.
+	var weight=[.68,.36] if band.size()==2 else [.56,.26,.24]
+	var health=s.foe_max
+	s.foe_max=roundi(health*weight[0])
+	s.foe_hp=s.foe_max
+	for i in range(1,band.size()):
+		s.sides.append(_unit(band[i],maxi(4,roundi(health*weight[i]))))
+
+static func restore(s:Dictionary)->bool:
+	if not s.has("sides"):
+		if s.has("team_zone") or s.has("target"):return false
+		start(s,{})
+	if not s.sides is Array or s.sides.size()>2:return false
+	if not s.get("team_zone") is int or s.team_zone not in range(-1,6):return false
+	if not s.get("target") is int or s.target not in range(s.sides.size()+1):return false
+	if not s.get("ward") is int or s.ward<0 or s.ward>s.foe_block:return false
+	if not s.get("grace") is bool or not s.get("last_break") is String:return false
+	var expected=[]
+	if squad(s):
+		expected=lineup(s.team_zone,s.enemy,s.elite)
+		if expected.is_empty():return false
+		expected.pop_front()
+	elif s.enemy in range(11,17):
+		var first=200+2*(s.enemy-11)
+		expected=[first,first+1]
+	if expected.size()!=s.sides.size():return false
+	for i in s.sides.size():
+		var slot=s.sides[i]
+		if not slot is Dictionary or slot.get("id")!=expected[i]:return false
+		for key in ["hp","max_hp","block"]:
+			if not slot.get(key) is int or slot[key]<0:return false
+		if slot.max_hp<1 or slot.hp>slot.max_hp or slot.hp==0 and slot.block>0:return false
+	if s.outcome=="" and hp(s,s.target)<=0:return false
+	if s.ward and (not squad(s) or not defender(s)):return false
+	return (s.outcome=="win")==won(s)
+
+static func squad(s:Dictionary)->bool:
+	return s.get("team_zone",-1)>=0
+
+static func broken(s:Dictionary,slot:int)->bool:
+	return s.enemy in range(11,17) and s.get("sides",[]).size()>=slot and s.sides[slot-1].hp==0
+
+static func hp(s:Dictionary,index:int)->int:
+	return s.foe_hp if index==0 else s.sides[index-1].hp
+
+static func cap(s:Dictionary,index:int)->int:
+	return s.foe_max if index==0 else s.sides[index-1].max_hp
+
+static func armor(s:Dictionary,index:int)->int:
+	return s.foe_block if index==0 else s.sides[index-1].block
+
+static func health_total(s:Dictionary)->int:
+	var total=s.foe_hp
+	for slot in s.sides:total+=slot.hp
+	return total
+
+static func active(s:Dictionary)->int:
+	var count=int(s.foe_hp>0)
+	for slot in s.sides:count+=int(slot.hp>0)
+	return count
+
+static func won(s:Dictionary)->bool:
+	return s.foe_hp<=0 and (not squad(s) or active(s)==0)
+
+static func title(s:Dictionary,book,index:int)->String:
+	if index==0:return book.enemy(s.enemy).name
+	if squad(s):return book.enemy(s.sides[index-1].id).name
+	return PARTS[s.enemy-11][index-1][0]
+
+static func wind_goal(s:Dictionary)->int:
+	return s.phase+1-int(s.enemy==12 and broken(s,1))
+
+static func clock_met(s:Dictionary)->bool:
+	return absi(s.played-s.ticks)<=int(s.enemy==14 and broken(s,2)) and s.played>0
+
+static func defender(s:Dictionary)->int:
+	if not squad(s) or s.foe_hp==0:return 0
+	var slot=1
+	match s.team_zone:
+		0:pass
+		3:slot=1 if s.turn%2 else 2
+		_:return 0
+	return slot if s.sides.size()>=slot and hp(s,slot)>0 else 0
+
+static func begin(s:Dictionary):
+	if not s.has("sides"):return
+	s.ward=0
+	s.grace=false
+	for slot in s.sides:slot.block=0
+	match s.enemy:
+		11:
+			if broken(s,2):s.foe_block=maxi(0,s.foe_block-4)
+		13:
+			if broken(s,2) and s.order.size()>1:s.order.resize(1)
+		15:
+			if broken(s,1):s.stars=mini(1,s.stars)
+		16:
+			if broken(s,2):s.foe_block=0
+	if squad(s):
+		if s.foe_hp==0:s.foe_block=0
+		elif defender(s)>0:
+			s.ward=3+s.chapter
+			s.foe_block+=s.ward
+
+static func defeat(s:Dictionary,book,index:int):
+	if index==0:
+		s.foe_block=0
+		s.ward=0
+	elif squad(s):
+		if s.ward>0 and not defender(s):
+			s.foe_block=maxi(0,s.foe_block-s.ward)
+			s.ward=0
+	else:
+		match s.enemy:
+			11:
+				if index==2:s.foe_block=maxi(0,s.foe_block-4)
+			13:
+				if index==2 and s.order.size()>1:
+					s.order.resize(1)
+					s.need=mini(s.need,1)
+			15:
+				if index==1:s.stars=0
+			16:
+				if index==2:s.foe_block=0
+				elif s.scales>0:
+					s.scales-=1
+					s.grace=true
+	if not s.sides.is_empty():
+		var is_part=index>0 and not squad(s)
+		s.last_break+=("、" if not s.last_break.is_empty() else "")+("拆毁" if is_part else "击倒")+title(s,book,index)
+	if s.target==index:
+		s.target=0
+		if not won(s):
+			for i in s.sides.size()+1:
+				if hp(s,i)>0:
+					s.target=i
+					break
+
+static func main_attack(s:Dictionary,dmg:int,tag:String)->int:
+	if squad(s):
+		if s.foe_hp==0:return 0
+		var alive=active(s)
+		return maxi(1,roundi(dmg*(.70 if alive>=3 else .81))) if alive>1 and dmg>0 else dmg
+	if not broken(s,2):return dmg
+	match s.enemy:
+		11:
+			if tag=="claw":dmg-=3
+		12:
+			if tag=="flap":dmg-=3
+			elif tag=="dive":dmg-=4
+		15:
+			if tag=="star":dmg-=3
+	return maxi(0,dmg)
+
+static func _healee(s:Dictionary,index:int)->int:
+	var chosen=-1
+	var most=0
+	for i in s.sides.size()+1:
+		if i==index or hp(s,i)==0:continue
+		var lost=cap(s,i)-hp(s,i)
+		if lost>most:
+			chosen=i
+			most=lost
+	return chosen
+
+static func support(s:Dictionary,i:int)->Dictionary:
+	var slot=s.sides[i-1]
+	var z=s.team_zone
+	var name=TEAMS[z][(i-1)*2]
+	var hint=TEAMS[z][(i-1)*2+1]
+	var n=s.chapter+1
+	var hits=1
+	var kind="slash"
+	var heal=0
+	var who=-1
+	var phrase=""
+	var alive=active(s)
+	var alone=alive==1
+	var misses=s.sides.size()+1-alive
+	var guarded=defender(s)==i
+	if slot.hp==0:
+		return {"per_hit":0,"hits":0,"attack_kind":"charge","intent":"已击倒","trait":hint,"heal":0,"recipient":-1}
+	match z:
+		0:
+			if i==1 and guarded:
+				kind="smash"
+				phrase="援盾%d"%s.ward
+			elif i==2:
+				n+=3*misses
+				kind="pierce"
+		1:
+			kind="volley"
+			if i==1:
+				if s.foe_hp>0 and s.seen.size()<2:hits=2
+			elif Orders.prior(s)==2:n=0
+			elif hp(s,1)>0:n+=2
+		2:
+			if i==1 and not alone and s.turn%2:
+				who=_healee(s,i)
+				heal=0 if Orders.repeats(s)>0 else 6
+				n=0
+				hits=0
+				kind="charge"
+				phrase="线断" if heal==0 else ("待续线" if who<0 else "续线 +%d"%mini(heal,cap(s,who)-hp(s,who)))
+			elif i==2:
+				kind="bind"
+				if 1 in s.seen:n=0
+				elif hp(s,1)>0:n*=2
+			else:name="提线"
+		3:
+			if guarded:
+				n=0
+				hits=0
+				kind="charge"
+				phrase="守位 · 盾%d"%s.ward
+			else:
+				name="攻位"
+				if defender(s)>0:n+=2
+				kind="smash"
+		4:
+			if i==1:
+				n+=3*misses if 2 not in s.seen else 0
+				kind="pulse"
+			else:
+				kind="bind"
+				if s.foe_hp>0 and not s.stamps.is_empty():phrase="励+1"
+		5:
+			var target_color=(s.turn+1)%3
+			var lit=hp(s,1)>0 and target_color not in s.seen
+			if i==1 and not alone:
+				kind="pulse"
+				hint="本轮打出%s牌可打断引焰，接焰者也将少一击。"%Orders.SUITS[target_color]
+				if not lit:n=0
+			elif i==2:
+				if lit:hits=2
+				kind="volley"
+	if n>0:
+		n+=maxi(0,s.turn-6)
+		n=maxi(1,roundi(n*[.8,1.0,1.23][s.difficulty]))
+		if s.weak>0:n=maxi(1,floori(n*.75))
+	if hits>0:
+		var strike=str(n)+("×%d"%hits if hits>1 else "")
+		if n==0:phrase="已打断"
+		elif phrase.is_empty():phrase=name+" "+strike
+		else:phrase+=" · "+strike
+	return {"per_hit":n,"hits":hits,"attack_kind":kind,"intent":phrase,"trait":hint,"heal":heal,"recipient":who}
+
+static func resolve(f,i:int)->Dictionary:
+	var s=f.s
+	var order=support(s,i)
+	var actor=s.sides[i-1]
+	var before=s.hp
+	var stats=f._receive_hits(order.per_hit,order.hits,i)
+	var healed=0
+	if s.outcome=="" and actor.hp>0:
+		var j=order.recipient
+		if j>=0 and order.heal>0:
+			healed=mini(order.heal,cap(s,j)-hp(s,j))
+			if j==0:s.foe_hp+=healed
+			else:s.sides[j-1].hp+=healed
+		if s.team_zone==4 and i==2 and s.foe_hp>0 and not s.stamps.is_empty():
+			s.rage+=1
+	return {"index":i,"id":actor.id,"kind":order.attack_kind,"hits":stats.count,
+		"per_hit":order.per_hit,"loss":maxi(0,before-s.hp),"reflected":stats.counter,
+		"interrupted":order.per_hit==0 and order.hits>0,"healed":healed,"recipient":order.recipient,
+		"intent":order.intent}
+
+static func describe(s:Dictionary,book,main:Dictionary)->Array:
+	if s.sides.is_empty():return []
+	var first=book.enemy(s.enemy)
+	var result=[{"id":s.enemy,"name":first.name,"kind":"main","hp":s.foe_hp,
+		"max_hp":s.foe_max,"block":s.foe_block,"trait":main.mechanic,"alive":s.foe_hp>0,
+		"intent":main.intent if s.foe_hp>0 else "已击倒","attack_kind":main.attack_kind,
+		"hits":main.hits if s.foe_hp>0 else 0,"per_hit":main.per_hit}]
+	for i in range(1,s.sides.size()+1):
+		var slot=s.sides[i-1]
+		var item={"id":slot.id,"name":title(s,book,i),"hp":slot.hp,"max_hp":slot.max_hp,
+			"block":slot.block,"kind":"ally" if squad(s) else "part","alive":slot.hp>0}
+		if squad(s):
+			item.merge(support(s,i))
+		else:
+			var details=PARTS[s.enemy-11][i-1]
+			item.merge({"trait":details[2],"intent":details[1] if slot.hp>0 else "已破坏",
+				"attack_kind":"charge","hits":0,"per_hit":0})
+		result.append(item)
+	return result

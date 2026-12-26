@@ -1,0 +1,44 @@
+"""Tabular ink numerals drawn for Whalefall Post. SIL OFL 1.1.
+
+Each glyph fits a 600-unit ticket punch. Broad downstrokes, short wedge
+terminals and open counters keep the silhouettes distinct at card size.
+"""
+from fontTools.pens.areaPen import AreaPen
+from fontTools.pens.reverseContourPen import ReverseContourPen
+from fontTools.pens.ttGlyphPen import TTGlyphPen
+from fontTools.svgLib.path import parse_path
+
+DIGITS = (
+    ("M314 719Q533 719 533 377Q533 -17 289 -17Q68 -17 68 337Q68 719 314 719Z",
+     "M300 644Q173 644 173 357Q173 57 303 57Q428 57 428 352Q428 644 300 644Z"),
+    ("M124 552L322 719L360 707L351 97Q351 66 395 60L467 51L481 0H125L139 50L207 60Q249 64 249 93L254 563L140 503Z",),
+    ("M74 534Q98 718 312 718Q516 718 516 528Q516 401 373 275L174 84L423 91Q468 94 502 169L544 151L500 0H66L57 64L267 285Q407 430 407 513Q407 642 297 642Q210 642 190 552L181 514L117 486Z",),
+    ("M78 553Q114 718 308 718Q499 718 499 562Q499 444 358 382Q532 361 532 203Q532 -18 276 -18Q121 -18 63 113L106 165L166 150Q200 56 292 56Q425 56 425 198Q425 337 218 327L204 389Q393 425 393 550Q393 645 293 645Q209 645 177 551L119 518Z",),
+    ("M313 720L372 686L150 267L333 267L349 485L431 515V267L557 268L540 184H431V74L488 44L496 0H256L266 47L330 74V184H56L42 245Z",),
+    ("M133 700H431L507 727L482 611H209L187 410Q229 438 313 438Q526 438 526 225Q526 -16 278 -16Q108 -16 66 115L112 165L172 151Q195 58 288 58Q422 58 422 215Q422 357 290 357Q217 357 156 298L99 339Z",),
+    ("M473 671Q244 558 192 356Q258 418 342 418Q525 418 525 222Q525 -18 298 -18Q75 -18 75 246Q75 590 433 727Z",
+     "M180 252Q180 56 302 56Q420 56 420 205Q420 338 307 338Q226 338 180 276Z"),
+    ("M92 727L153 700H520L535 651Q326 298 294 2L199 -18Q231 240 423 605H185Q142 605 113 527L61 542Z",),
+    ("M301 718Q508 718 508 546Q508 443 389 366Q531 300 531 178Q531 -18 288 -18Q70 -18 70 170Q70 298 213 360Q94 433 94 542Q94 718 301 718Z",
+     "M295 643Q189 643 189 550Q189 461 312 402Q414 463 414 547Q414 643 295 643Z",
+     "M287 325Q172 269 172 175Q172 56 301 56Q427 56 427 176Q427 255 287 325Z"),
+    ("M127 34Q346 135 411 342Q343 281 253 281Q73 281 73 484Q73 718 303 718Q524 718 524 452Q524 112 171 -22Z",
+     "M418 453Q418 644 299 644Q178 644 178 493Q178 360 290 360Q370 360 418 431Z"),
+)
+
+
+def replace_digits(font):
+    if font["head"].unitsPerEm != 1000:
+        raise ValueError("Unexpected font grid")
+    for digit, paths in enumerate(DIGITS):
+        key = font.getBestCmap()[48 + digit]
+        pen = TTGlyphPen(None)
+        for index, path in enumerate(paths):
+            area = AreaPen(None)
+            parse_path(path, area)
+            reverse = (area.value > 0) == (index == 0)
+            parse_path(path, ReverseContourPen(pen) if reverse else pen)
+        glyph = pen.glyph()
+        glyph.recalcBounds(font["glyf"])
+        font["glyf"][key] = glyph
+        font["hmtx"][key] = (600, glyph.xMin)

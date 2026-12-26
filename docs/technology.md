@@ -1,55 +1,59 @@
-# 引擎与 Toy 发布
+# 运行、测试和 Toy 预览
 
-## 推荐的工具组合
+《鲸落邮局》使用 Godot 4.5.1 标准版、GDScript 和兼容渲染器。工程入口在 [game/project.godot](../game/project.godot)。Web 和 Windows 共用战斗结算、航程与本机存档格式。发行包使用项目随附的字体和绘画，运行时无需外部字体服务。
 
-Bilibili Toy 承载网页内容。这个项目主要是二维画面、点选和回合计算，第一版优先让手机打开得快、中文卡面看得清、规则容易修改。
+## 初次运行
 
-| 工具 | 在这个项目里的用途 |
-| --- | --- |
-| [Phaser](https://phaser.io/oss/docs/phaser/getting-started/what-is-phaser) | 2D 网页游戏框架，负责战斗场景、输入、受击动画和视觉反馈。桌面和手机浏览器均可运行 |
-| TypeScript | 给卡牌、敌人和状态定义字段。用纯函数计算回合，即使不开画面也能测试 |
-| [Vite](https://vite.dev/guide/build) | 开发时在浏览器预览，发布前把代码和资源打包为静态文件 |
-| HTML / CSS | 处理需要自动换行的中文说明、卡牌按钮、设置与结算。所有输入统一交给规则层 |
-| GitHub + Codex | 在 Issue 定目标，分支完成改动，PR 记录结果，由你试玩决定是否合并 |
+1. 从[引擎归档](https://godotengine.org/download/archive/4.5.1-stable/)下载标准版，解压到本机。打开 Godot，导入 `game/project.godot`，等右下方的导入进度走完，按 F5。
+2. 要运行测试，在 PowerShell 把 `$env:GODOT` 指到与版本对应的控制台程序。下方示范项目内的便携位置，换成自己的安装路径即可。
+3. 完整构建还需要 Python 3.10 或更新版本，以及同版本的 Web 和 Windows 导出模板。从 Godot 的「编辑器 → 管理导出模板」安装。在已有正式字体的情况下，打包只使用 Python 标准库。
+4. 若 Windows 第一次导入大字体时编辑器退出，可先运行下方的构建脚本。它将各字库分开导入，再在实际工程里检查一遍。源码树附带的 `.import` 保存导入参数，本机产生的 `.godot` 目录无需提交。
 
-建议初期只装 Node.js LTS 和 Git，使用已有的编辑器与 Codex。Phaser 作为项目依赖安装，无需先学习大型场景编辑器。在真实用户测试前，先用固定发牌的简易互动样例验证规则。若首版没有复杂动效，纯 HTML 按钮也可以继续使用。
-
-## 落地顺序
-
-以下是**正式工程的建议布局**。方案阶段没有安装这些项目依赖。建立工程时由主代理统一生成 `package.json`、锁文件和配置，避免多个子代理在同一个目录里重复初始化。
-
-```text
-src/
-  core/       回合状态、结算、随机种子、存档版本
-  data/       卡牌和敌人定义
-  scenes/     战场和视觉反馈
-  ui/         按钮、卡面、说明、结算
-  platform/   本地存档、静音、后续 Toy SDK 适配
-tests/        固定输入与期望结果
+```powershell
+$env:GODOT = (Resolve-Path -LiteralPath '.work/godot/Godot_v4.5.1-stable_win64_console.exe').Path
+& $env:GODOT --headless --path game --script res://tests/combat_test.gd -- --focused
+& $env:GODOT --headless --path game --script res://tests/level_review.gd
+& $env:GODOT --headless --path game --script res://tests/pace_review.gd
 ```
 
-**先做约定，再拆分。** 主代理约定 `step(state, action) → nextState`，动作至少有选定实例的立即出牌、留灯、结束回合和重开。界面读取返回值，不能自己扣血。数据表只放名称、费用、伤害、护盾等字段。随机发牌使用可记录的种子，方便还原出错的一局。
+关卡验收按固定种子、选图、取牌和出牌顺序完整回放。单看某个关卡可用 `-- A --trace`，详见[关卡手记](level-review.md)。难度对照里的出牌策略只衡量规则变化，不能用来报告真实玩家的胜率或通关时间。
 
-工程就绪后，约定在项目根目录用以下命令。Windows PowerShell 遇到脚本策略限制可用 `npm.cmd`。
+## 一次构建
 
-| 命令 | 何时用 |
+在仓库根目录选择一条命令。详细入口为 [build.ps1](../tools/build.ps1)。
+
+```powershell
+# 只要网页和 Toy 本地候选包
+& ./tools/build.ps1 -WebOnly
+# 包含原生截图、输入复核、网页和 Windows 可执行文件
+& ./tools/build.ps1 -WithProofs
+```
+
+查看 `.work/build-logs` 的日志和 `.work/proofs` 的画面。美术校样脚本需要真实渲染器。请区分展示用敌人、用于布局的压力手牌与从正常航程逐步走出的存档。
+
+| 位置 | 内容 |
 | --- | --- |
-| `npm ci` | 有锁文件后，初次下载代码或依赖变化时安装 |
-| `npm run dev` | 开发时，打开终端输出的本地地址 |
-| `npm test` | 检查扣油、护盾清零、留灯只触发一次、致命伤优先、牌堆不丢牌 |
-| `npm run build` | 先做类型检查，再生成 `dist/` |
-| `npm run preview` | 本地检查打包后的网页 |
+| `build/WhalefallPost.exe` | 自带资源的 Windows 游戏 |
+| `build/web/` | Godot 原始单线程 Web 导出 |
+| `build/toy/` | 按相对路径载入的网页目录 |
+| `build/WhalefallPost-Toy.zip` | 入口在压缩包根目录的本地候选包 |
 
-## 首次向 B 站提交前
+首次发布前，先跑 `python tools/asset_gate.py` 确认资产和证据是否匹配。新图按[审阅流程](art-direction.md)更新。工程中的字体已经是游戏用子集，新增汉字请看[字样与字库](typography.md)。
 
-以下档位参考 2026-12-26 查阅的 [Toy 开发者 FAQ](https://www.bilibili.com/opus/1241171666570051585) 和 [B 站的内容自检清单](https://github.com/bilibili/toy/blob/main/skills/toy/references/content-checklist.md)。平台会更新，提交前再以账号实际显示的要求为准。
+## 浏览器预览
 
-- [ ] **权限和分类**。先去 [Toy 介绍页](https://www.bilibili.com/toy/publish/agreement) 查看账号是否已有发布权限，缺少时申请。作品按真实内容选择「游戏」。官方 FAQ 说明该分类对未成年人不可玩，设计目标人群时要考虑这一点。
-- [ ] **静态包**。Vite 配置 `base: './'`。仅压缩 `dist/` 内的发布文件，ZIP 打开直接看到 `index.html`。入口解压后不超过 1 MB，标准总包上限 50 MB，超额要另行申请。建议首版自定目标 5 MB 以内，便于手机加载。
-- [ ] **资源**。图片、脚本、字体用相对路径，优先随包加载。排除源文件、测试记录、密钥、缓存。确认每个资源的后缀符合 [发布指引](https://www.bilibili.com/toy/publish/guide)。
-- [ ] **真机**。先在本地子路径模拟托管，检查刷新、缺图、后台切回、断网和静音。覆盖小屏手机、常见竖屏、横屏及桌面。界面避开顶部操作栏和底部手势区。
-- [ ] **存档**。先在每场结束和选牌后记录带版本的本地进度。遇到缓存不可用、旧版或损坏数据时可以继续或重开。告知玩家清缓存或换设备会丢失本地进度。跨设备云存档等拿到权限后再按官方 SDK 接入。
-- [ ] **内容**。为图、字、音效和音乐记录作者、来源和许可。使用原创角色、卡牌文案、构图和美术。不要接入自由输入、第三方登录、站外支付或广告。保留无需关注或点赞即可体验的玩法。
-- [ ] **发布**。准备独立图标、封面和简短简介。经作者决定后，先选「链接可见」测试，在 B 站 App 和桌面端重新打完整局，再决定是否公开。保留上次可用的发布包和对应 Git 提交号。
+```powershell
+python -m http.server 8765 --bind 127.0.0.1 --directory build/toy
+```
 
-合并 PR 不会自动发布 Toy。申请权限、提交审核和转为公开是独立操作。
+访问[本地游戏](http://127.0.0.1:8765/)。切到手机尺寸，测试开始、暂停、切字样、浏览随身信物、出牌、存档和刷新后继续。第一次操作后才会响起声音。存档由同源浏览器管理，隐私模式、清除站点数据、更换网址或设备都可能让旧进度不可见。结束本机服务时按 Ctrl+C。
+
+[打包器](../tools/bundle.py)使用 gzip 与 Base85，把 WebAssembly 和牌局资源分装到同源静态模块中。每段及完整资源都经过解码比对。浏览器用[加载脚本](../tools/packs.js)按需还原，再交给原生 Godot 加载器。条件包括 WebGL 2、WebAssembly、ReadableStream 和 DecompressionStream。入口页会报告缺失条件。游戏没有接支付、登录、远程排行榜或跨设备云存档。
+
+## Toy 上线前
+
+依据 [B 站 Toy 开发者 FAQ](https://www.bilibili.com/opus/1241171666570051585) 和[发布指引](https://www.bilibili.com/toy/publish/guide)复核发布权限、实际分类、资源后缀、网页入口和包体。当前构建按 50,000,000 字节同时检查压缩与解压总量，入口不超过 1,000,000 字节。检查新版本时还要依照[官方内容自检清单](https://github.com/bilibili/toy/blob/main/skills/toy/references/content-checklist.md)，确认最新的资源政策和生成内容标识要求。
+
+本机检查通过后，还要在获得授权的 Toy 预览环境里确认解压和加载、客户端返回、恢复进度、手机音效和真实触控。平台能否接收这一导出格式以平台预览为准。本仓库不会自动上传、申请权限或提交审核。
+
+游戏内的「设置 → 制作与许可」包含 Godot 的许可、引擎随附第三方库清单与字体授权，参见 [Godot 的发行许可说明](https://docs.godotengine.org/en/4.5/about/complying_with_licenses.html)。

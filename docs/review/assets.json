@@ -1,0 +1,1752 @@
+{
+  "game/assets/art/boss0.webp": {
+    "evidence": {
+      "docs/review/keepers-catalogue.webp": "b158d22eefaba98ecf3034abf270d56e17f267fe12b98a8d6a808037fc4b7f70",
+      "docs/review/keepers-sea0.webp": "7997089e64549c28b653634ebd1d7cd4bca7d01312f56123d2c113136c0c9bfa"
+    },
+    "import": "ab392998b9b7bffb90c3d0f11c642d5e13843c0b4672302088444e67871e0f33",
+    "references": {
+      "heroes": "61e7af6344a85a573c3fd02714920058f236434d1a8cbeec7bfe539e2e3ae96f",
+      "monsters": "bfb458486d55636bce65a29d3fd5d30156f6b868c8a32ea02888cb5a47df3baf",
+      "rivals": "caedcaed4974819817c8cb9005af491dbd1f3991a6aaa2d8ffc554d57397c1c8",
+      "wardens": "2293fd0c4403e21bf30ee628825023551ccb571415b8e60a44e5ed3e52fc2537"
+    },
+    "result": "回信港横竖屏展示战。首行与图鉴为夕照石桥，后四行为水下大钟。前景甲板与远处桥洞、钟口可区分，钟槌和护门钳的指示线均可见。",
+    "reviewer": "Codex AI 画面复核（Godot 4.5.1 Windows 实机，待作者审阅）",
+    "sha256": "c12d7e7a222baa0f20d398936567da0cee71946952c3bcd4b5331ca2df375842"
+  },
+  "game/assets/art/boss1.webp": {
+    "evidence": {
+      "docs/review/keepers-sea1.webp": "d840a4985a5e05cfd4f4e71a23c7ce4c44452ec74d6adc40a3d67047382ce902"
+    },
+    "import": "ab392998b9b7bffb90c3d0f11c642d5e13843c0b4672302088444e67871e0f33",
+    "references": {
+      "heroes": "61e7af6344a85a573c3fd02714920058f236434d1a8cbeec7bfe539e2e3ae96f",
+      "monsters": "bfb458486d55636bce65a29d3fd5d30156f6b868c8a32ea02888cb5a47df3baf",
+      "rivals": "caedcaed4974819817c8cb9005af491dbd1f3991a6aaa2d8ffc554d57397c1c8",
+      "wardens": "2293fd0c4403e21bf30ee628825023551ccb571415b8e60a44e5ed3e52fc2537"
+    },
+    "result": "折帆集横竖屏展示战。首行是白昼绳桥，后四行为日落船首。羽翼在桥下留有展开空间，金色翎羽贴近夕阳时边缘对比较弱。",
+    "reviewer": "Codex AI 画面复核（Godot 4.5.1 Windows 实机，待作者审阅）",
+    "sha256": "f75615c56c3a70f898dfd22f2137318711e0eb346e0d0196a5a06e68afaa7dab"
+  },
+  "game/assets/art/boss2.webp": {
+    "evidence": {
+      "docs/review/keepers-masks.webp": "27b925102b9a62961b24e15bf2c1d694d914496cffcb0352713e8d5ef9527075",
+      "docs/review/keepers-sea2.webp": "973691d0d1e6bce5d8eceb3d37b6b19c4bf0148b56c91b85aee25388e1553a27"
+    },
+    "import": "ab392998b9b7bffb90c3d0f11c642d5e13843c0b4672302088444e67871e0f33",
+    "references": {
+      "heroes": "61e7af6344a85a573c3fd02714920058f236434d1a8cbeec7bfe539e2e3ae96f",
+      "monsters": "bfb458486d55636bce65a29d3fd5d30156f6b868c8a32ea02888cb5a47df3baf",
+      "rivals": "caedcaed4974819817c8cb9005af491dbd1f3991a6aaa2d8ffc554d57397c1c8",
+      "wardens": "2293fd0c4403e21bf30ee628825023551ccb571415b8e60a44e5ed3e52fc2537"
+    },
+    "result": "倒悬戏台首行以水面戏楼与倒悬屋檐相对，后四行转为红幕和两侧巨面。窄屏裁掉部分侧幕，红青面具与转投指示仍可分辨。",
+    "reviewer": "Codex AI 画面复核（Godot 4.5.1 Windows 实机，待作者审阅）",
+    "sha256": "fda6b2f7225e292b7eac864aced51b42c446f4f10b90f3a15dd0b3a38c8b2220"
+  },
+  "game/assets/art/boss3.webp": {
+    "evidence": {
+      "docs/review/actors-clock.webp": "83d82739b1846c15c76e4d5d191cd0fbe4469fd09e32372cce72ea3f620d9b23",
+      "docs/review/keepers-sea3.webp": "c0391fd08c922a0594b92eac7890793e1d4dc1d4b0975d1ac84e5c1218a011ee"
+    },
+    "import": "ab392998b9b7bffb90c3d0f11c642d5e13843c0b4672302088444e67871e0f33",
+    "references": {
+      "heroes": "61e7af6344a85a573c3fd02714920058f236434d1a8cbeec7bfe539e2e3ae96f",
+      "monsters": "bfb458486d55636bce65a29d3fd5d30156f6b868c8a32ea02888cb5a47df3baf",
+      "rivals": "caedcaed4974819817c8cb9005af491dbd1f3991a6aaa2d8ffc554d57397c1c8",
+      "wardens": "2293fd0c4403e21bf30ee628825023551ccb571415b8e60a44e5ed3e52fc2537"
+    },
+    "result": "无昼钟庭首行为云桥齿轮，后四行是铜制环仪。四人对钟表巨人均能看到脚下台面，窄屏时铜色环仪与漏尽斗枢外缘对比偏弱。",
+    "reviewer": "Codex AI 画面复核（Godot 4.5.1 Windows 实机，待作者审阅）",
+    "sha256": "33a9c76b0bdc001aba3de45842f351a12051a7b3db52c9fecece23a572d45dbc"
+  },
+  "game/assets/art/boss4.webp": {
+    "evidence": {
+      "docs/review/keepers-actions3.webp": "342b6b644254b95670b4986642cce6d6133cae9fdbbb9f234650e6139d322f78",
+      "docs/review/keepers-sea4.webp": "fd7a0402944e8e33fca5a971ae8a298a41c2a4f46a005bdc32336b4a5496f189"
+    },
+    "import": "ab392998b9b7bffb90c3d0f11c642d5e13843c0b4672302088444e67871e0f33",
+    "references": {
+      "heroes": "61e7af6344a85a573c3fd02714920058f236434d1a8cbeec7bfe539e2e3ae96f",
+      "monsters": "bfb458486d55636bce65a29d3fd5d30156f6b868c8a32ea02888cb5a47df3baf",
+      "rivals": "caedcaed4974819817c8cb9005af491dbd1f3991a6aaa2d8ffc554d57397c1c8",
+      "wardens": "2293fd0c4403e21bf30ee628825023551ccb571415b8e60a44e5ed3e52fc2537"
+    },
+    "result": "鲸骨星海首行为月舟与鲸肋拱廊，后四行为漩涡包围的城。冷色台面托住投递员，明色鲸骨与红帆黑鲸可分，浅色尾鳍在窄屏略淡。",
+    "reviewer": "Codex AI 画面复核（Godot 4.5.1 Windows 实机，待作者审阅）",
+    "sha256": "a9222addd2c7b0b544819aa79fe380b2408a9dacd9a8bb7e139b837320fd9bde"
+  },
+  "game/assets/art/boss5.webp": {
+    "evidence": {
+      "docs/review/dragon-route.webp": "b57c6156106dbda6d531ba2324c452f446326daa13125d4d43bdde31817f3f0c",
+      "docs/review/keepers-sea5.webp": "37f4e7b5adb694a15382eafd0907ab9c4d5252237c591b695803b38205083bfd"
+    },
+    "import": "ab392998b9b7bffb90c3d0f11c642d5e13843c0b4672302088444e67871e0f33",
+    "references": {
+      "heroes": "61e7af6344a85a573c3fd02714920058f236434d1a8cbeec7bfe539e2e3ae96f",
+      "monsters": "bfb458486d55636bce65a29d3fd5d30156f6b868c8a32ea02888cb5a47df3baf",
+      "rivals": "caedcaed4974819817c8cb9005af491dbd1f3991a6aaa2d8ffc554d57397c1c8",
+      "wardens": "2293fd0c4403e21bf30ee628825023551ccb571415b8e60a44e5ed3e52fc2537"
+    },
+    "result": "归墟龙门首行为落日门楼，后四行为金门与瀑流。展示战与 K3.8 重放均能在两种方向看到珠位及龙首，窄屏山门外围随取景裁切。",
+    "reviewer": "Codex AI 画面复核（Godot 4.5.1 Windows 实机，待作者审阅）",
+    "sha256": "87b7be2bd9243af94c2c1c92d2f5136c918dbb210e9809fc7e13da1a526c2039"
+  },
+  "game/assets/art/charms.webp": {
+    "evidence": {
+      "docs/review/relic-inspection.webp": "10b0e852ed1c8cb8afce2bcfcbc416d2692dff5305ab9af69d07d7d3f60e29bb",
+      "docs/review/relic-phone-01-18.webp": "920b02448724279b43194212b14307c843f95cb9bad0df5400a2b0cb147d5c6a",
+      "docs/review/relic-wide-01-16.webp": "193bab33fd7d9fe17af87c46464d740429cdb3f52c32a61c55e0387f90107680"
+    },
+    "import": "d61ffa5aaf686aaddffa98f3da476c58ec923799a6a226d7fb58d4694be9deda",
+    "references": {
+      "heroes": "61e7af6344a85a573c3fd02714920058f236434d1a8cbeec7bfe539e2e3ae96f",
+      "monsters": "bfb458486d55636bce65a29d3fd5d30156f6b868c8a32ea02888cb5a47df3baf",
+      "rivals": "caedcaed4974819817c8cb9005af491dbd1f3991a6aaa2d8ffc554d57397c1c8",
+      "wardens": "2293fd0c4403e21bf30ee628825023551ccb571415b8e60a44e5ed3e52fc2537"
+    },
+    "result": "横屏与手机逐件核对逆风羽至无字笺的十四件原图，逆风羽详情和随身页一致，信物详情保留邮局登记册的「失物簿」题记。水母伞、报时鸟从 keepsake3 取图。",
+    "reviewer": "Codex · 卡牌与信物实图复核",
+    "sha256": "479a226bcd9b17fc00bcac6bc5975f616a1166f777fef6ff1934148140c56a8a"
+  },
+  "game/assets/art/cinema.webp": {
+    "evidence": {
+      "docs/review/interlude.webp": "c04b9d36a0a83a16a7cd19e4cb9fa6148cdc659acd9ab4d0c9fb323a778eb161",
+      "docs/review/last-letter.webp": "81c6baebcfa435ee35355613316e3aaa140a84a7d6a52e8a7c8970737dae14de",
+      "docs/review/prologue.webp": "d05d8faa63852e0c84290a0855acad7eba510c8ac219e93729e0a0a8bb449560"
+    },
+    "import": "d61ffa5aaf686aaddffa98f3da476c58ec923799a6a226d7fb58d4694be9deda",
+    "references": {
+      "heroes": "61e7af6344a85a573c3fd02714920058f236434d1a8cbeec7bfe539e2e3ae96f",
+      "monsters": "bfb458486d55636bce65a29d3fd5d30156f6b868c8a32ea02888cb5a47df3baf",
+      "rivals": "caedcaed4974819817c8cb9005af491dbd1f3991a6aaa2d8ffc554d57397c1c8",
+      "wardens": "2293fd0c4403e21bf30ee628825023551ccb571415b8e60a44e5ed3e52fc2537"
+    },
+    "result": "序章、幕间、终章三次实机放映。槐花街沉水、红纸船映鲸眼、黎明鲸尾出海的画幅端点与字幕分区已查。",
+    "reviewer": "Codex AI 整合复核（Godot 4.5.1 实机，待作者审阅）",
+    "sha256": "62721b7408a327a8fc2283607455c5967e6e388802a900cbac35676843640088"
+  },
+  "game/assets/art/cover.webp": {
+    "evidence": {
+      "docs/review/home.webp": "f995b750c45029a91ced997e957ab0e50728ae3d5976563af8bcc58411bf37ff"
+    },
+    "import": "d61ffa5aaf686aaddffa98f3da476c58ec923799a6a226d7fb58d4694be9deda",
+    "references": {
+      "heroes": "61e7af6344a85a573c3fd02714920058f236434d1a8cbeec7bfe539e2e3ae96f",
+      "monsters": "bfb458486d55636bce65a29d3fd5d30156f6b868c8a32ea02888cb5a47df3baf",
+      "rivals": "caedcaed4974819817c8cb9005af491dbd1f3991a6aaa2d8ffc554d57397c1c8",
+      "wardens": "2293fd0c4403e21bf30ee628825023551ccb571415b8e60a44e5ed3e52fc2537"
+    },
+    "result": "启程首页保留左侧暗部题签、右侧寄信人、橘九与鲸影，横屏和窄屏标题、印章与信袋均可辨。",
+    "reviewer": "Codex AI 整合复核（Godot 4.5.1 实机，待作者审阅）",
+    "sha256": "ff99d393fb951c2d0396791dce7c4f128df58f6fe4e49b407e653adf01a0c881"
+  },
+  "game/assets/art/depths.webp": {
+    "evidence": {
+      "docs/review/actors-elite.webp": "67027fb69c05f81d02330818f5112856dbb6e16a1df463edebc7dac24ff8346d"
+    },
+    "import": "d61ffa5aaf686aaddffa98f3da476c58ec923799a6a226d7fb58d4694be9deda",
+    "references": {
+      "heroes": "61e7af6344a85a573c3fd02714920058f236434d1a8cbeec7bfe539e2e3ae96f",
+      "monsters": "bfb458486d55636bce65a29d3fd5d30156f6b868c8a32ea02888cb5a47df3baf",
+      "rivals": "caedcaed4974819817c8cb9005af491dbd1f3991a6aaa2d8ffc554d57397c1c8",
+      "wardens": "2293fd0c4403e21bf30ee628825023551ccb571415b8e60a44e5ed3e52fc2537"
+    },
+    "result": "图鉴中 18 只精英，核对鹤羽、灯笼骨架、刀刃、关节与海兽躯体，材料与墨线延续主角与巡海敌人。",
+    "reviewer": "Codex AI 整合复核（Godot 4.5.1 实机，待作者审阅）",
+    "sha256": "e9e7c52c7c3b9821e2b30991f3aba974690fd75e70419ba81020a58ce993039a"
+  },
+  "game/assets/art/drake110.webp": {
+    "evidence": {
+      "docs/review/keepers-actions3.webp": "342b6b644254b95670b4986642cce6d6133cae9fdbbb9f234650e6139d322f78",
+      "docs/review/keepers-sea5.webp": "37f4e7b5adb694a15382eafd0907ab9c4d5252237c591b695803b38205083bfd"
+    },
+    "import": "796c86067245278fa95ad093db3c84510f35677f9a8b5abb382d95d81ce7aa01",
+    "references": {
+      "heroes": "61e7af6344a85a573c3fd02714920058f236434d1a8cbeec7bfe539e2e3ae96f",
+      "monsters": "bfb458486d55636bce65a29d3fd5d30156f6b868c8a32ea02888cb5a47df3baf",
+      "rivals": "caedcaed4974819817c8cb9005af491dbd1f3991a6aaa2d8ffc554d57397c1c8",
+      "wardens": "2293fd0c4403e21bf30ee628825023551ccb571415b8e60a44e5ed3e52fc2537"
+    },
+    "result": "缚雪应龙独立立绘，白鬃、蓝翼和前爪铁链可见。两幕沿用同一造型。横竖屏冰锥从口部向左发出，无天海龙的龙珠和逆鳞挂件，手机上链环较细。",
+    "reviewer": "Codex AI 画面复核（Godot 4.5.1 Windows 实机，待作者审阅）",
+    "sha256": "ddd6b1875726f08b4aca690e402187d6a841a61558334bae11280498cb2037bc"
+  },
+  "game/assets/art/drake111.webp": {
+    "evidence": {
+      "docs/review/keepers-actions3.webp": "342b6b644254b95670b4986642cce6d6133cae9fdbbb9f234650e6139d322f78",
+      "docs/review/keepers-sea5.webp": "37f4e7b5adb694a15382eafd0907ab9c4d5252237c591b695803b38205083bfd"
+    },
+    "import": "796c86067245278fa95ad093db3c84510f35677f9a8b5abb382d95d81ce7aa01",
+    "references": {
+      "heroes": "61e7af6344a85a573c3fd02714920058f236434d1a8cbeec7bfe539e2e3ae96f",
+      "monsters": "bfb458486d55636bce65a29d3fd5d30156f6b868c8a32ea02888cb5a47df3baf",
+      "rivals": "caedcaed4974819817c8cb9005af491dbd1f3991a6aaa2d8ffc554d57397c1c8",
+      "wardens": "2293fd0c4403e21bf30ee628825023551ccb571415b8e60a44e5ed3e52fc2537"
+    },
+    "result": "烛海龙皇独立立绘，火鬃、红鳞和腹下灯笼可辨。两幕沿用同一造型。横竖屏火焰从张口向左发出，腹下灯笼没有独立部位指示线。",
+    "reviewer": "Codex AI 画面复核（Godot 4.5.1 Windows 实机，待作者审阅）",
+    "sha256": "aaf995900df9cf6a6f9b80f114c305b0a0b94c6a2c9bfd6cddb2ee514a0dfe06"
+  },
+  "game/assets/art/drake16.webp": {
+    "evidence": {
+      "docs/review/dragon-components.webp": "2d6d7d4dd252da5a51528c90527181e8eb24821fbab265e8f9719c83429bfbf6",
+      "docs/review/dragon-route.webp": "b57c6156106dbda6d531ba2324c452f446326daa13125d4d43bdde31817f3f0c",
+      "docs/review/keepers-actions3.webp": "342b6b644254b95670b4986642cce6d6133cae9fdbbb9f234650e6139d322f78",
+      "docs/review/keepers-archive.webp": "c813faf45635ba8f1b3a95b4327180dbba9c70a3fc400066d656f0c8e18a89f8",
+      "docs/review/keepers-awakening.webp": "1fb5c379bdb33e7d2525e35addf0a4d73685f88fb4fa80b474e6ee0052808879",
+      "docs/review/keepers-sea5.webp": "37f4e7b5adb694a15382eafd0907ab9c4d5252237c591b695803b38205083bfd"
+    },
+    "import": "796c86067245278fa95ad093db3c84510f35677f9a8b5abb382d95d81ce7aa01",
+    "references": {
+      "heroes": "61e7af6344a85a573c3fd02714920058f236434d1a8cbeec7bfe539e2e3ae96f",
+      "monsters": "bfb458486d55636bce65a29d3fd5d30156f6b868c8a32ea02888cb5a47df3baf",
+      "rivals": "caedcaed4974819817c8cb9005af491dbd1f3991a6aaa2d8ffc554d57397c1c8",
+      "wardens": "2293fd0c4403e21bf30ee628825023551ccb571415b8e60a44e5ed3e52fc2537"
+    },
+    "result": "天海龙初相红角赤珠，觉醒金角金珠。两幕部件图依次为完整、仅珠、仅鳞、双破。固定 K3.8 重放第 5 步破珠、第 20 步破鳞，第 36 步换幕未复原。存读档在内存完成，图鉴与听潮室保留完整造型。",
+    "reviewer": "Codex AI 画面复核（Godot 4.5.1 Windows 实机，待作者审阅）",
+    "sha256": "f5db5b77bf3139f1875dae78427410a77d668bae427ef02fa33ed1f26dd82ec5"
+  },
+  "game/assets/art/drake16b.webp": {
+    "evidence": {
+      "docs/review/dragon-components.webp": "2d6d7d4dd252da5a51528c90527181e8eb24821fbab265e8f9719c83429bfbf6",
+      "docs/review/dragon-route.webp": "b57c6156106dbda6d531ba2324c452f446326daa13125d4d43bdde31817f3f0c",
+      "docs/review/keepers-actions3.webp": "342b6b644254b95670b4986642cce6d6133cae9fdbbb9f234650e6139d322f78",
+      "docs/review/keepers-archive.webp": "c813faf45635ba8f1b3a95b4327180dbba9c70a3fc400066d656f0c8e18a89f8",
+      "docs/review/keepers-awakening.webp": "1fb5c379bdb33e7d2525e35addf0a4d73685f88fb4fa80b474e6ee0052808879",
+      "docs/review/keepers-sea5.webp": "37f4e7b5adb694a15382eafd0907ab9c4d5252237c591b695803b38205083bfd"
+    },
+    "import": "796c86067245278fa95ad093db3c84510f35677f9a8b5abb382d95d81ce7aa01",
+    "references": {
+      "heroes": "61e7af6344a85a573c3fd02714920058f236434d1a8cbeec7bfe539e2e3ae96f",
+      "monsters": "bfb458486d55636bce65a29d3fd5d30156f6b868c8a32ea02888cb5a47df3baf",
+      "rivals": "caedcaed4974819817c8cb9005af491dbd1f3991a6aaa2d8ffc554d57397c1c8",
+      "wardens": "2293fd0c4403e21bf30ee628825023551ccb571415b8e60a44e5ed3e52fc2537"
+    },
+    "result": "天海龙初相红角赤珠，觉醒金角金珠。两幕部件图依次为完整、仅珠、仅鳞、双破。固定 K3.8 重放第 5 步破珠、第 20 步破鳞，第 36 步换幕未复原。存读档在内存完成，图鉴与听潮室保留完整造型。",
+    "reviewer": "Codex AI 画面复核（Godot 4.5.1 Windows 实机，待作者审阅）",
+    "sha256": "8a7b4a35072dca7791c36fdadf51ad7a439e921680d586632dd0082c1a368df2"
+  },
+  "game/assets/art/embers.webp": {
+    "evidence": {
+      "docs/review/actors-patrol.webp": "558b9f09038a5d3b0662cc7d0d7976d6b6ea292618ae92fcbb2f1fc98f2a300a"
+    },
+    "import": "d61ffa5aaf686aaddffa98f3da476c58ec923799a6a226d7fb58d4694be9deda",
+    "references": {
+      "heroes": "61e7af6344a85a573c3fd02714920058f236434d1a8cbeec7bfe539e2e3ae96f",
+      "monsters": "bfb458486d55636bce65a29d3fd5d30156f6b868c8a32ea02888cb5a47df3baf",
+      "rivals": "caedcaed4974819817c8cb9005af491dbd1f3991a6aaa2d8ffc554d57397c1c8",
+      "wardens": "2293fd0c4403e21bf30ee628825023551ccb571415b8e60a44e5ed3e52fc2537"
+    },
+    "result": "图鉴中 24 只普通怪依次核对剪影、眼睛、头足和笔触，包含寄居蟹、逐火狐、冷灯浮母与机械类。",
+    "reviewer": "Codex AI 整合复核（Godot 4.5.1 实机，待作者审阅）",
+    "sha256": "a197fde37dc1d6656b1e8d5809170ab53863b2939ba0f8dd3abc7a8977da3de6"
+  },
+  "game/assets/art/head0.webp": {
+    "evidence": {
+      "docs/review/keepers-actions1.webp": "5b07a8ef5a7810dff8d8676882f8f42de33f10f27db7684a4e2bfc6d38bfadfb",
+      "docs/review/keepers-awakening.webp": "1fb5c379bdb33e7d2525e35addf0a4d73685f88fb4fa80b474e6ee0052808879",
+      "docs/review/keepers-catalogue.webp": "b158d22eefaba98ecf3034abf270d56e17f267fe12b98a8d6a808037fc4b7f70",
+      "docs/review/keepers-components.webp": "56df14ff2af054158aff67485f61b563c99585d5a2865030727495998d9e310a",
+      "docs/review/keepers-sea0.webp": "7997089e64549c28b653634ebd1d7cd4bca7d01312f56123d2c113136c0c9bfa"
+    },
+    "import": "d61ffa5aaf686aaddffa98f3da476c58ec923799a6a226d7fb58d4694be9deda",
+    "references": {
+      "heroes": "61e7af6344a85a573c3fd02714920058f236434d1a8cbeec7bfe539e2e3ae96f",
+      "monsters": "bfb458486d55636bce65a29d3fd5d30156f6b868c8a32ea02888cb5a47df3baf",
+      "rivals": "caedcaed4974819817c8cb9005af491dbd1f3991a6aaa2d8ffc554d57397c1c8",
+      "wardens": "2293fd0c4403e21bf30ee628825023551ccb571415b8e60a44e5ed3e52fc2537"
+    },
+    "result": "铜钟蟹神的钟绳、撞钟槌与护门钳可分别辨认，换幕裂钟露出红甲。部位对照从左到右为完整、破槌、断钳、双破。沉金饕钟发力在金槌，缄海夜叉在封缄处，两位替代首领各沿用同一立绘。",
+    "reviewer": "Codex AI 画面复核（Godot 4.5.1 Windows 实机，待作者审阅）",
+    "sha256": "9f2ed631896e6bea0aac965a7f7522c998d0a4c33a7f8406df0bff4c4e90e9ef"
+  },
+  "game/assets/art/head1.webp": {
+    "evidence": {
+      "docs/review/keepers-actions1.webp": "5b07a8ef5a7810dff8d8676882f8f42de33f10f27db7684a4e2bfc6d38bfadfb",
+      "docs/review/keepers-awakening.webp": "1fb5c379bdb33e7d2525e35addf0a4d73685f88fb4fa80b474e6ee0052808879",
+      "docs/review/keepers-components.webp": "56df14ff2af054158aff67485f61b563c99585d5a2865030727495998d9e310a",
+      "docs/review/keepers-sea1.webp": "d840a4985a5e05cfd4f4e71a23c7ce4c44452ec74d6adc40a3d67047382ce902"
+    },
+    "import": "d61ffa5aaf686aaddffa98f3da476c58ec923799a6a226d7fb58d4694be9deda",
+    "references": {
+      "heroes": "61e7af6344a85a573c3fd02714920058f236434d1a8cbeec7bfe539e2e3ae96f",
+      "monsters": "bfb458486d55636bce65a29d3fd5d30156f6b868c8a32ea02888cb5a47df3baf",
+      "rivals": "caedcaed4974819817c8cb9005af491dbd1f3991a6aaa2d8ffc554d57397c1c8",
+      "wardens": "2293fd0c4403e21bf30ee628825023551ccb571415b8e60a44e5ed3e52fc2537"
+    },
+    "result": "金翼鸟王两幕分别以帆翼、火羽迎战，翼和金翎冠能分别破坏。窄屏冠饰、断帆绳细节较小。曜羽风君和剪云鸢后的金羽与紫色长翼可分，两幕各沿用同一立绘。",
+    "reviewer": "Codex AI 画面复核（Godot 4.5.1 Windows 实机，待作者审阅）",
+    "sha256": "67888fb6e49de940c63d0eba8c676014b0f12f0783d71addd1b838a3c2cffcd5"
+  },
+  "game/assets/art/head2.webp": {
+    "evidence": {
+      "docs/review/keepers-actions2.webp": "492e26e372dd58eadb3713f5970b9364e6ff82c1ff9d9680d596305d3af699eb",
+      "docs/review/keepers-archive.webp": "c813faf45635ba8f1b3a95b4327180dbba9c70a3fc400066d656f0c8e18a89f8",
+      "docs/review/keepers-components.webp": "56df14ff2af054158aff67485f61b563c99585d5a2865030727495998d9e310a",
+      "docs/review/keepers-masks.webp": "27b925102b9a62961b24e15bf2c1d694d914496cffcb0352713e8d5ef9527075",
+      "docs/review/keepers-sea2.webp": "973691d0d1e6bce5d8eceb3d37b6b19c4bf0148b56c91b85aee25388e1553a27"
+    },
+    "import": "d61ffa5aaf686aaddffa98f3da476c58ec923799a6a226d7fb58d4694be9deda",
+    "references": {
+      "heroes": "61e7af6344a85a573c3fd02714920058f236434d1a8cbeec7bfe539e2e3ae96f",
+      "monsters": "bfb458486d55636bce65a29d3fd5d30156f6b868c8a32ea02888cb5a47df3baf",
+      "rivals": "caedcaed4974819817c8cb9005af491dbd1f3991a6aaa2d8ffc554d57397c1c8",
+      "wardens": "2293fd0c4403e21bf30ee628825023551ccb571415b8e60a44e5ed3e52fc2537"
+    },
+    "result": "戏偶女王两幕红青面具独立破损。C2.8 第 22 步后转投，两种宽度中描边和转投文字随目标同步切换。双生傩母的折扇和哭月绣娘的针线分明，二者各沿用一张立绘。",
+    "reviewer": "Codex AI 画面复核（Godot 4.5.1 Windows 实机，待作者审阅）",
+    "sha256": "5a03a741c80f9771d77623f535af5f43f4919d1ad3686649363475827bc05e1e"
+  },
+  "game/assets/art/head3.webp": {
+    "evidence": {
+      "docs/review/keepers-actions2.webp": "492e26e372dd58eadb3713f5970b9364e6ff82c1ff9d9680d596305d3af699eb",
+      "docs/review/keepers-archive.webp": "c813faf45635ba8f1b3a95b4327180dbba9c70a3fc400066d656f0c8e18a89f8",
+      "docs/review/keepers-awakening.webp": "1fb5c379bdb33e7d2525e35addf0a4d73685f88fb4fa80b474e6ee0052808879",
+      "docs/review/keepers-components.webp": "56df14ff2af054158aff67485f61b563c99585d5a2865030727495998d9e310a",
+      "docs/review/keepers-sea3.webp": "c0391fd08c922a0594b92eac7890793e1d4dc1d4b0975d1ac84e5c1218a011ee"
+    },
+    "import": "d61ffa5aaf686aaddffa98f3da476c58ec923799a6a226d7fb58d4694be9deda",
+    "references": {
+      "heroes": "61e7af6344a85a573c3fd02714920058f236434d1a8cbeec7bfe539e2e3ae96f",
+      "monsters": "bfb458486d55636bce65a29d3fd5d30156f6b868c8a32ea02888cb5a47df3baf",
+      "rivals": "caedcaed4974819817c8cb9005af491dbd1f3991a6aaa2d8ffc554d57397c1c8",
+      "wardens": "2293fd0c4403e21bf30ee628825023551ccb571415b8e60a44e5ed3e52fc2537"
+    },
+    "result": "钟表巨人觉醒后改为举链重摆，首幕沿用 rivals 右上原图。漏尽斗枢的沙漏和逆时判官的秤盘是各自发力点，两者换幕沿用原立绘。390 像素宽时铜环与背景近色，出招闪光会短暂遮住表盘。",
+    "reviewer": "Codex AI 画面复核（Godot 4.5.1 Windows 实机，待作者审阅）",
+    "sha256": "35a1b525f959a5fb0037cd0ec4444fbd109d6579728636321875a0c553be26c6"
+  },
+  "game/assets/art/head4.webp": {
+    "evidence": {
+      "docs/review/keepers-actions3.webp": "342b6b644254b95670b4986642cce6d6133cae9fdbbb9f234650e6139d322f78",
+      "docs/review/keepers-archive.webp": "c813faf45635ba8f1b3a95b4327180dbba9c70a3fc400066d656f0c8e18a89f8",
+      "docs/review/keepers-components.webp": "56df14ff2af054158aff67485f61b563c99585d5a2865030727495998d9e310a",
+      "docs/review/keepers-sea4.webp": "fd7a0402944e8e33fca5a971ae8a298a41c2a4f46a005bdc32336b4a5496f189"
+    },
+    "import": "d61ffa5aaf686aaddffa98f3da476c58ec923799a6a226d7fb58d4694be9deda",
+    "references": {
+      "heroes": "61e7af6344a85a573c3fd02714920058f236434d1a8cbeec7bfe539e2e3ae96f",
+      "monsters": "bfb458486d55636bce65a29d3fd5d30156f6b868c8a32ea02888cb5a47df3baf",
+      "rivals": "caedcaed4974819817c8cb9005af491dbd1f3991a6aaa2d8ffc554d57397c1c8",
+      "wardens": "2293fd0c4403e21bf30ee628825023551ccb571415b8e60a44e5ed3e52fc2537"
+    },
+    "result": "星骨鲸由口含星核换成外露肋骨，星核与胃骨的破损各有对应。蚀日舟冢看红帆，引梦沉星看额前亮珠，两幕各沿用一张图。浅色鲸鳍的透明边在深底能看清，窄屏细鳍较淡。",
+    "reviewer": "Codex AI 画面复核（Godot 4.5.1 Windows 实机，待作者审阅）",
+    "sha256": "26274849f6e111c77b5825310e3be8b2b2e139d63db11ab5b1e4cf5bccb34af6"
+  },
+  "game/assets/art/heroes.webp": {
+    "evidence": {
+      "docs/review/actors-clock.webp": "83d82739b1846c15c76e4d5d191cd0fbe4469fd09e32372cce72ea3f620d9b23",
+      "docs/review/actors-watch.webp": "34f7333f887172fd6328651dd9ae8ccfeeca12e98fa648b249a42285a53082aa"
+    },
+    "import": "d61ffa5aaf686aaddffa98f3da476c58ec923799a6a226d7fb58d4694be9deda",
+    "references": {
+      "heroes": "61e7af6344a85a573c3fd02714920058f236434d1a8cbeec7bfe539e2e3ae96f",
+      "monsters": "bfb458486d55636bce65a29d3fd5d30156f6b868c8a32ea02888cb5a47df3baf",
+      "rivals": "caedcaed4974819817c8cb9005af491dbd1f3991a6aaa2d8ffc554d57397c1c8",
+      "wardens": "2293fd0c4403e21bf30ee628825023551ccb571415b8e60a44e5ed3e52fc2537"
+    },
+    "result": "无昼钟庭四位投递员逐一对原版钟表巨人。横屏与 390 像素宽竖屏中，阿翎的刀、钟伯的舵、砚璃的水母和橘九的笔各自可辨，脚下投影留在台面。展示战斗，未计真人操作时长。",
+    "reviewer": "Codex AI 画面复核（Godot 4.5.1 Windows 实机，待作者审阅）",
+    "sha256": "61e7af6344a85a573c3fd02714920058f236434d1a8cbeec7bfe539e2e3ae96f"
+  },
+  "game/assets/art/keepsake0.webp": {
+    "evidence": {
+      "docs/review/relic-inspection.webp": "10b0e852ed1c8cb8afce2bcfcbc416d2692dff5305ab9af69d07d7d3f60e29bb",
+      "docs/review/relic-phone-19-36.webp": "d347992401c52c2440b738216deccddb69e1f39b8f2fe381f8aba8c0935ea609",
+      "docs/review/relic-phone-37-54.webp": "f36f848b4caebb7edeb3828f065d7e1cfe94fd19d8d0cbb6d6f078aa5dc03557",
+      "docs/review/relic-print.webp": "88b0d8b8f9cf95e976892f3ea26531c59da4d359bf0f367b97fce4bba26e012b",
+      "docs/review/relic-wide-17-32.webp": "4f0b8d95a9bf4836e2bb443b9b23a95fe337cde8dda660a5bf382373ab187917",
+      "docs/review/relic-wide-33-48.webp": "62295047247f5687a0f03a3e118d66f8146448c90c84edf79b512201fa313d2c"
+    },
+    "import": "d61ffa5aaf686aaddffa98f3da476c58ec923799a6a226d7fb58d4694be9deda",
+    "references": {
+      "heroes": "61e7af6344a85a573c3fd02714920058f236434d1a8cbeec7bfe539e2e3ae96f",
+      "monsters": "bfb458486d55636bce65a29d3fd5d30156f6b868c8a32ea02888cb5a47df3baf",
+      "rivals": "caedcaed4974819817c8cb9005af491dbd1f3991a6aaa2d8ffc554d57397c1c8",
+      "wardens": "2293fd0c4403e21bf30ee628825023551ccb571415b8e60a44e5ed3e52fc2537"
+    },
+    "result": "核对图鉴 25 至 40 十六件。余烬火柴至三羽簪各有独立轮廓。第二枚邮票在购入后的信物详情、随身信物和图鉴中一致。",
+    "reviewer": "Codex · 卡牌与信物实图复核",
+    "sha256": "c6c14341e73fa4d7b875126eb338af68bb7dbacc738dbd66cfa4972bd344f329"
+  },
+  "game/assets/art/keepsake1.webp": {
+    "evidence": {
+      "docs/review/relic-inspection.webp": "10b0e852ed1c8cb8afce2bcfcbc416d2692dff5305ab9af69d07d7d3f60e29bb",
+      "docs/review/relic-phone-37-54.webp": "f36f848b4caebb7edeb3828f065d7e1cfe94fd19d8d0cbb6d6f078aa5dc03557",
+      "docs/review/relic-phone-55-78.webp": "e08a241680268da85a19747c66e5267a75335fd2a6945013ce0671173c09bea7",
+      "docs/review/relic-print.webp": "88b0d8b8f9cf95e976892f3ea26531c59da4d359bf0f367b97fce4bba26e012b",
+      "docs/review/relic-wide-33-48.webp": "62295047247f5687a0f03a3e118d66f8146448c90c84edf79b512201fa313d2c",
+      "docs/review/relic-wide-49-64.webp": "7d877c47d003b96ad4fa825c224aa1eb4367305549ae95c3249dee325ef271c7"
+    },
+    "import": "d61ffa5aaf686aaddffa98f3da476c58ec923799a6a226d7fb58d4694be9deda",
+    "references": {
+      "heroes": "61e7af6344a85a573c3fd02714920058f236434d1a8cbeec7bfe539e2e3ae96f",
+      "monsters": "bfb458486d55636bce65a29d3fd5d30156f6b868c8a32ea02888cb5a47df3baf",
+      "rivals": "caedcaed4974819817c8cb9005af491dbd1f3991a6aaa2d8ffc554d57397c1c8",
+      "wardens": "2293fd0c4403e21bf30ee628825023551ccb571415b8e60a44e5ed3e52fc2537"
+    },
+    "result": "核对图鉴 41 至 56 十六件。薄冰鞘、打捞爪、梦网、响鱼骨和铜孔钱等在两种方向下均可辨，未见相邻图格或文字重叠。",
+    "reviewer": "Codex · 卡牌与信物实图复核",
+    "sha256": "a0c5f714efe92d59053b94baef9e51a7f65c28a1ec08edcd544c88e213d1dc9e"
+  },
+  "game/assets/art/keepsake2.webp": {
+    "evidence": {
+      "docs/review/relic-inspection.webp": "10b0e852ed1c8cb8afce2bcfcbc416d2692dff5305ab9af69d07d7d3f60e29bb",
+      "docs/review/relic-phone-55-78.webp": "e08a241680268da85a19747c66e5267a75335fd2a6945013ce0671173c09bea7",
+      "docs/review/relic-print.webp": "88b0d8b8f9cf95e976892f3ea26531c59da4d359bf0f367b97fce4bba26e012b",
+      "docs/review/relic-wide-49-64.webp": "7d877c47d003b96ad4fa825c224aa1eb4367305549ae95c3249dee325ef271c7",
+      "docs/review/relic-wide-65-78.webp": "67c74cc5bd7b5055b4481e1307bbfd84c9ec32908f3cf19b851bd0b2cdb39a14"
+    },
+    "import": "d61ffa5aaf686aaddffa98f3da476c58ec923799a6a226d7fb58d4694be9deda",
+    "references": {
+      "heroes": "61e7af6344a85a573c3fd02714920058f236434d1a8cbeec7bfe539e2e3ae96f",
+      "monsters": "bfb458486d55636bce65a29d3fd5d30156f6b868c8a32ea02888cb5a47df3baf",
+      "rivals": "caedcaed4974819817c8cb9005af491dbd1f3991a6aaa2d8ffc554d57397c1c8",
+      "wardens": "2293fd0c4403e21bf30ee628825023551ccb571415b8e60a44e5ed3e52fc2537"
+    },
+    "result": "核对图鉴 57 至 72 十六件。护身猫眼至月绣针，首领信物与橘九专属物名、归属及说明清楚，未见错位。",
+    "reviewer": "Codex · 卡牌与信物实图复核",
+    "sha256": "b9b85f4ecfbf366eccf2e9bc012e31c234c088b8d4c51ca3ac32247ccbf83bd0"
+  },
+  "game/assets/art/keepsake3.webp": {
+    "evidence": {
+      "docs/review/relic-inspection.webp": "10b0e852ed1c8cb8afce2bcfcbc416d2692dff5305ab9af69d07d7d3f60e29bb",
+      "docs/review/relic-phone-01-18.webp": "920b02448724279b43194212b14307c843f95cb9bad0df5400a2b0cb147d5c6a",
+      "docs/review/relic-phone-55-78.webp": "e08a241680268da85a19747c66e5267a75335fd2a6945013ce0671173c09bea7",
+      "docs/review/relic-print.webp": "88b0d8b8f9cf95e976892f3ea26531c59da4d359bf0f367b97fce4bba26e012b",
+      "docs/review/relic-wide-01-16.webp": "193bab33fd7d9fe17af87c46464d740429cdb3f52c32a61c55e0387f90107680",
+      "docs/review/relic-wide-65-78.webp": "67c74cc5bd7b5055b4481e1307bbfd84c9ec32908f3cf19b851bd0b2cdb39a14",
+      "docs/review/tale-hand.webp": "53a7a74f99f56ff853ad186335b419ff948d6adb3456530a36d3d5d2317c7bd8"
+    },
+    "import": "d61ffa5aaf686aaddffa98f3da476c58ec923799a6a226d7fb58d4694be9deda",
+    "references": {
+      "heroes": "61e7af6344a85a573c3fd02714920058f236434d1a8cbeec7bfe539e2e3ae96f",
+      "monsters": "bfb458486d55636bce65a29d3fd5d30156f6b868c8a32ea02888cb5a47df3baf",
+      "rivals": "caedcaed4974819817c8cb9005af491dbd1f3991a6aaa2d8ffc554d57397c1c8",
+      "wardens": "2293fd0c4403e21bf30ee628825023551ccb571415b8e60a44e5ed3e52fc2537"
+    },
+    "result": "核对止漏砂至烛龙印六件、水母伞及报时鸟另两件，连同随身匣共九个图格。匣子不计入 78 件。原生横屏、竖屏及 390 像素手机截图测试共 273 帧，交互检查 10089 项通过。",
+    "reviewer": "Codex · 卡牌与信物实图复核",
+    "sha256": "f6f50998a3d1d5df91bd1edd5e18aa4cba7c2efee1c7a73f8427069253b01d1c"
+  },
+  "game/assets/art/lampfish.webp": {
+    "evidence": {
+      "docs/review/fish-boat.webp": "6e9a73078b05b6ff22adf7b7b945c060c65c2e1dc2c64e057ef4e3786bcb7ff1",
+      "docs/review/fish-bowl.webp": "b7b550fc2ed5e8658c404bb92fd3a02eb1d61f535db5ac611d59f763ce3d7fde",
+      "docs/review/fish-phone.webp": "e1cd28b6ea23e9cd2a02a70457ed311dcb08f57bc5e426d790eacfeee7c3b61b",
+      "docs/review/fish-post.webp": "a39364f8726500ddacf32295b39463a22ab94f6d5e30dbfc5d6b7e2d52df8ab8",
+      "docs/review/fish-tag.webp": "6e9ab7d72ac37ceed72a588858794fdd08fccd1ee48d5f90954a3d304813e557",
+      "docs/review/night.webp": "e37743dd7587a15aa252369e080185e9133ec8995931e5e1dfe62b569f7bc041"
+    },
+    "import": "ad0729e1ce1794f0772c3b46018feeda319e761d53ea953fce4a35a89c751ab9",
+    "references": {
+      "heroes": "61e7af6344a85a573c3fd02714920058f236434d1a8cbeec7bfe539e2e3ae96f",
+      "monsters": "bfb458486d55636bce65a29d3fd5d30156f6b868c8a32ea02888cb5a47df3baf",
+      "rivals": "caedcaed4974819817c8cb9005af491dbd1f3991a6aaa2d8ffc554d57397c1c8",
+      "wardens": "2293fd0c4403e21bf30ee628825023551ccb571415b8e60a44e5ed3e52fc2537"
+    },
+    "result": "两条真实航程和未寄、改寄、取名分支。深浅底、横竖两向对照，碗沿托绳，浮木承牌，纸船载信，三张图鱼嘴自然闭合，投递员的牌面保留原结算。",
+    "reviewer": "Codex AI 整合复核（Godot 4.5.1 实机，待作者审阅）",
+    "sha256": "fee9db25ddb1ca176a1ff55975de8015cc8cdb186edfcc1cb9e3d82dda38e0b2"
+  },
+  "game/assets/art/monsters.webp": {
+    "evidence": {
+      "docs/review/actors-patrol.webp": "558b9f09038a5d3b0662cc7d0d7976d6b6ea292618ae92fcbb2f1fc98f2a300a",
+      "docs/review/keepers-sea0.webp": "7997089e64549c28b653634ebd1d7cd4bca7d01312f56123d2c113136c0c9bfa",
+      "docs/review/keepers-sea2.webp": "973691d0d1e6bce5d8eceb3d37b6b19c4bf0148b56c91b85aee25388e1553a27",
+      "docs/review/keepers-sea4.webp": "fd7a0402944e8e33fca5a971ae8a298a41c2a4f46a005bdc32336b4a5496f189",
+      "docs/review/keepers-sea5.webp": "37f4e7b5adb694a15382eafd0907ab9c4d5252237c591b695803b38205083bfd"
+    },
+    "import": "d61ffa5aaf686aaddffa98f3da476c58ec923799a6a226d7fb58d4694be9deda",
+    "references": {
+      "heroes": "61e7af6344a85a573c3fd02714920058f236434d1a8cbeec7bfe539e2e3ae96f",
+      "monsters": "bfb458486d55636bce65a29d3fd5d30156f6b868c8a32ea02888cb5a47df3baf",
+      "rivals": "caedcaed4974819817c8cb9005af491dbd1f3991a6aaa2d8ffc554d57397c1c8",
+      "wardens": "2293fd0c4403e21bf30ee628825023551ccb571415b8e60a44e5ed3e52fc2537"
+    },
+    "result": "巡逻图 0 至 8 核对信箱蟹到狐面剑客，信封、提线与灯光未串入邻格。六海图首行抽查信箱蟹、提线人、星鳐和海蛇的实际大小，竖屏小蟹背包纹样较细。",
+    "reviewer": "Codex AI 画面复核（Godot 4.5.1 Windows 实机，待作者审阅）",
+    "sha256": "bfb458486d55636bce65a29d3fd5d30156f6b868c8a32ea02888cb5a47df3baf"
+  },
+  "game/assets/art/objects.webp": {
+    "evidence": {
+      "docs/review/relic-inspection.webp": "10b0e852ed1c8cb8afce2bcfcbc416d2692dff5305ab9af69d07d7d3f60e29bb",
+      "docs/review/relic-phone-01-18.webp": "920b02448724279b43194212b14307c843f95cb9bad0df5400a2b0cb147d5c6a",
+      "docs/review/relic-phone-19-36.webp": "d347992401c52c2440b738216deccddb69e1f39b8f2fe381f8aba8c0935ea609",
+      "docs/review/relic-wide-17-32.webp": "4f0b8d95a9bf4836e2bb443b9b23a95fe337cde8dda660a5bf382373ab187917"
+    },
+    "import": "d61ffa5aaf686aaddffa98f3da476c58ec923799a6a226d7fb58d4694be9deda",
+    "references": {
+      "heroes": "61e7af6344a85a573c3fd02714920058f236434d1a8cbeec7bfe539e2e3ae96f",
+      "monsters": "bfb458486d55636bce65a29d3fd5d30156f6b868c8a32ea02888cb5a47df3baf",
+      "rivals": "caedcaed4974819817c8cb9005af491dbd1f3991a6aaa2d8ffc554d57397c1c8",
+      "wardens": "2293fd0c4403e21bf30ee628825023551ccb571415b8e60a44e5ed3e52fc2537"
+    },
+    "result": "核对图鉴 17 至 24 八件。鱼钩、旗、沙漏、灯船、萤笼、铜哨、针和邮袋均与物名相符，效果文字未见越框。",
+    "reviewer": "Codex · 卡牌与信物实图复核",
+    "sha256": "b173b7481a8c3a2349f4acb35018d34f1538bfb2b3cbe52732687a693f0a706f"
+  },
+  "game/assets/art/outskirts.webp": {
+    "evidence": {
+      "docs/review/actors-patrol.webp": "558b9f09038a5d3b0662cc7d0d7976d6b6ea292618ae92fcbb2f1fc98f2a300a"
+    },
+    "import": "d61ffa5aaf686aaddffa98f3da476c58ec923799a6a226d7fb58d4694be9deda",
+    "references": {
+      "heroes": "61e7af6344a85a573c3fd02714920058f236434d1a8cbeec7bfe539e2e3ae96f",
+      "monsters": "bfb458486d55636bce65a29d3fd5d30156f6b868c8a32ea02888cb5a47df3baf",
+      "rivals": "caedcaed4974819817c8cb9005af491dbd1f3991a6aaa2d8ffc554d57397c1c8",
+      "wardens": "2293fd0c4403e21bf30ee628825023551ccb571415b8e60a44e5ed3e52fc2537"
+    },
+    "result": "图鉴中 24 只普通怪依次核对剪影、眼睛、头足和笔触，包含寄居蟹、逐火狐、冷灯浮母与机械类。",
+    "reviewer": "Codex AI 整合复核（Godot 4.5.1 实机，待作者审阅）",
+    "sha256": "765c44b5ed5c2199205e90788a44121793c48b82d3cefedacb3d52492caadabd"
+  },
+  "game/assets/art/rivals.webp": {
+    "evidence": {
+      "docs/review/actors-clock.webp": "83d82739b1846c15c76e4d5d191cd0fbe4469fd09e32372cce72ea3f620d9b23",
+      "docs/review/actors-patrol.webp": "558b9f09038a5d3b0662cc7d0d7976d6b6ea292618ae92fcbb2f1fc98f2a300a",
+      "docs/review/keepers-components.webp": "56df14ff2af054158aff67485f61b563c99585d5a2865030727495998d9e310a",
+      "docs/review/keepers-sea1.webp": "d840a4985a5e05cfd4f4e71a23c7ce4c44452ec74d6adc40a3d67047382ce902",
+      "docs/review/keepers-sea3.webp": "c0391fd08c922a0594b92eac7890793e1d4dc1d4b0975d1ac84e5c1218a011ee"
+    },
+    "import": "d61ffa5aaf686aaddffa98f3da476c58ec923799a6a226d7fb58d4694be9deda",
+    "references": {
+      "heroes": "61e7af6344a85a573c3fd02714920058f236434d1a8cbeec7bfe539e2e3ae96f",
+      "monsters": "bfb458486d55636bce65a29d3fd5d30156f6b868c8a32ea02888cb5a47df3baf",
+      "rivals": "caedcaed4974819817c8cb9005af491dbd1f3991a6aaa2d8ffc554d57397c1c8",
+      "wardens": "2293fd0c4403e21bf30ee628825023551ccb571415b8e60a44e5ed3e52fc2537"
+    },
+    "result": "巡逻图 9、10 对应海盗猴与齿轮虫。钟表巨人首幕取右上格，钟伯同屏可见肩部连杆、钟摆与腰间信封。破摆和断针分别留痕。窄屏时铜色轮廓与钟庭背景较接近。",
+    "reviewer": "Codex AI 画面复核（Godot 4.5.1 Windows 实机，待作者审阅）",
+    "sha256": "caedcaed4974819817c8cb9005af491dbd1f3991a6aaa2d8ffc554d57397c1c8"
+  },
+  "game/assets/art/sea0.webp": {
+    "evidence": {
+      "docs/review/keepers-catalogue.webp": "b158d22eefaba98ecf3034abf270d56e17f267fe12b98a8d6a808037fc4b7f70",
+      "docs/review/keepers-sea0.webp": "7997089e64549c28b653634ebd1d7cd4bca7d01312f56123d2c113136c0c9bfa"
+    },
+    "import": "ab392998b9b7bffb90c3d0f11c642d5e13843c0b4672302088444e67871e0f33",
+    "references": {
+      "heroes": "61e7af6344a85a573c3fd02714920058f236434d1a8cbeec7bfe539e2e3ae96f",
+      "monsters": "bfb458486d55636bce65a29d3fd5d30156f6b868c8a32ea02888cb5a47df3baf",
+      "rivals": "caedcaed4974819817c8cb9005af491dbd1f3991a6aaa2d8ffc554d57397c1c8",
+      "wardens": "2293fd0c4403e21bf30ee628825023551ccb571415b8e60a44e5ed3e52fc2537"
+    },
+    "result": "回信港横竖屏展示战。首行与图鉴为夕照石桥，后四行为水下大钟。前景甲板与远处桥洞、钟口可区分，钟槌和护门钳的指示线均可见。",
+    "reviewer": "Codex AI 画面复核（Godot 4.5.1 Windows 实机，待作者审阅）",
+    "sha256": "813f5afd1c8850c92d117fea2956b4357e8eeeb8fa1978fd0b559cebf98f2205"
+  },
+  "game/assets/art/sea1.webp": {
+    "evidence": {
+      "docs/review/keepers-sea1.webp": "d840a4985a5e05cfd4f4e71a23c7ce4c44452ec74d6adc40a3d67047382ce902"
+    },
+    "import": "ab392998b9b7bffb90c3d0f11c642d5e13843c0b4672302088444e67871e0f33",
+    "references": {
+      "heroes": "61e7af6344a85a573c3fd02714920058f236434d1a8cbeec7bfe539e2e3ae96f",
+      "monsters": "bfb458486d55636bce65a29d3fd5d30156f6b868c8a32ea02888cb5a47df3baf",
+      "rivals": "caedcaed4974819817c8cb9005af491dbd1f3991a6aaa2d8ffc554d57397c1c8",
+      "wardens": "2293fd0c4403e21bf30ee628825023551ccb571415b8e60a44e5ed3e52fc2537"
+    },
+    "result": "折帆集横竖屏展示战。首行是白昼绳桥，后四行为日落船首。羽翼在桥下留有展开空间，金色翎羽贴近夕阳时边缘对比较弱。",
+    "reviewer": "Codex AI 画面复核（Godot 4.5.1 Windows 实机，待作者审阅）",
+    "sha256": "841404db1bff41506f6f7145fbb6199c9377a401afec3c72b834b6571b9cd4b5"
+  },
+  "game/assets/art/sea2.webp": {
+    "evidence": {
+      "docs/review/keepers-masks.webp": "27b925102b9a62961b24e15bf2c1d694d914496cffcb0352713e8d5ef9527075",
+      "docs/review/keepers-sea2.webp": "973691d0d1e6bce5d8eceb3d37b6b19c4bf0148b56c91b85aee25388e1553a27"
+    },
+    "import": "ab392998b9b7bffb90c3d0f11c642d5e13843c0b4672302088444e67871e0f33",
+    "references": {
+      "heroes": "61e7af6344a85a573c3fd02714920058f236434d1a8cbeec7bfe539e2e3ae96f",
+      "monsters": "bfb458486d55636bce65a29d3fd5d30156f6b868c8a32ea02888cb5a47df3baf",
+      "rivals": "caedcaed4974819817c8cb9005af491dbd1f3991a6aaa2d8ffc554d57397c1c8",
+      "wardens": "2293fd0c4403e21bf30ee628825023551ccb571415b8e60a44e5ed3e52fc2537"
+    },
+    "result": "倒悬戏台首行以水面戏楼与倒悬屋檐相对，后四行转为红幕和两侧巨面。窄屏裁掉部分侧幕，红青面具与转投指示仍可分辨。",
+    "reviewer": "Codex AI 画面复核（Godot 4.5.1 Windows 实机，待作者审阅）",
+    "sha256": "2b784441212b470d9919a329a8baa0ecb70d7b43b8d70426d7cd493e30891a77"
+  },
+  "game/assets/art/sea3.webp": {
+    "evidence": {
+      "docs/review/actors-clock.webp": "83d82739b1846c15c76e4d5d191cd0fbe4469fd09e32372cce72ea3f620d9b23",
+      "docs/review/keepers-sea3.webp": "c0391fd08c922a0594b92eac7890793e1d4dc1d4b0975d1ac84e5c1218a011ee"
+    },
+    "import": "ab392998b9b7bffb90c3d0f11c642d5e13843c0b4672302088444e67871e0f33",
+    "references": {
+      "heroes": "61e7af6344a85a573c3fd02714920058f236434d1a8cbeec7bfe539e2e3ae96f",
+      "monsters": "bfb458486d55636bce65a29d3fd5d30156f6b868c8a32ea02888cb5a47df3baf",
+      "rivals": "caedcaed4974819817c8cb9005af491dbd1f3991a6aaa2d8ffc554d57397c1c8",
+      "wardens": "2293fd0c4403e21bf30ee628825023551ccb571415b8e60a44e5ed3e52fc2537"
+    },
+    "result": "无昼钟庭首行为云桥齿轮，后四行是铜制环仪。四人对钟表巨人均能看到脚下台面，窄屏时铜色环仪与漏尽斗枢外缘对比偏弱。",
+    "reviewer": "Codex AI 画面复核（Godot 4.5.1 Windows 实机，待作者审阅）",
+    "sha256": "5c5716e48641ff653ff6b810bb12021daf4d4b9e7ce4594e64ec498332bba8a5"
+  },
+  "game/assets/art/sea4.webp": {
+    "evidence": {
+      "docs/review/keepers-actions3.webp": "342b6b644254b95670b4986642cce6d6133cae9fdbbb9f234650e6139d322f78",
+      "docs/review/keepers-sea4.webp": "fd7a0402944e8e33fca5a971ae8a298a41c2a4f46a005bdc32336b4a5496f189"
+    },
+    "import": "ab392998b9b7bffb90c3d0f11c642d5e13843c0b4672302088444e67871e0f33",
+    "references": {
+      "heroes": "61e7af6344a85a573c3fd02714920058f236434d1a8cbeec7bfe539e2e3ae96f",
+      "monsters": "bfb458486d55636bce65a29d3fd5d30156f6b868c8a32ea02888cb5a47df3baf",
+      "rivals": "caedcaed4974819817c8cb9005af491dbd1f3991a6aaa2d8ffc554d57397c1c8",
+      "wardens": "2293fd0c4403e21bf30ee628825023551ccb571415b8e60a44e5ed3e52fc2537"
+    },
+    "result": "鲸骨星海首行为月舟与鲸肋拱廊，后四行为漩涡包围的城。冷色台面托住投递员，明色鲸骨与红帆黑鲸可分，浅色尾鳍在窄屏略淡。",
+    "reviewer": "Codex AI 画面复核（Godot 4.5.1 Windows 实机，待作者审阅）",
+    "sha256": "b55249583eebcc67e92f4188b718650a549c89a4b7026536c1ea1930bdc4841c"
+  },
+  "game/assets/art/sea5.webp": {
+    "evidence": {
+      "docs/review/dragon-route.webp": "b57c6156106dbda6d531ba2324c452f446326daa13125d4d43bdde31817f3f0c",
+      "docs/review/keepers-sea5.webp": "37f4e7b5adb694a15382eafd0907ab9c4d5252237c591b695803b38205083bfd"
+    },
+    "import": "ab392998b9b7bffb90c3d0f11c642d5e13843c0b4672302088444e67871e0f33",
+    "references": {
+      "heroes": "61e7af6344a85a573c3fd02714920058f236434d1a8cbeec7bfe539e2e3ae96f",
+      "monsters": "bfb458486d55636bce65a29d3fd5d30156f6b868c8a32ea02888cb5a47df3baf",
+      "rivals": "caedcaed4974819817c8cb9005af491dbd1f3991a6aaa2d8ffc554d57397c1c8",
+      "wardens": "2293fd0c4403e21bf30ee628825023551ccb571415b8e60a44e5ed3e52fc2537"
+    },
+    "result": "归墟龙门首行为落日门楼，后四行为金门与瀑流。展示战与 K3.8 重放均能在两种方向看到珠位及龙首，窄屏山门外围随取景裁切。",
+    "reviewer": "Codex AI 画面复核（Godot 4.5.1 Windows 实机，待作者审阅）",
+    "sha256": "1c3222ae7de565877d504cc6fe1be93432a6934879ba28aa9869c1436700974a"
+  },
+  "game/assets/art/tale00.webp": {
+    "evidence": {
+      "docs/review/tale-crops.webp": "4f01201968b0485aab963f3bd9de74cb5bfabfda0283d9725d1346821d91de3e",
+      "docs/review/tale-upgrades.webp": "41e421321306ec22d51c515d0b704234b609bb0cbfca6ca6b960ccf6a29b6029",
+      "docs/review/tale00.webp": "8b0dc70ea00d291801e339360bd7e30ec20e2a3c56b776f505a23f9efa1eedbb",
+      "docs/review/tale01.webp": "32861be59414674d26c3849a873dfbcf6f5455209146b8d157e20dd384748d17",
+      "docs/review/tale02.webp": "99f750e0bdafb83baf1cb7fb69ef37f81047b9d7b4ea7a8178352160d69e4221",
+      "docs/review/tale03.webp": "b7494e8fdb114a2a5c48a7cdf98cf8197c57d920cbeb1e5320bd97a5ab1cd3fb",
+      "docs/review/tale04.webp": "29b9e86682aa44dc36b283050a21a1a25ac056c46062c4ebf566a6ef6eeba94f"
+    },
+    "import": "e9a18af3628a83bbcf4b3dfade0ceb25e1c6816d303b172f07f9c1670337ad09",
+    "references": {
+      "heroes": "61e7af6344a85a573c3fd02714920058f236434d1a8cbeec7bfe539e2e3ae96f",
+      "monsters": "bfb458486d55636bce65a29d3fd5d30156f6b868c8a32ea02888cb5a47df3baf",
+      "rivals": "caedcaed4974819817c8cb9005af491dbd1f3991a6aaa2d8ffc554d57397c1c8",
+      "wardens": "2293fd0c4403e21bf30ee628825023551ccb571415b8e60a44e5ed3e52fc2537"
+    },
+    "result": "阿翎 72 张。朱漆、利刃与信件在小图中仍可辨。重看追星箭的星芒、破笼的鸟喙和牵红线的手势，主体已避开角章。 Godot 4.5.1 逐页对照原卡、升级、244×140 插图及 56 像素图标。升级前后中心图像一致，牌名、正文和类型未见越框，稀有度由边框区分。静帧审阅。",
+    "reviewer": "Codex · 卡牌与信物实图复核",
+    "sha256": "94fde9dd72496aa3fd94c1a0ab638675b4f44f813af4f89ebc432fe52a81aea9"
+  },
+  "game/assets/art/tale01.webp": {
+    "evidence": {
+      "docs/review/tale-crops.webp": "4f01201968b0485aab963f3bd9de74cb5bfabfda0283d9725d1346821d91de3e",
+      "docs/review/tale-upgrades.webp": "41e421321306ec22d51c515d0b704234b609bb0cbfca6ca6b960ccf6a29b6029",
+      "docs/review/tale00.webp": "8b0dc70ea00d291801e339360bd7e30ec20e2a3c56b776f505a23f9efa1eedbb",
+      "docs/review/tale01.webp": "32861be59414674d26c3849a873dfbcf6f5455209146b8d157e20dd384748d17",
+      "docs/review/tale02.webp": "99f750e0bdafb83baf1cb7fb69ef37f81047b9d7b4ea7a8178352160d69e4221",
+      "docs/review/tale03.webp": "b7494e8fdb114a2a5c48a7cdf98cf8197c57d920cbeb1e5320bd97a5ab1cd3fb",
+      "docs/review/tale04.webp": "29b9e86682aa44dc36b283050a21a1a25ac056c46062c4ebf566a6ef6eeba94f"
+    },
+    "import": "e9a18af3628a83bbcf4b3dfade0ceb25e1c6816d303b172f07f9c1670337ad09",
+    "references": {
+      "heroes": "61e7af6344a85a573c3fd02714920058f236434d1a8cbeec7bfe539e2e3ae96f",
+      "monsters": "bfb458486d55636bce65a29d3fd5d30156f6b868c8a32ea02888cb5a47df3baf",
+      "rivals": "caedcaed4974819817c8cb9005af491dbd1f3991a6aaa2d8ffc554d57397c1c8",
+      "wardens": "2293fd0c4403e21bf30ee628825023551ccb571415b8e60a44e5ed3e52fc2537"
+    },
+    "result": "阿翎 72 张。朱漆、利刃与信件在小图中仍可辨。重看追星箭的星芒、破笼的鸟喙和牵红线的手势，主体已避开角章。 Godot 4.5.1 逐页对照原卡、升级、244×140 插图及 56 像素图标。升级前后中心图像一致，牌名、正文和类型未见越框，稀有度由边框区分。静帧审阅。",
+    "reviewer": "Codex · 卡牌与信物实图复核",
+    "sha256": "b0cf196190abfc864df82e28b03164cbd4977e45e8b3f8f953038c93d64f991f"
+  },
+  "game/assets/art/tale02.webp": {
+    "evidence": {
+      "docs/review/tale-crops.webp": "4f01201968b0485aab963f3bd9de74cb5bfabfda0283d9725d1346821d91de3e",
+      "docs/review/tale-upgrades.webp": "41e421321306ec22d51c515d0b704234b609bb0cbfca6ca6b960ccf6a29b6029",
+      "docs/review/tale00.webp": "8b0dc70ea00d291801e339360bd7e30ec20e2a3c56b776f505a23f9efa1eedbb",
+      "docs/review/tale01.webp": "32861be59414674d26c3849a873dfbcf6f5455209146b8d157e20dd384748d17",
+      "docs/review/tale02.webp": "99f750e0bdafb83baf1cb7fb69ef37f81047b9d7b4ea7a8178352160d69e4221",
+      "docs/review/tale03.webp": "b7494e8fdb114a2a5c48a7cdf98cf8197c57d920cbeb1e5320bd97a5ab1cd3fb",
+      "docs/review/tale04.webp": "29b9e86682aa44dc36b283050a21a1a25ac056c46062c4ebf566a6ef6eeba94f"
+    },
+    "import": "e9a18af3628a83bbcf4b3dfade0ceb25e1c6816d303b172f07f9c1670337ad09",
+    "references": {
+      "heroes": "61e7af6344a85a573c3fd02714920058f236434d1a8cbeec7bfe539e2e3ae96f",
+      "monsters": "bfb458486d55636bce65a29d3fd5d30156f6b868c8a32ea02888cb5a47df3baf",
+      "rivals": "caedcaed4974819817c8cb9005af491dbd1f3991a6aaa2d8ffc554d57397c1c8",
+      "wardens": "2293fd0c4403e21bf30ee628825023551ccb571415b8e60a44e5ed3e52fc2537"
+    },
+    "result": "阿翎 72 张。朱漆、利刃与信件在小图中仍可辨。重看追星箭的星芒、破笼的鸟喙和牵红线的手势，主体已避开角章。 Godot 4.5.1 逐页对照原卡、升级、244×140 插图及 56 像素图标。升级前后中心图像一致，牌名、正文和类型未见越框，稀有度由边框区分。静帧审阅。",
+    "reviewer": "Codex · 卡牌与信物实图复核",
+    "sha256": "5759561127b30051b5f4d9f04b204c0f2f3cccdc6f8b2904fe600960eca3ddcb"
+  },
+  "game/assets/art/tale03.webp": {
+    "evidence": {
+      "docs/review/tale-crops.webp": "4f01201968b0485aab963f3bd9de74cb5bfabfda0283d9725d1346821d91de3e",
+      "docs/review/tale-upgrades.webp": "41e421321306ec22d51c515d0b704234b609bb0cbfca6ca6b960ccf6a29b6029",
+      "docs/review/tale00.webp": "8b0dc70ea00d291801e339360bd7e30ec20e2a3c56b776f505a23f9efa1eedbb",
+      "docs/review/tale01.webp": "32861be59414674d26c3849a873dfbcf6f5455209146b8d157e20dd384748d17",
+      "docs/review/tale02.webp": "99f750e0bdafb83baf1cb7fb69ef37f81047b9d7b4ea7a8178352160d69e4221",
+      "docs/review/tale03.webp": "b7494e8fdb114a2a5c48a7cdf98cf8197c57d920cbeb1e5320bd97a5ab1cd3fb",
+      "docs/review/tale04.webp": "29b9e86682aa44dc36b283050a21a1a25ac056c46062c4ebf566a6ef6eeba94f"
+    },
+    "import": "e9a18af3628a83bbcf4b3dfade0ceb25e1c6816d303b172f07f9c1670337ad09",
+    "references": {
+      "heroes": "61e7af6344a85a573c3fd02714920058f236434d1a8cbeec7bfe539e2e3ae96f",
+      "monsters": "bfb458486d55636bce65a29d3fd5d30156f6b868c8a32ea02888cb5a47df3baf",
+      "rivals": "caedcaed4974819817c8cb9005af491dbd1f3991a6aaa2d8ffc554d57397c1c8",
+      "wardens": "2293fd0c4403e21bf30ee628825023551ccb571415b8e60a44e5ed3e52fc2537"
+    },
+    "result": "阿翎 72 张。朱漆、利刃与信件在小图中仍可辨。重看追星箭的星芒、破笼的鸟喙和牵红线的手势，主体已避开角章。 Godot 4.5.1 逐页对照原卡、升级、244×140 插图及 56 像素图标。升级前后中心图像一致，牌名、正文和类型未见越框，稀有度由边框区分。静帧审阅。",
+    "reviewer": "Codex · 卡牌与信物实图复核",
+    "sha256": "48e19bfa05292cfbbfb997e18966ab29e3331e6307567fdf4f61dbebe2731bd6"
+  },
+  "game/assets/art/tale04.webp": {
+    "evidence": {
+      "docs/review/tale-crops.webp": "4f01201968b0485aab963f3bd9de74cb5bfabfda0283d9725d1346821d91de3e",
+      "docs/review/tale-upgrades.webp": "41e421321306ec22d51c515d0b704234b609bb0cbfca6ca6b960ccf6a29b6029",
+      "docs/review/tale00.webp": "8b0dc70ea00d291801e339360bd7e30ec20e2a3c56b776f505a23f9efa1eedbb",
+      "docs/review/tale01.webp": "32861be59414674d26c3849a873dfbcf6f5455209146b8d157e20dd384748d17",
+      "docs/review/tale02.webp": "99f750e0bdafb83baf1cb7fb69ef37f81047b9d7b4ea7a8178352160d69e4221",
+      "docs/review/tale03.webp": "b7494e8fdb114a2a5c48a7cdf98cf8197c57d920cbeb1e5320bd97a5ab1cd3fb",
+      "docs/review/tale04.webp": "29b9e86682aa44dc36b283050a21a1a25ac056c46062c4ebf566a6ef6eeba94f"
+    },
+    "import": "e9a18af3628a83bbcf4b3dfade0ceb25e1c6816d303b172f07f9c1670337ad09",
+    "references": {
+      "heroes": "61e7af6344a85a573c3fd02714920058f236434d1a8cbeec7bfe539e2e3ae96f",
+      "monsters": "bfb458486d55636bce65a29d3fd5d30156f6b868c8a32ea02888cb5a47df3baf",
+      "rivals": "caedcaed4974819817c8cb9005af491dbd1f3991a6aaa2d8ffc554d57397c1c8",
+      "wardens": "2293fd0c4403e21bf30ee628825023551ccb571415b8e60a44e5ed3e52fc2537"
+    },
+    "result": "阿翎 72 张。朱漆、利刃与信件在小图中仍可辨。重看追星箭的星芒、破笼的鸟喙和牵红线的手势，主体已避开角章。 Godot 4.5.1 逐页对照原卡、升级、244×140 插图及 56 像素图标。升级前后中心图像一致，牌名、正文和类型未见越框，稀有度由边框区分。静帧审阅。",
+    "reviewer": "Codex · 卡牌与信物实图复核",
+    "sha256": "190de3492eb9f324a2728a47b54e636a6b7b83742d55f7eb6e301335df4e0c3a"
+  },
+  "game/assets/art/tale10.webp": {
+    "evidence": {
+      "docs/review/tale-crops.webp": "4f01201968b0485aab963f3bd9de74cb5bfabfda0283d9725d1346821d91de3e",
+      "docs/review/tale-tenth.webp": "5c3c874e45e1acf5b9bcb3d35a68e3e2c78885b7f98a48a7e1c584a1b4714ebc",
+      "docs/review/tale-upgrades.webp": "41e421321306ec22d51c515d0b704234b609bb0cbfca6ca6b960ccf6a29b6029",
+      "docs/review/tale10.webp": "fe5f0d792e2ed668b8f8934977a22626d8ba23add5a7053e3ba5ee73473601f8",
+      "docs/review/tale11.webp": "e2199c94cf660698eb1a96723e918eebb70397ca100f84489ddb75777131b54a",
+      "docs/review/tale12.webp": "f2550fa8abeec1d78b13c2bdfa87295b56a2a71ada01304b6b1715edfe8363e7",
+      "docs/review/tale13.webp": "da49b0918acc0df55b6a045e6cb7259ddeb477e0ee38173014bc63e0e4780acd",
+      "docs/review/tale14.webp": "77d32af084c831937f1b8fca67175befcd0c6d2435b3c977759b52798a0cba8b"
+    },
+    "import": "e9a18af3628a83bbcf4b3dfade0ceb25e1c6816d303b172f07f9c1670337ad09",
+    "references": {
+      "heroes": "61e7af6344a85a573c3fd02714920058f236434d1a8cbeec7bfe539e2e3ae96f",
+      "monsters": "bfb458486d55636bce65a29d3fd5d30156f6b868c8a32ea02888cb5a47df3baf",
+      "rivals": "caedcaed4974819817c8cb9005af491dbd1f3991a6aaa2d8ffc554d57397c1c8",
+      "wardens": "2293fd0c4403e21bf30ee628825023551ccb571415b8e60a44e5ed3e52fc2537"
+    },
+    "result": "钟伯 72 张。旧铜、船木与浪花分层可辨。单独按白鸥号所在图集的实际行界取景，黑潮炮下沿无邻格，白鸥头部和借身上场的面具露出。tale-tenth 是交互测试专用十牌与十五种能力展示。 Godot 4.5.1 逐页对照原卡、升级、244×140 插图及 56 像素图标。升级前后中心图像一致，牌名、正文和类型未见越框，稀有度由边框区分。静帧审阅。",
+    "reviewer": "Codex · 卡牌与信物实图复核",
+    "sha256": "e7f8a9015f6262b090ddd6163c014ad06a1c0c4b4e1aa21f121ef6ec5b547851"
+  },
+  "game/assets/art/tale11.webp": {
+    "evidence": {
+      "docs/review/tale-crops.webp": "4f01201968b0485aab963f3bd9de74cb5bfabfda0283d9725d1346821d91de3e",
+      "docs/review/tale-tenth.webp": "5c3c874e45e1acf5b9bcb3d35a68e3e2c78885b7f98a48a7e1c584a1b4714ebc",
+      "docs/review/tale-upgrades.webp": "41e421321306ec22d51c515d0b704234b609bb0cbfca6ca6b960ccf6a29b6029",
+      "docs/review/tale10.webp": "fe5f0d792e2ed668b8f8934977a22626d8ba23add5a7053e3ba5ee73473601f8",
+      "docs/review/tale11.webp": "e2199c94cf660698eb1a96723e918eebb70397ca100f84489ddb75777131b54a",
+      "docs/review/tale12.webp": "f2550fa8abeec1d78b13c2bdfa87295b56a2a71ada01304b6b1715edfe8363e7",
+      "docs/review/tale13.webp": "da49b0918acc0df55b6a045e6cb7259ddeb477e0ee38173014bc63e0e4780acd",
+      "docs/review/tale14.webp": "77d32af084c831937f1b8fca67175befcd0c6d2435b3c977759b52798a0cba8b"
+    },
+    "import": "e9a18af3628a83bbcf4b3dfade0ceb25e1c6816d303b172f07f9c1670337ad09",
+    "references": {
+      "heroes": "61e7af6344a85a573c3fd02714920058f236434d1a8cbeec7bfe539e2e3ae96f",
+      "monsters": "bfb458486d55636bce65a29d3fd5d30156f6b868c8a32ea02888cb5a47df3baf",
+      "rivals": "caedcaed4974819817c8cb9005af491dbd1f3991a6aaa2d8ffc554d57397c1c8",
+      "wardens": "2293fd0c4403e21bf30ee628825023551ccb571415b8e60a44e5ed3e52fc2537"
+    },
+    "result": "钟伯 72 张。旧铜、船木与浪花分层可辨。单独按白鸥号所在图集的实际行界取景，黑潮炮下沿无邻格，白鸥头部和借身上场的面具露出。tale-tenth 是交互测试专用十牌与十五种能力展示。 Godot 4.5.1 逐页对照原卡、升级、244×140 插图及 56 像素图标。升级前后中心图像一致，牌名、正文和类型未见越框，稀有度由边框区分。静帧审阅。",
+    "reviewer": "Codex · 卡牌与信物实图复核",
+    "sha256": "08bd7543a787316fd9b4d301a42965083ec3a4e55239e6a2fb05d2b56babff23"
+  },
+  "game/assets/art/tale12.webp": {
+    "evidence": {
+      "docs/review/tale-crops.webp": "4f01201968b0485aab963f3bd9de74cb5bfabfda0283d9725d1346821d91de3e",
+      "docs/review/tale-tenth.webp": "5c3c874e45e1acf5b9bcb3d35a68e3e2c78885b7f98a48a7e1c584a1b4714ebc",
+      "docs/review/tale-upgrades.webp": "41e421321306ec22d51c515d0b704234b609bb0cbfca6ca6b960ccf6a29b6029",
+      "docs/review/tale10.webp": "fe5f0d792e2ed668b8f8934977a22626d8ba23add5a7053e3ba5ee73473601f8",
+      "docs/review/tale11.webp": "e2199c94cf660698eb1a96723e918eebb70397ca100f84489ddb75777131b54a",
+      "docs/review/tale12.webp": "f2550fa8abeec1d78b13c2bdfa87295b56a2a71ada01304b6b1715edfe8363e7",
+      "docs/review/tale13.webp": "da49b0918acc0df55b6a045e6cb7259ddeb477e0ee38173014bc63e0e4780acd",
+      "docs/review/tale14.webp": "77d32af084c831937f1b8fca67175befcd0c6d2435b3c977759b52798a0cba8b"
+    },
+    "import": "e9a18af3628a83bbcf4b3dfade0ceb25e1c6816d303b172f07f9c1670337ad09",
+    "references": {
+      "heroes": "61e7af6344a85a573c3fd02714920058f236434d1a8cbeec7bfe539e2e3ae96f",
+      "monsters": "bfb458486d55636bce65a29d3fd5d30156f6b868c8a32ea02888cb5a47df3baf",
+      "rivals": "caedcaed4974819817c8cb9005af491dbd1f3991a6aaa2d8ffc554d57397c1c8",
+      "wardens": "2293fd0c4403e21bf30ee628825023551ccb571415b8e60a44e5ed3e52fc2537"
+    },
+    "result": "钟伯 72 张。旧铜、船木与浪花分层可辨。单独按白鸥号所在图集的实际行界取景，黑潮炮下沿无邻格，白鸥头部和借身上场的面具露出。tale-tenth 是交互测试专用十牌与十五种能力展示。 Godot 4.5.1 逐页对照原卡、升级、244×140 插图及 56 像素图标。升级前后中心图像一致，牌名、正文和类型未见越框，稀有度由边框区分。静帧审阅。",
+    "reviewer": "Codex · 卡牌与信物实图复核",
+    "sha256": "00268b13e09c2dd67c207cee09f4ee2b620762adbec607d3fbe9b18b3234c4c9"
+  },
+  "game/assets/art/tale13.webp": {
+    "evidence": {
+      "docs/review/tale-crops.webp": "4f01201968b0485aab963f3bd9de74cb5bfabfda0283d9725d1346821d91de3e",
+      "docs/review/tale-tenth.webp": "5c3c874e45e1acf5b9bcb3d35a68e3e2c78885b7f98a48a7e1c584a1b4714ebc",
+      "docs/review/tale-upgrades.webp": "41e421321306ec22d51c515d0b704234b609bb0cbfca6ca6b960ccf6a29b6029",
+      "docs/review/tale10.webp": "fe5f0d792e2ed668b8f8934977a22626d8ba23add5a7053e3ba5ee73473601f8",
+      "docs/review/tale11.webp": "e2199c94cf660698eb1a96723e918eebb70397ca100f84489ddb75777131b54a",
+      "docs/review/tale12.webp": "f2550fa8abeec1d78b13c2bdfa87295b56a2a71ada01304b6b1715edfe8363e7",
+      "docs/review/tale13.webp": "da49b0918acc0df55b6a045e6cb7259ddeb477e0ee38173014bc63e0e4780acd",
+      "docs/review/tale14.webp": "77d32af084c831937f1b8fca67175befcd0c6d2435b3c977759b52798a0cba8b"
+    },
+    "import": "e9a18af3628a83bbcf4b3dfade0ceb25e1c6816d303b172f07f9c1670337ad09",
+    "references": {
+      "heroes": "61e7af6344a85a573c3fd02714920058f236434d1a8cbeec7bfe539e2e3ae96f",
+      "monsters": "bfb458486d55636bce65a29d3fd5d30156f6b868c8a32ea02888cb5a47df3baf",
+      "rivals": "caedcaed4974819817c8cb9005af491dbd1f3991a6aaa2d8ffc554d57397c1c8",
+      "wardens": "2293fd0c4403e21bf30ee628825023551ccb571415b8e60a44e5ed3e52fc2537"
+    },
+    "result": "钟伯 72 张。旧铜、船木与浪花分层可辨。单独按白鸥号所在图集的实际行界取景，黑潮炮下沿无邻格，白鸥头部和借身上场的面具露出。tale-tenth 是交互测试专用十牌与十五种能力展示。 Godot 4.5.1 逐页对照原卡、升级、244×140 插图及 56 像素图标。升级前后中心图像一致，牌名、正文和类型未见越框，稀有度由边框区分。静帧审阅。",
+    "reviewer": "Codex · 卡牌与信物实图复核",
+    "sha256": "f540c78e5a4aee9139ab6a3c69aafb043e85c69647f44f82cabc24e59c75fb87"
+  },
+  "game/assets/art/tale14.webp": {
+    "evidence": {
+      "docs/review/tale-crops.webp": "4f01201968b0485aab963f3bd9de74cb5bfabfda0283d9725d1346821d91de3e",
+      "docs/review/tale-tenth.webp": "5c3c874e45e1acf5b9bcb3d35a68e3e2c78885b7f98a48a7e1c584a1b4714ebc",
+      "docs/review/tale-upgrades.webp": "41e421321306ec22d51c515d0b704234b609bb0cbfca6ca6b960ccf6a29b6029",
+      "docs/review/tale10.webp": "fe5f0d792e2ed668b8f8934977a22626d8ba23add5a7053e3ba5ee73473601f8",
+      "docs/review/tale11.webp": "e2199c94cf660698eb1a96723e918eebb70397ca100f84489ddb75777131b54a",
+      "docs/review/tale12.webp": "f2550fa8abeec1d78b13c2bdfa87295b56a2a71ada01304b6b1715edfe8363e7",
+      "docs/review/tale13.webp": "da49b0918acc0df55b6a045e6cb7259ddeb477e0ee38173014bc63e0e4780acd",
+      "docs/review/tale14.webp": "77d32af084c831937f1b8fca67175befcd0c6d2435b3c977759b52798a0cba8b"
+    },
+    "import": "e9a18af3628a83bbcf4b3dfade0ceb25e1c6816d303b172f07f9c1670337ad09",
+    "references": {
+      "heroes": "61e7af6344a85a573c3fd02714920058f236434d1a8cbeec7bfe539e2e3ae96f",
+      "monsters": "bfb458486d55636bce65a29d3fd5d30156f6b868c8a32ea02888cb5a47df3baf",
+      "rivals": "caedcaed4974819817c8cb9005af491dbd1f3991a6aaa2d8ffc554d57397c1c8",
+      "wardens": "2293fd0c4403e21bf30ee628825023551ccb571415b8e60a44e5ed3e52fc2537"
+    },
+    "result": "钟伯 72 张。旧铜、船木与浪花分层可辨。单独按白鸥号所在图集的实际行界取景，黑潮炮下沿无邻格，白鸥头部和借身上场的面具露出。tale-tenth 是交互测试专用十牌与十五种能力展示。 Godot 4.5.1 逐页对照原卡、升级、244×140 插图及 56 像素图标。升级前后中心图像一致，牌名、正文和类型未见越框，稀有度由边框区分。静帧审阅。",
+    "reviewer": "Codex · 卡牌与信物实图复核",
+    "sha256": "21eb3eae305212689c148497265204d6b2ac6438eaac369c446e35a64486bb3c"
+  },
+  "game/assets/art/tale20.webp": {
+    "evidence": {
+      "docs/review/tale-crops.webp": "4f01201968b0485aab963f3bd9de74cb5bfabfda0283d9725d1346821d91de3e",
+      "docs/review/tale-upgrades.webp": "41e421321306ec22d51c515d0b704234b609bb0cbfca6ca6b960ccf6a29b6029",
+      "docs/review/tale20.webp": "992f8b053c85e6a415dbc7df14105872cc768c5aea3880edb21bb45dc9260327",
+      "docs/review/tale21.webp": "ff41deef6d9ee046145ad223500e72da63cfcffb5d030c549b4f6028ee82b648",
+      "docs/review/tale22.webp": "9e9ce508bbfb02d1abc5138ddfa8195f9eaca4a8da7360b08a1518108fb07394",
+      "docs/review/tale23.webp": "1fa0906bc4f45e3a9e571aa4d4043912af0a3f12843001a0336d0965d051d3bd",
+      "docs/review/tale24.webp": "ce6692178b216c3cdec984ab43c37594de4a7ca576fe2ac92a4ab31d0ff978c0"
+    },
+    "import": "e9a18af3628a83bbcf4b3dfade0ceb25e1c6816d303b172f07f9c1670337ad09",
+    "references": {
+      "heroes": "61e7af6344a85a573c3fd02714920058f236434d1a8cbeec7bfe539e2e3ae96f",
+      "monsters": "bfb458486d55636bce65a29d3fd5d30156f6b868c8a32ea02888cb5a47df3baf",
+      "rivals": "caedcaed4974819817c8cb9005af491dbd1f3991a6aaa2d8ffc554d57397c1c8",
+      "wardens": "2293fd0c4403e21bf30ee628825023551ccb571415b8e60a44e5ed3e52fc2537"
+    },
+    "result": "砚璃 72 张。琉璃、月色与透光质感可辨。不系舟和溯流的目光露出，点梦的楼阁、青蛇泪的蛇眼和泪滴可读。 Godot 4.5.1 逐页对照原卡、升级、244×140 插图及 56 像素图标。升级前后中心图像一致，牌名、正文和类型未见越框，稀有度由边框区分。静帧审阅。",
+    "reviewer": "Codex · 卡牌与信物实图复核",
+    "sha256": "f59ddc7bcd9f2f8a898264717093ef6d52f7b82a0b7da0e312347652851e026a"
+  },
+  "game/assets/art/tale21.webp": {
+    "evidence": {
+      "docs/review/tale-crops.webp": "4f01201968b0485aab963f3bd9de74cb5bfabfda0283d9725d1346821d91de3e",
+      "docs/review/tale-upgrades.webp": "41e421321306ec22d51c515d0b704234b609bb0cbfca6ca6b960ccf6a29b6029",
+      "docs/review/tale20.webp": "992f8b053c85e6a415dbc7df14105872cc768c5aea3880edb21bb45dc9260327",
+      "docs/review/tale21.webp": "ff41deef6d9ee046145ad223500e72da63cfcffb5d030c549b4f6028ee82b648",
+      "docs/review/tale22.webp": "9e9ce508bbfb02d1abc5138ddfa8195f9eaca4a8da7360b08a1518108fb07394",
+      "docs/review/tale23.webp": "1fa0906bc4f45e3a9e571aa4d4043912af0a3f12843001a0336d0965d051d3bd",
+      "docs/review/tale24.webp": "ce6692178b216c3cdec984ab43c37594de4a7ca576fe2ac92a4ab31d0ff978c0"
+    },
+    "import": "e9a18af3628a83bbcf4b3dfade0ceb25e1c6816d303b172f07f9c1670337ad09",
+    "references": {
+      "heroes": "61e7af6344a85a573c3fd02714920058f236434d1a8cbeec7bfe539e2e3ae96f",
+      "monsters": "bfb458486d55636bce65a29d3fd5d30156f6b868c8a32ea02888cb5a47df3baf",
+      "rivals": "caedcaed4974819817c8cb9005af491dbd1f3991a6aaa2d8ffc554d57397c1c8",
+      "wardens": "2293fd0c4403e21bf30ee628825023551ccb571415b8e60a44e5ed3e52fc2537"
+    },
+    "result": "砚璃 72 张。琉璃、月色与透光质感可辨。不系舟和溯流的目光露出，点梦的楼阁、青蛇泪的蛇眼和泪滴可读。 Godot 4.5.1 逐页对照原卡、升级、244×140 插图及 56 像素图标。升级前后中心图像一致，牌名、正文和类型未见越框，稀有度由边框区分。静帧审阅。",
+    "reviewer": "Codex · 卡牌与信物实图复核",
+    "sha256": "f0e2fb2e9b60b1316f095a6fa970cc44916cac04f834b21edb88decc6f9c2823"
+  },
+  "game/assets/art/tale22.webp": {
+    "evidence": {
+      "docs/review/tale-crops.webp": "4f01201968b0485aab963f3bd9de74cb5bfabfda0283d9725d1346821d91de3e",
+      "docs/review/tale-upgrades.webp": "41e421321306ec22d51c515d0b704234b609bb0cbfca6ca6b960ccf6a29b6029",
+      "docs/review/tale20.webp": "992f8b053c85e6a415dbc7df14105872cc768c5aea3880edb21bb45dc9260327",
+      "docs/review/tale21.webp": "ff41deef6d9ee046145ad223500e72da63cfcffb5d030c549b4f6028ee82b648",
+      "docs/review/tale22.webp": "9e9ce508bbfb02d1abc5138ddfa8195f9eaca4a8da7360b08a1518108fb07394",
+      "docs/review/tale23.webp": "1fa0906bc4f45e3a9e571aa4d4043912af0a3f12843001a0336d0965d051d3bd",
+      "docs/review/tale24.webp": "ce6692178b216c3cdec984ab43c37594de4a7ca576fe2ac92a4ab31d0ff978c0"
+    },
+    "import": "e9a18af3628a83bbcf4b3dfade0ceb25e1c6816d303b172f07f9c1670337ad09",
+    "references": {
+      "heroes": "61e7af6344a85a573c3fd02714920058f236434d1a8cbeec7bfe539e2e3ae96f",
+      "monsters": "bfb458486d55636bce65a29d3fd5d30156f6b868c8a32ea02888cb5a47df3baf",
+      "rivals": "caedcaed4974819817c8cb9005af491dbd1f3991a6aaa2d8ffc554d57397c1c8",
+      "wardens": "2293fd0c4403e21bf30ee628825023551ccb571415b8e60a44e5ed3e52fc2537"
+    },
+    "result": "砚璃 72 张。琉璃、月色与透光质感可辨。不系舟和溯流的目光露出，点梦的楼阁、青蛇泪的蛇眼和泪滴可读。 Godot 4.5.1 逐页对照原卡、升级、244×140 插图及 56 像素图标。升级前后中心图像一致，牌名、正文和类型未见越框，稀有度由边框区分。静帧审阅。",
+    "reviewer": "Codex · 卡牌与信物实图复核",
+    "sha256": "21d4a2d29dac85302482686919c50496bb794cacc7c3c99b916da7c4d1b45660"
+  },
+  "game/assets/art/tale23.webp": {
+    "evidence": {
+      "docs/review/tale-crops.webp": "4f01201968b0485aab963f3bd9de74cb5bfabfda0283d9725d1346821d91de3e",
+      "docs/review/tale-upgrades.webp": "41e421321306ec22d51c515d0b704234b609bb0cbfca6ca6b960ccf6a29b6029",
+      "docs/review/tale20.webp": "992f8b053c85e6a415dbc7df14105872cc768c5aea3880edb21bb45dc9260327",
+      "docs/review/tale21.webp": "ff41deef6d9ee046145ad223500e72da63cfcffb5d030c549b4f6028ee82b648",
+      "docs/review/tale22.webp": "9e9ce508bbfb02d1abc5138ddfa8195f9eaca4a8da7360b08a1518108fb07394",
+      "docs/review/tale23.webp": "1fa0906bc4f45e3a9e571aa4d4043912af0a3f12843001a0336d0965d051d3bd",
+      "docs/review/tale24.webp": "ce6692178b216c3cdec984ab43c37594de4a7ca576fe2ac92a4ab31d0ff978c0"
+    },
+    "import": "e9a18af3628a83bbcf4b3dfade0ceb25e1c6816d303b172f07f9c1670337ad09",
+    "references": {
+      "heroes": "61e7af6344a85a573c3fd02714920058f236434d1a8cbeec7bfe539e2e3ae96f",
+      "monsters": "bfb458486d55636bce65a29d3fd5d30156f6b868c8a32ea02888cb5a47df3baf",
+      "rivals": "caedcaed4974819817c8cb9005af491dbd1f3991a6aaa2d8ffc554d57397c1c8",
+      "wardens": "2293fd0c4403e21bf30ee628825023551ccb571415b8e60a44e5ed3e52fc2537"
+    },
+    "result": "砚璃 72 张。琉璃、月色与透光质感可辨。不系舟和溯流的目光露出，点梦的楼阁、青蛇泪的蛇眼和泪滴可读。 Godot 4.5.1 逐页对照原卡、升级、244×140 插图及 56 像素图标。升级前后中心图像一致，牌名、正文和类型未见越框，稀有度由边框区分。静帧审阅。",
+    "reviewer": "Codex · 卡牌与信物实图复核",
+    "sha256": "112dce87228b338dd612661dc89fd3b852f7751f4cd641f2867e8e978f68f9bc"
+  },
+  "game/assets/art/tale24.webp": {
+    "evidence": {
+      "docs/review/tale-crops.webp": "4f01201968b0485aab963f3bd9de74cb5bfabfda0283d9725d1346821d91de3e",
+      "docs/review/tale-upgrades.webp": "41e421321306ec22d51c515d0b704234b609bb0cbfca6ca6b960ccf6a29b6029",
+      "docs/review/tale20.webp": "992f8b053c85e6a415dbc7df14105872cc768c5aea3880edb21bb45dc9260327",
+      "docs/review/tale21.webp": "ff41deef6d9ee046145ad223500e72da63cfcffb5d030c549b4f6028ee82b648",
+      "docs/review/tale22.webp": "9e9ce508bbfb02d1abc5138ddfa8195f9eaca4a8da7360b08a1518108fb07394",
+      "docs/review/tale23.webp": "1fa0906bc4f45e3a9e571aa4d4043912af0a3f12843001a0336d0965d051d3bd",
+      "docs/review/tale24.webp": "ce6692178b216c3cdec984ab43c37594de4a7ca576fe2ac92a4ab31d0ff978c0"
+    },
+    "import": "e9a18af3628a83bbcf4b3dfade0ceb25e1c6816d303b172f07f9c1670337ad09",
+    "references": {
+      "heroes": "61e7af6344a85a573c3fd02714920058f236434d1a8cbeec7bfe539e2e3ae96f",
+      "monsters": "bfb458486d55636bce65a29d3fd5d30156f6b868c8a32ea02888cb5a47df3baf",
+      "rivals": "caedcaed4974819817c8cb9005af491dbd1f3991a6aaa2d8ffc554d57397c1c8",
+      "wardens": "2293fd0c4403e21bf30ee628825023551ccb571415b8e60a44e5ed3e52fc2537"
+    },
+    "result": "砚璃 72 张。琉璃、月色与透光质感可辨。不系舟和溯流的目光露出，点梦的楼阁、青蛇泪的蛇眼和泪滴可读。 Godot 4.5.1 逐页对照原卡、升级、244×140 插图及 56 像素图标。升级前后中心图像一致，牌名、正文和类型未见越框，稀有度由边框区分。静帧审阅。",
+    "reviewer": "Codex · 卡牌与信物实图复核",
+    "sha256": "5b5303dd400e27d56b28e95f00613766b914b92e3216cc8b01d940801bfd3002"
+  },
+  "game/assets/art/tale30.webp": {
+    "evidence": {
+      "docs/review/tale-crops.webp": "4f01201968b0485aab963f3bd9de74cb5bfabfda0283d9725d1346821d91de3e",
+      "docs/review/tale-hand.webp": "53a7a74f99f56ff853ad186335b419ff948d6adb3456530a36d3d5d2317c7bd8",
+      "docs/review/tale-reward.webp": "1d51e74643f93c1599ccf3e4dae513ca4531fa63c800e14d7517665447a85a0e",
+      "docs/review/tale-upgrades.webp": "41e421321306ec22d51c515d0b704234b609bb0cbfca6ca6b960ccf6a29b6029",
+      "docs/review/tale30.webp": "49a663d22c4283c7ecd6a743ecf2848f5aaabab342762129d9982a86a1ebfd9b",
+      "docs/review/tale31.webp": "d1b6f183ae276516d1051b7334f4fda94542cb3a7e488170ae659ebc2ddba95d",
+      "docs/review/tale32.webp": "6c7e87abd6964401a5b75708db8f5c7a8646e48d079de6d2f42d99dea6d0a113",
+      "docs/review/tale33.webp": "825b39974859ff4e3226c858b37615e27f640ab4bd65ea2ded2fdaf207bd27dd",
+      "docs/review/tale34.webp": "c94b5c3554a1b93c018e16e1d9bb863e935805937438ff67ba5180b8b494c7b2"
+    },
+    "import": "e9a18af3628a83bbcf4b3dfade0ceb25e1c6816d303b172f07f9c1670337ad09",
+    "references": {
+      "heroes": "61e7af6344a85a573c3fd02714920058f236434d1a8cbeec7bfe539e2e3ae96f",
+      "monsters": "bfb458486d55636bce65a29d3fd5d30156f6b868c8a32ea02888cb5a47df3baf",
+      "rivals": "caedcaed4974819817c8cb9005af491dbd1f3991a6aaa2d8ffc554d57397c1c8",
+      "wardens": "2293fd0c4403e21bf30ee628825023551ccb571415b8e60a44e5ed3e52fc2537"
+    },
+    "result": "橘九 72 张。猫爪、绣布与铜铃小图可辨。检查蝶影、九影、雀脱笼和鲤落满城，蝴蝶、猫眼、鸟喙及鱼眼已避开角章。tale-hand 为 G3.7 第四步十牌战斗回放，tale-reward 为 K3.6 战利品。 Godot 4.5.1 逐页对照原卡、升级、244×140 插图及 56 像素图标。升级前后中心图像一致，牌名、正文和类型未见越框，稀有度由边框区分。静帧审阅。",
+    "reviewer": "Codex · 卡牌与信物实图复核",
+    "sha256": "15753204810718c6b34666476173b777377012d78372914c0087e28108b074a5"
+  },
+  "game/assets/art/tale31.webp": {
+    "evidence": {
+      "docs/review/tale-crops.webp": "4f01201968b0485aab963f3bd9de74cb5bfabfda0283d9725d1346821d91de3e",
+      "docs/review/tale-hand.webp": "53a7a74f99f56ff853ad186335b419ff948d6adb3456530a36d3d5d2317c7bd8",
+      "docs/review/tale-reward.webp": "1d51e74643f93c1599ccf3e4dae513ca4531fa63c800e14d7517665447a85a0e",
+      "docs/review/tale-upgrades.webp": "41e421321306ec22d51c515d0b704234b609bb0cbfca6ca6b960ccf6a29b6029",
+      "docs/review/tale30.webp": "49a663d22c4283c7ecd6a743ecf2848f5aaabab342762129d9982a86a1ebfd9b",
+      "docs/review/tale31.webp": "d1b6f183ae276516d1051b7334f4fda94542cb3a7e488170ae659ebc2ddba95d",
+      "docs/review/tale32.webp": "6c7e87abd6964401a5b75708db8f5c7a8646e48d079de6d2f42d99dea6d0a113",
+      "docs/review/tale33.webp": "825b39974859ff4e3226c858b37615e27f640ab4bd65ea2ded2fdaf207bd27dd",
+      "docs/review/tale34.webp": "c94b5c3554a1b93c018e16e1d9bb863e935805937438ff67ba5180b8b494c7b2"
+    },
+    "import": "e9a18af3628a83bbcf4b3dfade0ceb25e1c6816d303b172f07f9c1670337ad09",
+    "references": {
+      "heroes": "61e7af6344a85a573c3fd02714920058f236434d1a8cbeec7bfe539e2e3ae96f",
+      "monsters": "bfb458486d55636bce65a29d3fd5d30156f6b868c8a32ea02888cb5a47df3baf",
+      "rivals": "caedcaed4974819817c8cb9005af491dbd1f3991a6aaa2d8ffc554d57397c1c8",
+      "wardens": "2293fd0c4403e21bf30ee628825023551ccb571415b8e60a44e5ed3e52fc2537"
+    },
+    "result": "橘九 72 张。猫爪、绣布与铜铃小图可辨。检查蝶影、九影、雀脱笼和鲤落满城，蝴蝶、猫眼、鸟喙及鱼眼已避开角章。tale-hand 为 G3.7 第四步十牌战斗回放，tale-reward 为 K3.6 战利品。 Godot 4.5.1 逐页对照原卡、升级、244×140 插图及 56 像素图标。升级前后中心图像一致，牌名、正文和类型未见越框，稀有度由边框区分。静帧审阅。",
+    "reviewer": "Codex · 卡牌与信物实图复核",
+    "sha256": "b27235b099752394dcffde1f2c9d785985d56825c1aca5a43df0d832e93d1ad2"
+  },
+  "game/assets/art/tale32.webp": {
+    "evidence": {
+      "docs/review/tale-crops.webp": "4f01201968b0485aab963f3bd9de74cb5bfabfda0283d9725d1346821d91de3e",
+      "docs/review/tale-hand.webp": "53a7a74f99f56ff853ad186335b419ff948d6adb3456530a36d3d5d2317c7bd8",
+      "docs/review/tale-reward.webp": "1d51e74643f93c1599ccf3e4dae513ca4531fa63c800e14d7517665447a85a0e",
+      "docs/review/tale-upgrades.webp": "41e421321306ec22d51c515d0b704234b609bb0cbfca6ca6b960ccf6a29b6029",
+      "docs/review/tale30.webp": "49a663d22c4283c7ecd6a743ecf2848f5aaabab342762129d9982a86a1ebfd9b",
+      "docs/review/tale31.webp": "d1b6f183ae276516d1051b7334f4fda94542cb3a7e488170ae659ebc2ddba95d",
+      "docs/review/tale32.webp": "6c7e87abd6964401a5b75708db8f5c7a8646e48d079de6d2f42d99dea6d0a113",
+      "docs/review/tale33.webp": "825b39974859ff4e3226c858b37615e27f640ab4bd65ea2ded2fdaf207bd27dd",
+      "docs/review/tale34.webp": "c94b5c3554a1b93c018e16e1d9bb863e935805937438ff67ba5180b8b494c7b2"
+    },
+    "import": "e9a18af3628a83bbcf4b3dfade0ceb25e1c6816d303b172f07f9c1670337ad09",
+    "references": {
+      "heroes": "61e7af6344a85a573c3fd02714920058f236434d1a8cbeec7bfe539e2e3ae96f",
+      "monsters": "bfb458486d55636bce65a29d3fd5d30156f6b868c8a32ea02888cb5a47df3baf",
+      "rivals": "caedcaed4974819817c8cb9005af491dbd1f3991a6aaa2d8ffc554d57397c1c8",
+      "wardens": "2293fd0c4403e21bf30ee628825023551ccb571415b8e60a44e5ed3e52fc2537"
+    },
+    "result": "橘九 72 张。猫爪、绣布与铜铃小图可辨。检查蝶影、九影、雀脱笼和鲤落满城，蝴蝶、猫眼、鸟喙及鱼眼已避开角章。tale-hand 为 G3.7 第四步十牌战斗回放，tale-reward 为 K3.6 战利品。 Godot 4.5.1 逐页对照原卡、升级、244×140 插图及 56 像素图标。升级前后中心图像一致，牌名、正文和类型未见越框，稀有度由边框区分。静帧审阅。",
+    "reviewer": "Codex · 卡牌与信物实图复核",
+    "sha256": "a722e409f835417f073f99780bbf275bc7cddf732706f0f77cac20eb71689e77"
+  },
+  "game/assets/art/tale33.webp": {
+    "evidence": {
+      "docs/review/tale-crops.webp": "4f01201968b0485aab963f3bd9de74cb5bfabfda0283d9725d1346821d91de3e",
+      "docs/review/tale-hand.webp": "53a7a74f99f56ff853ad186335b419ff948d6adb3456530a36d3d5d2317c7bd8",
+      "docs/review/tale-reward.webp": "1d51e74643f93c1599ccf3e4dae513ca4531fa63c800e14d7517665447a85a0e",
+      "docs/review/tale-upgrades.webp": "41e421321306ec22d51c515d0b704234b609bb0cbfca6ca6b960ccf6a29b6029",
+      "docs/review/tale30.webp": "49a663d22c4283c7ecd6a743ecf2848f5aaabab342762129d9982a86a1ebfd9b",
+      "docs/review/tale31.webp": "d1b6f183ae276516d1051b7334f4fda94542cb3a7e488170ae659ebc2ddba95d",
+      "docs/review/tale32.webp": "6c7e87abd6964401a5b75708db8f5c7a8646e48d079de6d2f42d99dea6d0a113",
+      "docs/review/tale33.webp": "825b39974859ff4e3226c858b37615e27f640ab4bd65ea2ded2fdaf207bd27dd",
+      "docs/review/tale34.webp": "c94b5c3554a1b93c018e16e1d9bb863e935805937438ff67ba5180b8b494c7b2"
+    },
+    "import": "e9a18af3628a83bbcf4b3dfade0ceb25e1c6816d303b172f07f9c1670337ad09",
+    "references": {
+      "heroes": "61e7af6344a85a573c3fd02714920058f236434d1a8cbeec7bfe539e2e3ae96f",
+      "monsters": "bfb458486d55636bce65a29d3fd5d30156f6b868c8a32ea02888cb5a47df3baf",
+      "rivals": "caedcaed4974819817c8cb9005af491dbd1f3991a6aaa2d8ffc554d57397c1c8",
+      "wardens": "2293fd0c4403e21bf30ee628825023551ccb571415b8e60a44e5ed3e52fc2537"
+    },
+    "result": "橘九 72 张。猫爪、绣布与铜铃小图可辨。检查蝶影、九影、雀脱笼和鲤落满城，蝴蝶、猫眼、鸟喙及鱼眼已避开角章。tale-hand 为 G3.7 第四步十牌战斗回放，tale-reward 为 K3.6 战利品。 Godot 4.5.1 逐页对照原卡、升级、244×140 插图及 56 像素图标。升级前后中心图像一致，牌名、正文和类型未见越框，稀有度由边框区分。静帧审阅。",
+    "reviewer": "Codex · 卡牌与信物实图复核",
+    "sha256": "6750931b9fcca8944895147e73c7f9b845c323cce061a3f39305ce67155dd350"
+  },
+  "game/assets/art/tale34.webp": {
+    "evidence": {
+      "docs/review/tale-crops.webp": "4f01201968b0485aab963f3bd9de74cb5bfabfda0283d9725d1346821d91de3e",
+      "docs/review/tale-hand.webp": "53a7a74f99f56ff853ad186335b419ff948d6adb3456530a36d3d5d2317c7bd8",
+      "docs/review/tale-reward.webp": "1d51e74643f93c1599ccf3e4dae513ca4531fa63c800e14d7517665447a85a0e",
+      "docs/review/tale-upgrades.webp": "41e421321306ec22d51c515d0b704234b609bb0cbfca6ca6b960ccf6a29b6029",
+      "docs/review/tale30.webp": "49a663d22c4283c7ecd6a743ecf2848f5aaabab342762129d9982a86a1ebfd9b",
+      "docs/review/tale31.webp": "d1b6f183ae276516d1051b7334f4fda94542cb3a7e488170ae659ebc2ddba95d",
+      "docs/review/tale32.webp": "6c7e87abd6964401a5b75708db8f5c7a8646e48d079de6d2f42d99dea6d0a113",
+      "docs/review/tale33.webp": "825b39974859ff4e3226c858b37615e27f640ab4bd65ea2ded2fdaf207bd27dd",
+      "docs/review/tale34.webp": "c94b5c3554a1b93c018e16e1d9bb863e935805937438ff67ba5180b8b494c7b2"
+    },
+    "import": "e9a18af3628a83bbcf4b3dfade0ceb25e1c6816d303b172f07f9c1670337ad09",
+    "references": {
+      "heroes": "61e7af6344a85a573c3fd02714920058f236434d1a8cbeec7bfe539e2e3ae96f",
+      "monsters": "bfb458486d55636bce65a29d3fd5d30156f6b868c8a32ea02888cb5a47df3baf",
+      "rivals": "caedcaed4974819817c8cb9005af491dbd1f3991a6aaa2d8ffc554d57397c1c8",
+      "wardens": "2293fd0c4403e21bf30ee628825023551ccb571415b8e60a44e5ed3e52fc2537"
+    },
+    "result": "橘九 72 张。猫爪、绣布与铜铃小图可辨。检查蝶影、九影、雀脱笼和鲤落满城，蝴蝶、猫眼、鸟喙及鱼眼已避开角章。tale-hand 为 G3.7 第四步十牌战斗回放，tale-reward 为 K3.6 战利品。 Godot 4.5.1 逐页对照原卡、升级、244×140 插图及 56 像素图标。升级前后中心图像一致，牌名、正文和类型未见越框，稀有度由边框区分。静帧审阅。",
+    "reviewer": "Codex · 卡牌与信物实图复核",
+    "sha256": "d8b44af5fe2410f5d700c3192bf8980c254a4ab5f8f916d3c11acddbbf3da501"
+  },
+  "game/assets/art/wardens.webp": {
+    "evidence": {
+      "docs/review/actors-elite.webp": "67027fb69c05f81d02330818f5112856dbb6e16a1df463edebc7dac24ff8346d",
+      "docs/review/actors-watch.webp": "34f7333f887172fd6328651dd9ae8ccfeeca12e98fa648b249a42285a53082aa"
+    },
+    "import": "d61ffa5aaf686aaddffa98f3da476c58ec923799a6a226d7fb58d4694be9deda",
+    "references": {
+      "heroes": "61e7af6344a85a573c3fd02714920058f236434d1a8cbeec7bfe539e2e3ae96f",
+      "monsters": "bfb458486d55636bce65a29d3fd5d30156f6b868c8a32ea02888cb5a47df3baf",
+      "rivals": "caedcaed4974819817c8cb9005af491dbd1f3991a6aaa2d8ffc554d57397c1c8",
+      "wardens": "2293fd0c4403e21bf30ee628825023551ccb571415b8e60a44e5ed3e52fc2537"
+    },
+    "result": "精英图 30 至 38 对照九个格位。另以伏礁刀卫、金帆掠手、红绳伶师做横竖屏展示战。长刀、帆和线轴没有串图，窄屏下细提线不易看清。",
+    "reviewer": "Codex AI 画面复核（Godot 4.5.1 Windows 实机，待作者审阅）",
+    "sha256": "2293fd0c4403e21bf30ee628825023551ccb571415b8e60a44e5ed3e52fc2537"
+  },
+  "game/assets/audio/anchor.ogg": {
+    "evidence": {
+      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "逐段解码，burst 增益前单帧 +0.08 dBFS。铜钟蟹神实战与模拟刃邮连招混音未见满刻度采样，外放待复听。",
+    "reviewer": "Codex（声音复核）",
+    "sha256": "f7801ffd914de7f86a5392b3bb95d961083dd230123d45ffeb2e869541524b2b"
+  },
+  "game/assets/audio/bell.ogg": {
+    "evidence": {
+      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "逐段解码，burst 增益前单帧 +0.08 dBFS。铜钟蟹神实战与模拟刃邮连招混音未见满刻度采样，外放待复听。",
+    "reviewer": "Codex（声音复核）",
+    "sha256": "3f131dd0e6528ac735c36b1ae296481bfadf544dbf15f76f097ccabadd738194"
+  },
+  "game/assets/audio/bite.ogg": {
+    "evidence": {
+      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "逐段解码，burst 增益前单帧 +0.08 dBFS。铜钟蟹神实战与模拟刃邮连招混音未见满刻度采样，外放待复听。",
+    "reviewer": "Codex（声音复核）",
+    "sha256": "1d2f49fb4a3f8fa4d289f3014df952ac7441dc512aece7fa0d6389f6f9b5eae5"
+  },
+  "game/assets/audio/blade.ogg": {
+    "evidence": {
+      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "逐段解码，burst 增益前单帧 +0.08 dBFS。铜钟蟹神实战与模拟刃邮连招混音未见满刻度采样，外放待复听。",
+    "reviewer": "Codex（声音复核）",
+    "sha256": "71095f4d26758be409ab9d7e8796ebeb59031af5565e64397c4a2e574b4a0c85"
+  },
+  "game/assets/audio/boss100.ogg": {
+    "evidence": {
+      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "13 首战斗录音组成 18 组两幕曲单。循环与交叉淡化实测，102、103、105 的静起需真人复听。",
+    "reviewer": "Codex（声音复核）",
+    "sha256": "44444908cb810b44a5779b4b03a7d8d9835191bd8b80bbe150175931b93e0ba5"
+  },
+  "game/assets/audio/boss101.ogg": {
+    "evidence": {
+      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "13 首战斗录音组成 18 组两幕曲单。循环与交叉淡化实测，102、103、105 的静起需真人复听。",
+    "reviewer": "Codex（声音复核）",
+    "sha256": "732dd544ace4763c411030ee99323f5e7a310445b1ca26b74eddfaccca935d0c"
+  },
+  "game/assets/audio/boss102.ogg": {
+    "evidence": {
+      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "13 首战斗录音组成 18 组两幕曲单。循环与交叉淡化实测，102、103、105 的静起需真人复听。",
+    "reviewer": "Codex（声音复核）",
+    "sha256": "1a39f095b953be8e32e249a1d9358bac92fb8e9a3769a2445e81a14a4b551f19"
+  },
+  "game/assets/audio/boss103.ogg": {
+    "evidence": {
+      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "13 首战斗录音组成 18 组两幕曲单。循环与交叉淡化实测，102、103、105 的静起需真人复听。",
+    "reviewer": "Codex（声音复核）",
+    "sha256": "0548a9c84701bb954dfcac130bc906512031f58991b807fc8065e89b1ca7ba21"
+  },
+  "game/assets/audio/boss105.ogg": {
+    "evidence": {
+      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "13 首战斗录音组成 18 组两幕曲单。循环与交叉淡化实测，102、103、105 的静起需真人复听。",
+    "reviewer": "Codex（声音复核）",
+    "sha256": "f911e5bc61e7cceb303e5825d887994aa933598f4456f5fd40384a2c0ccdf528"
+  },
+  "game/assets/audio/boss106.ogg": {
+    "evidence": {
+      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "13 首战斗录音组成 18 组两幕曲单。循环与交叉淡化实测，102、103、105 的静起需真人复听。",
+    "reviewer": "Codex（声音复核）",
+    "sha256": "7066d0dbed1e3ea7fddf8e5f6b58b1fac5c73be7056c95e891f1448005628937"
+  },
+  "game/assets/audio/boss107.ogg": {
+    "evidence": {
+      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "13 首战斗录音组成 18 组两幕曲单。循环与交叉淡化实测，102、103、105 的静起需真人复听。",
+    "reviewer": "Codex（声音复核）",
+    "sha256": "8f13a0b42ee091b8a1af98986c33b1d6724b508996a5fd29dceed4ee63507d63"
+  },
+  "game/assets/audio/boss108.ogg": {
+    "evidence": {
+      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "13 首战斗录音组成 18 组两幕曲单。循环与交叉淡化实测，102、103、105 的静起需真人复听。",
+    "reviewer": "Codex（声音复核）",
+    "sha256": "65a33d32770331b9cbe6f55b13eec431706166875918ed957ce3ed6dc9f6437d"
+  },
+  "game/assets/audio/boss11.ogg": {
+    "evidence": {
+      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "13 首战斗录音组成 18 组两幕曲单。循环与交叉淡化实测，102、103、105 的静起需真人复听。",
+    "reviewer": "Codex（声音复核）",
+    "sha256": "6bcf78577d98eba5a34f68bf28a5891bc44605568c06a5a5bff60a911d0a2c5d"
+  },
+  "game/assets/audio/boss111.ogg": {
+    "evidence": {
+      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "13 首战斗录音组成 18 组两幕曲单。循环与交叉淡化实测，102、103、105 的静起需真人复听。",
+    "reviewer": "Codex（声音复核）",
+    "sha256": "1e330cc515cc8882758ec72dfa8f67039ef6dcbebb20ccce66293b7aca4eed70"
+  },
+  "game/assets/audio/boss12.ogg": {
+    "evidence": {
+      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "13 首战斗录音组成 18 组两幕曲单。循环与交叉淡化实测，102、103、105 的静起需真人复听。",
+    "reviewer": "Codex（声音复核）",
+    "sha256": "16134a7488e6ce5ea5249c05fad170f7a741b323ec19c776585c027432ac8eae"
+  },
+  "game/assets/audio/boss13.ogg": {
+    "evidence": {
+      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "13 首战斗录音组成 18 组两幕曲单。循环与交叉淡化实测，102、103、105 的静起需真人复听。",
+    "reviewer": "Codex（声音复核）",
+    "sha256": "bd10c17e9f88aee7235c809b59f9d8fe94030ced603e03265283b5b86467a645"
+  },
+  "game/assets/audio/boss16.ogg": {
+    "evidence": {
+      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "13 首战斗录音组成 18 组两幕曲单。循环与交叉淡化实测，102、103、105 的静起需真人复听。",
+    "reviewer": "Codex（声音复核）",
+    "sha256": "b222c75027b40ca57a4046ab9a44ab3a74a947929a31200fdd54f3ca4910bb8f"
+  },
+  "game/assets/audio/burst.ogg": {
+    "evidence": {
+      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "逐段解码，burst 增益前单帧 +0.08 dBFS。铜钟蟹神实战与模拟刃邮连招混音未见满刻度采样，外放待复听。",
+    "reviewer": "Codex（声音复核）",
+    "sha256": "c12c333eabc10fcb711be581bf232e6656f9a960797f0923c8df584542e95424"
+  },
+  "game/assets/audio/cannon.ogg": {
+    "evidence": {
+      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "逐段解码，burst 增益前单帧 +0.08 dBFS。铜钟蟹神实战与模拟刃邮连招混音未见满刻度采样，外放待复听。",
+    "reviewer": "Codex（声音复核）",
+    "sha256": "4ff82b34e46aab0e1bfea82cba9f0e03657e7320089f1f83d30799b912423e2d"
+  },
+  "game/assets/audio/card.ogg": {
+    "evidence": {
+      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "逐段解码，burst 增益前单帧 +0.08 dBFS。铜钟蟹神实战与模拟刃邮连招混音未见满刻度采样，外放待复听。",
+    "reviewer": "Codex（声音复核）",
+    "sha256": "31aeba68de6a0bcce6166ec4b3f1ecc2f71c06b13f702829c0dcd7f606978211"
+  },
+  "game/assets/audio/click.ogg": {
+    "evidence": {
+      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "逐段解码，burst 增益前单帧 +0.08 dBFS。铜钟蟹神实战与模拟刃邮连招混音未见满刻度采样，外放待复听。",
+    "reviewer": "Codex（声音复核）",
+    "sha256": "e2c769cf4d4e66bc16a88f40a223a7e57296d1fe4a32322bda1feb88f08d44aa"
+  },
+  "game/assets/audio/coin.ogg": {
+    "evidence": {
+      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "逐段解码，burst 增益前单帧 +0.08 dBFS。铜钟蟹神实战与模拟刃邮连招混音未见满刻度采样，外放待复听。",
+    "reviewer": "Codex（声音复核）",
+    "sha256": "c10ed1697a5dc3b360c5f667ab19dd0d619d84b433f313f23717d83cd0148ab8"
+  },
+  "game/assets/audio/draw.ogg": {
+    "evidence": {
+      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "逐段解码，burst 增益前单帧 +0.08 dBFS。铜钟蟹神实战与模拟刃邮连招混音未见满刻度采样，外放待复听。",
+    "reviewer": "Codex（声音复核）",
+    "sha256": "de1c69853ec07972f8355fd8585de458d209eeb0081b619757db54a3282bf22a"
+  },
+  "game/assets/audio/eclipse.ogg": {
+    "evidence": {
+      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "普通战及精英战复用四首已有录音。四位投递员和六片海域均核对选曲与循环。",
+    "reviewer": "Codex（声音复核）",
+    "sha256": "64b82df1d16ca7330636083dee2ce7cd694bd4576f3d98f12624423c5a21e4a4"
+  },
+  "game/assets/audio/evolve.ogg": {
+    "evidence": {
+      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "逐段解码，burst 增益前单帧 +0.08 dBFS。铜钟蟹神实战与模拟刃邮连招混音未见满刻度采样，外放待复听。",
+    "reviewer": "Codex（声音复核）",
+    "sha256": "bc13486fa0c1c8c5157633a754bcf721bb2c1b343092e74266b9d6cacce67e12"
+  },
+  "game/assets/audio/fire.ogg": {
+    "evidence": {
+      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "逐段解码，burst 增益前单帧 +0.08 dBFS。铜钟蟹神实战与模拟刃邮连招混音未见满刻度采样，外放待复听。",
+    "reviewer": "Codex（声音复核）",
+    "sha256": "7fbe3a3241ac4900ee978273a1ad9daf67a9a19d01eafd7be8f37d700e2d9891"
+  },
+  "game/assets/audio/guardbreak.ogg": {
+    "evidence": {
+      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "逐段解码，burst 增益前单帧 +0.08 dBFS。铜钟蟹神实战与模拟刃邮连招混音未见满刻度采样，外放待复听。",
+    "reviewer": "Codex（声音复核）",
+    "sha256": "a2c11a5164a4b8a9f4bb5895e4ff5a477f166ef33d358fcf63382d1a0a9467c2"
+  },
+  "game/assets/audio/harbor.ogg": {
+    "evidence": {
+      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "普通战及精英战复用四首已有录音。四位投递员和六片海域均核对选曲与循环。",
+    "reviewer": "Codex（声音复核）",
+    "sha256": "dab87274953363dffbd8102418a1e27dc85eb903bf61caa2d5f26962e9422aa6"
+  },
+  "game/assets/audio/headhit100.ogg": {
+    "evidence": {
+      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "17 段登场声和原有鲸声均核对起音、峰值与尾音。两幕播放器启动 36/36 次。",
+    "reviewer": "Codex（声音复核）",
+    "sha256": "75bd8e437d04073a7261223dbec09ec87a5f64e2250e5d4e40a2287972db1061"
+  },
+  "game/assets/audio/headhit101.ogg": {
+    "evidence": {
+      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "17 段登场声和原有鲸声均核对起音、峰值与尾音。两幕播放器启动 36/36 次。",
+    "reviewer": "Codex（声音复核）",
+    "sha256": "3b31906c3a060c4c5743875c156c73eba6822feb2469ac1f5ad1fb9ee19675a2"
+  },
+  "game/assets/audio/headhit102.ogg": {
+    "evidence": {
+      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "17 段登场声和原有鲸声均核对起音、峰值与尾音。两幕播放器启动 36/36 次。",
+    "reviewer": "Codex（声音复核）",
+    "sha256": "17d15856b8748293e18b74e5d0df236623f49aa25b93838cfb38e3fe09159c74"
+  },
+  "game/assets/audio/headhit103.ogg": {
+    "evidence": {
+      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "17 段登场声和原有鲸声均核对起音、峰值与尾音。两幕播放器启动 36/36 次。",
+    "reviewer": "Codex（声音复核）",
+    "sha256": "51ace59dfb9d5a3e21ad4dd0bac159f7b9861737c79530a8fe66ad4b8bbcda89"
+  },
+  "game/assets/audio/headhit104.ogg": {
+    "evidence": {
+      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "17 段登场声和原有鲸声均核对起音、峰值与尾音。两幕播放器启动 36/36 次。",
+    "reviewer": "Codex（声音复核）",
+    "sha256": "4542c80190fd028df51d39b074ac6d86635e6811d867f44f0785f4f10625724a"
+  },
+  "game/assets/audio/headhit105.ogg": {
+    "evidence": {
+      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "17 段登场声和原有鲸声均核对起音、峰值与尾音。两幕播放器启动 36/36 次。",
+    "reviewer": "Codex（声音复核）",
+    "sha256": "930462fead291de621d11b7bb7d8b9ad5af4a64adcfd0b8b8b481d1b9484fbf8"
+  },
+  "game/assets/audio/headhit106.ogg": {
+    "evidence": {
+      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "17 段登场声和原有鲸声均核对起音、峰值与尾音。两幕播放器启动 36/36 次。",
+    "reviewer": "Codex（声音复核）",
+    "sha256": "42d0c7c02815d2277ecd49638deadf2e35c8b3c5ea856aa6345944fc48e0fe68"
+  },
+  "game/assets/audio/headhit107.ogg": {
+    "evidence": {
+      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "17 段登场声和原有鲸声均核对起音、峰值与尾音。两幕播放器启动 36/36 次。",
+    "reviewer": "Codex（声音复核）",
+    "sha256": "a0d28aab3db30e41f50fa245317975aeece09923b9c678a64abb3360ba11dcf3"
+  },
+  "game/assets/audio/headhit108.ogg": {
+    "evidence": {
+      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "17 段登场声和原有鲸声均核对起音、峰值与尾音。两幕播放器启动 36/36 次。",
+    "reviewer": "Codex（声音复核）",
+    "sha256": "30462ffc79078560690934d115a2136d8a962c1e426fca2b884215753e534b1c"
+  },
+  "game/assets/audio/headhit109.ogg": {
+    "evidence": {
+      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "17 段登场声和原有鲸声均核对起音、峰值与尾音。两幕播放器启动 36/36 次。",
+    "reviewer": "Codex（声音复核）",
+    "sha256": "66e8fe039708063511ad587dd6f3a2234755538359c3facd77b88948fc12960d"
+  },
+  "game/assets/audio/headhit11.ogg": {
+    "evidence": {
+      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "17 段登场声和原有鲸声均核对起音、峰值与尾音。两幕播放器启动 36/36 次。",
+    "reviewer": "Codex（声音复核）",
+    "sha256": "1bd3ccd6a26288d30f4927815df37247e1de0d6b64773ff5e73e889ccde14ae4"
+  },
+  "game/assets/audio/headhit110.ogg": {
+    "evidence": {
+      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "17 段登场声和原有鲸声均核对起音、峰值与尾音。两幕播放器启动 36/36 次。",
+    "reviewer": "Codex（声音复核）",
+    "sha256": "466e79db08e54a49a0f14b7443b4b45a8d5f6a84ff3a657fddf0edf732ec53c8"
+  },
+  "game/assets/audio/headhit111.ogg": {
+    "evidence": {
+      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "17 段登场声和原有鲸声均核对起音、峰值与尾音。两幕播放器启动 36/36 次。",
+    "reviewer": "Codex（声音复核）",
+    "sha256": "4f2dd0f67d01d89b2aa30c837578e60ea4632e70d383b9fa591192775cb3676b"
+  },
+  "game/assets/audio/headhit12.ogg": {
+    "evidence": {
+      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "17 段登场声和原有鲸声均核对起音、峰值与尾音。两幕播放器启动 36/36 次。",
+    "reviewer": "Codex（声音复核）",
+    "sha256": "e01027d070eba440dd6588770905dfd40fa6d89cb8e400bb81510e6539ab1a51"
+  },
+  "game/assets/audio/headhit13.ogg": {
+    "evidence": {
+      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "17 段登场声和原有鲸声均核对起音、峰值与尾音。两幕播放器启动 36/36 次。",
+    "reviewer": "Codex（声音复核）",
+    "sha256": "48ad4ceb412480c1ef32d72172f5575bce143c236bbf8bdf6ac165f24550de2f"
+  },
+  "game/assets/audio/headhit14.ogg": {
+    "evidence": {
+      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "17 段登场声和原有鲸声均核对起音、峰值与尾音。两幕播放器启动 36/36 次。",
+    "reviewer": "Codex（声音复核）",
+    "sha256": "12034c010d65109cf5c8f9743e6650169157e35950ce90ec50df08e070efe700"
+  },
+  "game/assets/audio/headhit16.ogg": {
+    "evidence": {
+      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "17 段登场声和原有鲸声均核对起音、峰值与尾音。两幕播放器启动 36/36 次。",
+    "reviewer": "Codex（声音复核）",
+    "sha256": "841af795748b1a31aea9a32f85c6870b3367d12a07fc86a1ed1d7081dafb8a01"
+  },
+  "game/assets/audio/heavy.ogg": {
+    "evidence": {
+      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "逐段解码，burst 增益前单帧 +0.08 dBFS。铜钟蟹神实战与模拟刃邮连招混音未见满刻度采样，外放待复听。",
+    "reviewer": "Codex（声音复核）",
+    "sha256": "2ea4e4b91942cd57677d3ee2a1e4e99262d158686eee6f846a336618811385b6"
+  },
+  "game/assets/audio/hero0.ogg": {
+    "evidence": {
+      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "四段角色音频逐段解码，未发现满刻度采样。末尾 10 毫秒均方根低于 −53 dBFS。",
+    "reviewer": "Codex（声音复核）",
+    "sha256": "58d6be7808f22381ef62139dac6bf6f251768023c92267d938ce5da03ffe4c35"
+  },
+  "game/assets/audio/hero1.ogg": {
+    "evidence": {
+      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "四段角色音频逐段解码，未发现满刻度采样。末尾 10 毫秒均方根低于 −53 dBFS。",
+    "reviewer": "Codex（声音复核）",
+    "sha256": "5afb926deec04d6a9edeb6abfe45c6d8488f833ddfde87aadc38d21817638859"
+  },
+  "game/assets/audio/hero2.ogg": {
+    "evidence": {
+      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "四段角色音频逐段解码，未发现满刻度采样。末尾 10 毫秒均方根低于 −53 dBFS。",
+    "reviewer": "Codex（声音复核）",
+    "sha256": "600412279b6baff535ed1a0d4b65063b4e2e3b0db1d44be01ebce13756a8e646"
+  },
+  "game/assets/audio/hero3.ogg": {
+    "evidence": {
+      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "四段角色音频逐段解码，未发现满刻度采样。末尾 10 毫秒均方根低于 −53 dBFS。",
+    "reviewer": "Codex（声音复核）",
+    "sha256": "4fdd23efe013b063eb73982f83a9fd829bfe5d4c65317c5ef69688d11d9f2d21"
+  },
+  "game/assets/audio/impact.ogg": {
+    "evidence": {
+      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "逐段解码，burst 增益前单帧 +0.08 dBFS。铜钟蟹神实战与模拟刃邮连招混音未见满刻度采样，外放待复听。",
+    "reviewer": "Codex（声音复核）",
+    "sha256": "38167afda6a345770279307dda7aa8fe8c7dac6ff43116e68880a85323f2e433"
+  },
+  "game/assets/audio/ink.ogg": {
+    "evidence": {
+      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "逐段解码，burst 增益前单帧 +0.08 dBFS。铜钟蟹神实战与模拟刃邮连招混音未见满刻度采样，外放待复听。",
+    "reviewer": "Codex（声音复核）",
+    "sha256": "174f3771e0d87acb1d95f298e6b73a93be733c0c6ab1793c3002dbbc2c0f82f2"
+  },
+  "game/assets/audio/letter.ogg": {
+    "evidence": {
+      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "普通战及精英战复用四首已有录音。四位投递员和六片海域均核对选曲与循环。",
+    "reviewer": "Codex（声音复核）",
+    "sha256": "820b0cb8058e2afb1b18d0084eebf5835866fc33db4119f512004628de67323a"
+  },
+  "game/assets/audio/leviathan.ogg": {
+    "evidence": {
+      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "17 段登场声和原有鲸声均核对起音、峰值与尾音。两幕播放器启动 36/36 次。",
+    "reviewer": "Codex（声音复核）",
+    "sha256": "20cb57d84400543e7f1b54de482637155608fa93b28058ce557203ba8ca7635f"
+  },
+  "game/assets/audio/moor.ogg": {
+    "evidence": {
+      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "三段环境声跨过循环，核对六海场景搭配与单独关闭音乐时的环境通道。",
+    "reviewer": "Codex（声音复核）",
+    "sha256": "11ed3a0cadcf2c8a03837a3d29731dd0d69311d4ee9c40c650dd2126ec2e4aee"
+  },
+  "game/assets/audio/papermix.ogg": {
+    "evidence": {
+      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "逐段解码，burst 增益前单帧 +0.08 dBFS。铜钟蟹神实战与模拟刃邮连招混音未见满刻度采样，外放待复听。",
+    "reviewer": "Codex（声音复核）",
+    "sha256": "6225f1a1bba7344d3e628a21f7bdd85fbe99e5dc03998e7a335428107c28e6aa"
+  },
+  "game/assets/audio/parry.ogg": {
+    "evidence": {
+      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "逐段解码，burst 增益前单帧 +0.08 dBFS。铜钟蟹神实战与模拟刃邮连招混音未见满刻度采样，外放待复听。",
+    "reviewer": "Codex（声音复核）",
+    "sha256": "4f6d269621f840bbd09d4b1a2fcbeb91f6bacb308071a4c4459e396f08b34d55"
+  },
+  "game/assets/audio/paw.ogg": {
+    "evidence": {
+      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "逐段解码，burst 增益前单帧 +0.08 dBFS。铜钟蟹神实战与模拟刃邮连招混音未见满刻度采样，外放待复听。",
+    "reviewer": "Codex（声音复核）",
+    "sha256": "3d76cf002010cc3c23929975278b62f1c10efa4246b174fa1b91c56f700ae581"
+  },
+  "game/assets/audio/roar.ogg": {
+    "evidence": {
+      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "逐段解码，burst 增益前单帧 +0.08 dBFS。铜钟蟹神实战与模拟刃邮连招混音未见满刻度采样，外放待复听。",
+    "reviewer": "Codex（声音复核）",
+    "sha256": "5be730a2bbb0d0a68dab0da155ea596b0908734d95179c8f9fbd1135ac79e869"
+  },
+  "game/assets/audio/route.ogg": {
+    "evidence": {
+      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "普通战及精英战复用四首已有录音。四位投递员和六片海域均核对选曲与循环。",
+    "reviewer": "Codex（声音复核）",
+    "sha256": "f2366339b1d4acd91c00d09abfe4bb4e63bfdac0e7a66e5f5092390ab6c27e36"
+  },
+  "game/assets/audio/shield.ogg": {
+    "evidence": {
+      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "逐段解码，burst 增益前单帧 +0.08 dBFS。铜钟蟹神实战与模拟刃邮连招混音未见满刻度采样，外放待复听。",
+    "reviewer": "Codex（声音复核）",
+    "sha256": "e2b072b3c1be0722ef134efaa940544180b17b898dcabb8d00607397c4b801f4"
+  },
+  "game/assets/audio/slash.ogg": {
+    "evidence": {
+      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "逐段解码，burst 增益前单帧 +0.08 dBFS。铜钟蟹神实战与模拟刃邮连招混音未见满刻度采样，外放待复听。",
+    "reviewer": "Codex（声音复核）",
+    "sha256": "dab8794de3f1ebdad7f1ae319c1853595c269ec1812b49b9bf215528b8e0bc18"
+  },
+  "game/assets/audio/spirit.ogg": {
+    "evidence": {
+      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "逐段解码，burst 增益前单帧 +0.08 dBFS。铜钟蟹神实战与模拟刃邮连招混音未见满刻度采样，外放待复听。",
+    "reviewer": "Codex（声音复核）",
+    "sha256": "80fcbba8901eb377549350f643175b6e5b553884dc6b1c5f78f5147344ab9a51"
+  },
+  "game/assets/audio/stamp.ogg": {
+    "evidence": {
+      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "逐段解码，burst 增益前单帧 +0.08 dBFS。铜钟蟹神实战与模拟刃邮连招混音未见满刻度采样，外放待复听。",
+    "reviewer": "Codex（声音复核）",
+    "sha256": "61a417783f1cd8826c965aacc0b3c9cc835080468f363139f1b868a4e4f853b3"
+  },
+  "game/assets/audio/storm.ogg": {
+    "evidence": {
+      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "三段环境声跨过循环，核对六海场景搭配与单独关闭音乐时的环境通道。",
+    "reviewer": "Codex（声音复核）",
+    "sha256": "0af25c1a141c5cb37b2576bdb431e2bde4be3c350069ade3f229ba15fdf093ef"
+  },
+  "game/assets/audio/subsea.ogg": {
+    "evidence": {
+      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "三段环境声跨过循环，核对六海场景搭配与单独关闭音乐时的环境通道。",
+    "reviewer": "Codex（声音复核）",
+    "sha256": "aa7f7a4f6ddb36186acf120a15ed63aeed633fb3c51d644a7253aed4ee3650e6"
+  },
+  "game/assets/audio/sweet.ogg": {
+    "evidence": {
+      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "逐段解码，burst 增益前单帧 +0.08 dBFS。铜钟蟹神实战与模拟刃邮连招混音未见满刻度采样，外放待复听。",
+    "reviewer": "Codex（声音复核）",
+    "sha256": "39684a0ceedfb4cb9136b6195f214968978f7985837831235b86bee8b23f8fa9"
+  },
+  "game/assets/audio/tide.ogg": {
+    "evidence": {
+      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "逐段解码，burst 增益前单帧 +0.08 dBFS。铜钟蟹神实战与模拟刃邮连招混音未见满刻度采样，外放待复听。",
+    "reviewer": "Codex（声音复核）",
+    "sha256": "488db24d4913fdec50f0811ad8d06644d6572926fe83c60a7d2f0d505fd28fef"
+  },
+  "game/assets/audio/victory.ogg": {
+    "evidence": {
+      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "逐段解码，burst 增益前单帧 +0.08 dBFS。铜钟蟹神实战与模拟刃邮连招混音未见满刻度采样，外放待复听。",
+    "reviewer": "Codex（声音复核）",
+    "sha256": "3cbb86e99562b032bf17e119df92be10204172ba37abe39786c900c18c7d4dea"
+  },
+  "game/assets/audio/whirlpool.ogg": {
+    "evidence": {
+      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "逐段解码，burst 增益前单帧 +0.08 dBFS。铜钟蟹神实战与模拟刃邮连招混音未见满刻度采样，外放待复听。",
+    "reviewer": "Codex（声音复核）",
+    "sha256": "f088e71d5647a5473e83af9bc2c5c622d6204e28b572b3d63f0cb68d171bf9de"
+  },
+  "game/assets/audio/wing.ogg": {
+    "evidence": {
+      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "逐段解码，burst 增益前单帧 +0.08 dBFS。铜钟蟹神实战与模拟刃邮连招混音未见满刻度采样，外放待复听。",
+    "reviewer": "Codex（声音复核）",
+    "sha256": "a1159cb81bd9ce894d3edaf5306f1833627961443e7602081fdbfda01d721e7d"
+  },
+  "game/assets/audio/woodbell.ogg": {
+    "evidence": {
+      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "逐段解码，burst 增益前单帧 +0.08 dBFS。铜钟蟹神实战与模拟刃邮连招混音未见满刻度采样，外放待复听。",
+    "reviewer": "Codex（声音复核）",
+    "sha256": "53bb11482fdb3af1c8b8fc01cbc1f756bb8e91762ac80e43168e3a9b277a23a9"
+  },
+  "game/assets/whale_seal.png": {
+    "evidence": {
+      "docs/review/seal.webp": "73939fc5a738f35a7e573a82bc94fe22c5289c35d41ee9491f3595259a3a9fc2"
+    },
+    "import": "56fc294525c8b3be137f8886da1ca7bd46d9bbdb7a1f3917005c01094d469fa1",
+    "references": {
+      "heroes": "61e7af6344a85a573c3fd02714920058f236434d1a8cbeec7bfe539e2e3ae96f",
+      "monsters": "bfb458486d55636bce65a29d3fd5d30156f6b868c8a32ea02888cb5a47df3baf",
+      "rivals": "caedcaed4974819817c8cb9005af491dbd1f3991a6aaa2d8ffc554d57397c1c8",
+      "wardens": "2293fd0c4403e21bf30ee628825023551ccb571415b8e60a44e5ed3e52fc2537"
+    },
+    "result": "鲸尾朱印。实战档的读取确认页可辨信纸、鲸身和朱印，并且不盖住存档文字。",
+    "reviewer": "Codex AI 整合复核（Godot 4.5.1 实机，待作者审阅）",
+    "sha256": "1f062017c1ed1fdf8d73688de42a1f18cff6c951406503218c39518dc9217026"
+  },
+  "game/icon.png": {
+    "evidence": {
+      "docs/review/launcher.png": "011ddc92cdc8ae491de0564963fd38e012a6e8fd4ebe28552c0141d178d2ba53"
+    },
+    "import": "56fc294525c8b3be137f8886da1ca7bd46d9bbdb7a1f3917005c01094d469fa1",
+    "references": {
+      "heroes": "61e7af6344a85a573c3fd02714920058f236434d1a8cbeec7bfe539e2e3ae96f",
+      "monsters": "bfb458486d55636bce65a29d3fd5d30156f6b868c8a32ea02888cb5a47df3baf",
+      "rivals": "caedcaed4974819817c8cb9005af491dbd1f3991a6aaa2d8ffc554d57397c1c8",
+      "wardens": "2293fd0c4403e21bf30ee628825023551ccb571415b8e60a44e5ed3e52fc2537"
+    },
+    "result": "橘九衔信。直接从 Windows 游戏提取资源管理器的四档图标复核。16 像素以草帽和白信为主，32 像素能读出封蜡。",
+    "reviewer": "Codex AI 整合复核（Godot 4.5.1 实机，待作者审阅）",
+    "sha256": "27226f899bb573cfe1b71e41316c579c76aff0c31d5b7f8115c0919d1708dbb2"
+  }
+}

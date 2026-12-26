@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>$GODOT_PROJECT_NAME</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#071729;color:#fce7b5;touch-action:none;overscroll-behavior:none}
+#canvas{display:block;width:100%;height:100%;outline:none}
+#loading{position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:radial-gradient(ellipse at 50% 67%,#173952,#071629 78%);padding:4vw}
+.courier{width:clamp(100px,23vmin,190px);margin:auto;filter:drop-shadow(0 8px 18px #0b1525)}
+h1{letter-spacing:.28em;font:600 clamp(30px,5vw,56px) serif;letter-spacing:.18em;margin:24px auto 30px}
+p{font-size:15px;line-height:1.6;color:#c1d2da;max-width:540px;white-space:pre-line}
+progress{height:5px;width:min(75vw,360px);margin:auto;border:0;accent-color:#ffcd7b;border-radius:10px;overflow:hidden}
+progress::-webkit-progress-bar{background:#253e50}
+progress::-webkit-progress-value{background:linear-gradient(90deg,#cc9265,#ffe6a2)}
+</style>
+$GODOT_HEAD_INCLUDE
+</head>
+<body>
+<canvas id="canvas" tabindex="0" aria-label="鲸落邮局"></canvas>
+<div id="loading">
+<img class="courier" alt="" src="./index.icon.png">
+<h1>鲸落邮局</h1>
+<progress max="100" id="progress"></progress>
+<p id="state">灯塔正在接收来信…</p>
+<noscript>需要启用 JavaScript 才能开始航行。</noscript>
+</div>
+<script src="$GODOT_URL"></script>
+<script>
+const config = $GODOT_CONFIG;
+const shell = document.getElementById('loading');
+const state = document.getElementById('state');
+const progress = document.getElementById('progress');
+window.addEventListener('keydown', e => {
+  if (!shell.isConnected && !e.ctrlKey && !e.altKey && !e.metaKey &&
+      (e.code === 'F5' || e.code === 'F9')) e.preventDefault();
+}, true);
+function fail(message) { progress.remove(); state.textContent = message; }
+if (location.protocol === 'file:') {
+  fail('网页版需要通过网页服务器打开。本机请运行 Windows 版，或按说明启动本地预览。');
+} else if (typeof Engine === 'undefined') {
+  fail('未能加载引擎，请检查网络或刷新重试。');
+} else if (globalThis.WhalefallPackages && typeof DecompressionStream === 'undefined') {
+  fail('此浏览器无法解压航图，请更新浏览器或哔哩哔哩客户端。');
+} else {
+  const missing = Engine.getMissingFeatures({threads:$GODOT_THREADS_ENABLED});
+  if (missing.length) {
+    fail('当前浏览器缺少以下功能，请尝试更新浏览器或更换设备。\n'+missing.join(' · '));
+  } else {
+    const game = new Engine(config);
+    game.startGame({canvas:document.getElementById('canvas'),onProgress(done,total){
+      if (total > 0) {
+        const v=Math.min(100,Math.round(100*done/total));
+        progress.value=v;
+        state.textContent=v<100?'正在装载邮袋   '+v+'%':'正在展开航图…';
+      }
+    }}).then(()=>shell.remove()).catch(e=>{
+      fail('海上信号中断，暂时无法启航。请检查网络后刷新。');
+      console.error(e);
+    });
+  }
+}
+</script>
+</body>
+</html>
