@@ -1,0 +1,26 @@
+# Dependencies and generated web builds
+node_modules/
+dist/
+coverage/
+.vite/
+*.tsbuildinfo
+playwright-report/
+test-results/
+*.log
+
+# Local credentials and release bundles
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.zip
+.toy/
+toy.yaml
+
+# Local editors and OS
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/

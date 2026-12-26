@@ -1,0 +1,28 @@
+name: 玩法或开发任务
+description: 把一个想法拆成一次可以亲手验证的改动。
+title: "[任务] "
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: 玩家能做什么
+      description: 一句话写出这次完成后能看到的变化。
+      placeholder: 选中一张格浪后，玩家可以把它留到下回合自动获得双倍护盾。
+    validations:
+      required: true
+  - type: textarea
+    id: check
+    attributes:
+      label: 怎么验收
+      description: 写出起始条件、操作和期望结果。
+      placeholder: |
+        - [ ] 本回合花 1 点灯油，护盾不增加
+        - [ ] 下回合开始获得 8 点护盾，灯油仍有 3 点
+        - [ ] 再过一回合不重复生效
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: 这次先不做什么
+      placeholder: 不引入新敌人、动画或存档。
