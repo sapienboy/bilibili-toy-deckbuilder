@@ -242,8 +242,10 @@ func ending(p,info):
 	var yy=passage.end.y+12
 	p.txt(Rect2(x,yy,ww,45),"航行 %s   ·   胜利 %d 场   ·   %d 回合   ·   战中寄信 %d 封" % [p.clock_text(),d.wins,d.turns,d.mail_count],23,Sea,0,true)
 	p.txt(Rect2(x,yy+57,ww,42),"%s   /   %d 张牌   ·   %d 件信物   ·   集戳 %d 次" % [p.book.hero(d.hero).name,d.deck.size(),d.relics.size(),d.combo_count],22,Umber,0)
-	if p.Registry.completed(d):
-		var slots=[["航行日志","journal"],["回寄第四封","puzzle"],["回到邮局","finish"]]
+	if p.new_rank>0:
+		p.txt(Rect2(x+390,y+59,ww-405,80),p.book.hero(d.hero).name+"解锁「"+p.LEVELS[p.new_rank]+"」",29,Sea,2,true)
+	if p.Registry.completed(d) and p.Registry.has_final(p._record):
+		var slots=[["航行日志","journal"],["拆开回信","puzzle"],["回到邮局","finish"]]
 		for i in 3:
 			_ribbon(p,Rect2(x+i*ww/3.0,sheet.end.y-123,ww/3.0-4,76),slots[i][0],slots[i][1],-1,i==1,true,32)
 	else:

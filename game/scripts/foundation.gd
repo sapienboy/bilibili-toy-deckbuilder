@@ -2,6 +2,9 @@ extends RefCounted
 ## Persistent content and presentation rules for 鲸落邮局.
 ## Released IDs are append-only. Adding a chapter or a rarity needs a save
 ## migration and directed route tests. New art must pass the studio proofs.
+# Shared PC, tablet and phone frame. Letterbox narrow desktop windows.
+# When a touch host cannot rotate, rotate the Control and its input together.
+const TABLE=Vector2(1600,900)
 const CHAPTERS=3
 const STATIONS=8
 const HAND_LIMIT=10
@@ -11,6 +14,16 @@ const REPLY_COST=2
 const SUITS=["刃","潮","星"]
 const RARITIES=["初始","普通","稀有","史诗","传说"]
 const HEROES=["阿翎","钟伯","砚璃","橘九"]
+
+## 文风和知情边界见 docs/writing.md 与 tests/voice_test.gd。
+## 值夜人只说眼下见过的事。信里写人和物，手记教动作，规则说清条件和代价。
+## 未读信不露正文，未过场不露画面，做决定前不报回礼，不把后事写成清单。
+## 四人共用海况及说明。只分别记通关进度。
+const LETTER_MARKS=["归岸","放海","守灯"]
+const KEEPSAKE="信物"
+const CORRESPONDENCE="回信"
+const TRIAL_HEADING="难度介绍"
+const TRIAL_NAMES=["旧航程","平潮","暗涌","叠浪","狂澜","覆海"]
 const MATERIALS=["朱漆锻钢","旧铜与船木","半透明琉璃","铃铛与绣布"]
 const ACCENTS=[Color("f88560"),Color("77d6cf"),Color("ceb0ff"),Color("ffc15a")]
 const BASE_SET=52
@@ -23,6 +36,9 @@ const RELICS=78
 const ATLAS_CAP=6
 const ART_REFERENCE=["heroes","monsters","rivals","wardens"]
 const KEEPER_ORDER=[11,100,101,12,102,103,13,104,105,14,106,107,15,108,109,16,110,111]
+
+static func gutter(p)->float:
+	return clampf(p.offset.x/maxf(.01,p.zoom),0.,430.)
 
 static func award_sea(index:int)->int:
 	if index<BASE_SET or index>=BONUS_END:return -1

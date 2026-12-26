@@ -14,6 +14,8 @@ var album_room=preload("res://scripts/listening_room.gd").new()
 var needle=preload("res://scripts/needle.gd").new()
 var hd
 var _touch_mode=false
+var _hold_start=-1.
+var _reading_card=false
 var office_tab=0
 var read_hints=false
 var office_hero=0
@@ -23,7 +25,11 @@ var reel_frame=0
 var frame_time=0.0
 var picks=[-1,-1,-1]
 var puzzle_sent=false
-const LEVELS = ["旅人", "领航", "险途"]
+const Trial=preload("res://scripts/sea_trials.gd")
+const LEVELS=Trial.NAMES
+var preview_level=0
+var _chosen_ranks=[0,0,0,0]
+var new_rank=0
 var book = preload("res://scripts/book.gd").new()
 var v
 var fight
@@ -75,7 +81,6 @@ var _closing=false
 var sailing_seconds:float = 0.0
 var _foreground=true
 var _init_ok = false
-var _screen_update = 0.0
 var _activated = false
 var muted = false
 var loudness = 2
@@ -99,13 +104,43 @@ var _voice_index = 0
 var _sounds = {}
 var _mix = 1.0
 
+var video=preload("res://scripts/display_modes.gd").new()
+var rotated_for_touch=false
+
+# Keep device rotation independent of the layout and combat renderer.
+
+
+func _fit_display():
+	var extent=get_viewport_rect().size
+	if minf(extent.x,extent.y)<1.:return
+	var sideways=extent.y>extent.x and _touch_host()
+	var area=Vector2(extent.y,extent.x) if sideways else extent
+	if rotated_for_touch!=sideways or size!=area:
+		release_pointer()
+		intercepts.cancel()
+	rotated_for_touch=sideways
+	pivot_offset=Vector2.ZERO
+	rotation=PI*.5 if sideways else 0.
+	size=area
+	position=Vector2(extent.x,0) if sideways else Vector2.ZERO
+	queue_redraw()
+
+func _attach_display():
+	set_anchors_preset(Control.PRESET_TOP_LEFT)
+	if not get_viewport().size_changed.is_connected(_fit_display):
+		get_viewport().size_changed.connect(_fit_display)
+	_fit_display()
+
 func _ready():
 	init_canvas()
 	get_window().focus_entered.connect(func(): _foreground=true)
 	get_window().focus_exited.connect(func(): _foreground=false;release_pointer())
 	resized.connect(release_pointer)
+	if get_parent()==get_tree().root:
+		Engine.max_fps=60
+		_attach_display()
 	var native = not OS.has_feature("web")
-	if native: DisplayServer.window_set_min_size(Vector2i(480,340))
+	if native and not _touch_host():DisplayServer.window_set_min_size(Vector2i(640,360))
 	if native and get_parent()==get_tree().root and DisplayServer.get_name()!="headless":
 		get_tree().auto_accept_quit=false
 		get_window().close_requested.connect(_quit_game)
@@ -133,6 +168,7 @@ func _ready():
 	_solo=AudioStreamPlayer.new()
 	add_child(_solo)
 	_record=_read(SETTINGS)
+	if native and not _touch_host() and (get_tree().current_scene==self or scene_file_path=="res://main.tscn") and DisplayServer.get_name()!="headless":video.attach(get_window(),_record)
 	muted=_record.get("muted",false)
 	loudness=clampi(int(_record.get("volume",2)),0,3)
 	music_level=clampi(int(_record.get("music_level",2)),0,3)
@@ -250,7 +286,7 @@ func _record_clear(result:Dictionary):
 
 func _reel(id:int):
 	if id not in range(3):return
-	if id==2 and not _record.get("true_ending",false):return
+	if id==2 and (not Registry.has_final(_record) or not _record.get("true_ending",false)):return
 	if id==1 and not _record.get("seen_1",false) and screen!="run":return
 	reel_id=id
 	reel_frame=0
@@ -270,7 +306,7 @@ func _next_frame():
 	else:sound("card",-7,.82)
 
 func _puzzle():
-	if not _record.get("true_ready",false):return
+	if not Registry.has_final(_record):return
 	picks=[-1,-1,-1]
 	puzzle_sent=false
 	_modal("puzzle")
@@ -389,10 +425,9 @@ func _process(delta):
 	if _old_music.playing:
 		_old_music.volume_db=master+linear_to_db(maxf(.0001,cos(_mix*PI*.5)))
 		if _mix>=1: _old_music.stop()
-	_screen_update+=delta
-	if _screen_update>=1.0/48.0:
-		_screen_update=0
-		queue_redraw()
+	# The engine sets the upper bound. Avoid a second timer which can
+	# discard every other draw when the frame interval is just below 1/60.
+	queue_redraw()
 	if not _battle_result.is_empty() and t>=_until:_settle_battle()
 
 func _settle_battle():
@@ -409,6 +444,7 @@ func _draw():
 	if not _init_ok: return
 	if notices!=null and modal!="licenses" and notices.visible:notices.hide()
 	begin_canvas()
+	pocket=pocket and screen=="run" and v.d.stage=="battle"
 	if hd!=null and (screen!="run" or v.d.stage!="battle"):hd.stop()
 	_help_layer=not modal.is_empty()
 	match screen:
@@ -425,6 +461,7 @@ func _draw():
 						intel.paint(self,fight.view())
 					intercepts.paint(self,fight.view())
 				if lifting and scrub_index>=0:draw_held()
+				elif modal=="" and (not sliding or _reading_card) and _hold_start>=0 and scrub_index>=0 and _touch_mode and t-_hold_start>=.34:draw_magnified()
 			else:
 				panels.run_page(self,v.info())
 				if v.d.stage!="ending":relics.peek(self)
@@ -433,6 +470,7 @@ func _draw():
 		hits.clear()
 		box(Rect2(0,0,w,h),Color("020c19da"),Color.TRANSPARENT,0)
 		if modal in SaveSlots.PAGES:slots.paint(self)
+		elif modal=="trial_rules":preload("res://scripts/couriers.gd").at_sea(self)
 		elif modal=="listening":album_room.paint(self)
 		elif modal in ["office","receipt","puzzle","reel"]:office.paint(self)
 		elif modal in ["ability","scout","introduction"]: panels.sheet(self,modal)
@@ -458,6 +496,8 @@ func note(message:String):
 	_flash_until=t+2.4
 
 func release_pointer():
+	_hold_start=-1.
+	_reading_card=false
 	intercepts.dragging=false
 	_pressed=[]
 	pointer_id=-2
@@ -583,6 +623,7 @@ func _pointer_down(id:int,location:Vector2):
 	_before_pick=selected
 	finger_pos=(location-offset)/zoom
 	if target[1]=="hand" and modal=="":
+		if id>=0:_hold_start=t
 		scrub_index=target[2]
 	queue_redraw()
 
@@ -636,6 +677,7 @@ func _pointer_up(id:int,location:Vector2):
 	var aimed=aim_hover
 	var drag=lifting
 	var slide=sliding
+	var reading=_reading_card and not lifting
 	var to_mail=drag and _at_mail(finger_pos)
 	var in_field=_inside_field(finger_pos)
 	var to_self=drag and in_field and _over_reply(i,finger_pos)
@@ -655,6 +697,8 @@ func _pointer_up(id:int,location:Vector2):
 						act("play")
 				else: note("能量不足，牌已收回")
 			else:selected=_before_pick
+		elif reading:
+			selected=_before_pick
 		elif slide:
 			selected=i
 			sound("card",-5)
@@ -662,6 +706,21 @@ func _pointer_up(id:int,location:Vector2):
 	elif target and original[1]==target[1] and original[2]==target[2]:
 		act(target[1],target[2])
 	queue_redraw()
+
+func draw_magnified():
+	# Hold the whole printed card above the finger, without recomposing its
+	# type, changing the fixed swipe lanes or intercepting a subsequent drag.
+	if pointer_id<0 or scrub_index<0 or scrub_index>=fight.s.hand.size():return
+	_reading_card=true
+	var sheet=board.hand_size(self)
+	var factor=clampf(.86/maxf(.001,zoom),1.47,1.94)
+	var x=clampf(finger_pos.x,sheet.x*factor*.5+22,w-sheet.x*factor*.5-22)
+	var pos=Vector2(x-sheet.x*factor*.5,590.-sheet.y*factor)
+	var area=Rect2(pos,sheet*factor)
+	box(area.grow(14.),Color("0b0c22ba"),Color.TRANSPARENT,22.)
+	set_print_transform(offset+pos*zoom,0.,Vector2.ONE*zoom*factor)
+	cards.paint(self,fight.s.hand[scrub_index],Rect2(Vector2.ZERO,sheet),false,false,false)
+	set_print_transform(offset,0.,Vector2.ONE*zoom)
 
 func draw_held():
 	var s=fight.view()
@@ -695,7 +754,22 @@ func draw_held():
 
 func _input(event):
 	if not _init_ok:return
+	if rotated_for_touch and (event is InputEventScreenTouch or event is InputEventScreenDrag or event is InputEventMouse):
+		event=make_input_local(event)
 	if event is InputEventKey and event.pressed and not event.echo and pointer_id==-2:
+		if screen=="crew" and modal=="":
+			match event.keycode:
+				KEY_LEFT,KEY_RIGHT:act("crew",posmod(crew+(-1 if event.keycode==KEY_LEFT else 1),4))
+				KEY_1,KEY_2,KEY_3,KEY_4,KEY_5:
+					var rank=event.keycode-KEY_0
+					act("difficulty" if preview_level==0 and rank<=level_cap(crew) else "preview_level",rank)
+				KEY_I:act("preview_level",difficulty if preview_level==0 else 0)
+				KEY_ENTER,KEY_KP_ENTER:
+					if preview_level==0:act("start")
+				KEY_ESCAPE:act("back")
+				_:
+					if event.keycode not in [KEY_M,KEY_F11]:return
+			if event.keycode not in [KEY_M,KEY_F11]:return
 		if modal in SaveSlots.PAGES:
 			match event.keycode:
 				KEY_ESCAPE:act("back")
@@ -806,15 +880,26 @@ func _input(event):
 				if modal=="" and screen=="run" and v.d.stage=="battle":
 					var idx=9 if event.keycode==KEY_0 else event.keycode-KEY_1
 					if idx<fight.view().hand.size(): act("hand",idx)
-			KEY_F11:
-				if not OS.has_feature("web"):
-					var win=get_window()
-					win.mode=Window.MODE_WINDOWED if win.mode==Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
+			KEY_F11:video.choose(self,-1)
 
 func _voyage_seed()->int:
 	return randi_range(1,1999999999)
 
+func level_wins(hero:int)->int:
+	return Trial.wins(_record,hero)
+
+func level_cap(hero:int)->int:
+	return Trial.cap(_record,hero)
+
+func _pick_courier(index:int):
+	crew=clampi(index,0,3)
+	preview_level=0
+	var last=_chosen_ranks[crew]
+	difficulty=last if Trial.allowed(_record,crew,last) else level_cap(crew)
+
 func start_run():
+	if preview_level!=0 or not Trial.allowed(_record,crew,difficulty):return
+	new_rank=0
 	crew=clampi(crew,0,3)
 	v=load("res://scripts/voyage.gd").new()
 	sailing_seconds=0
@@ -834,6 +919,8 @@ func restore():
 
 func _resume_world(world:Dictionary)->bool:
 	if world.is_empty():return false
+	new_rank=0
+	preview_level=0
 	release_pointer()
 	intercepts.reset()
 	intel.clear()
@@ -886,7 +973,12 @@ func enter_stage():
 				"duration":clock_text(),"level":difficulty}
 			album[str(outcome.ending_id)]=latest
 			_record["album"]=album
-			if Registry.completed(v.d):
+			if Trial.clear(_record,v.d):
+				_chosen_ranks[crew]=level_cap(crew)
+				if difficulty<Trial.LAST:new_rank=difficulty+1
+			if Registry.completed(v.d) and level_wins(crew)==Trial.LAST:
+				if not Registry.has_final(_record):_record["true_ending"]=false
+				_record["dawn_seal"]=crew
 				_record["true_ready"]=true
 				if not _record.get("true_ending",false):
 					_record["messenger"]=crew
@@ -1017,10 +1109,17 @@ func act(action:String,arg:int=-1):
 					intel.clear()
 					_aim(arg)
 				else:intel.toggle("intent",0)
+		"video":
+			if modal in ["pause","options"] and video.host:_modal("video")
+		"res_pick":
+			if modal=="video":video.choose(self,arg)
+		"trial_rules":
+			if modal=="pause" and screen=="run":_modal("trial_rules")
 		"manual_index":
 			if modal=="help":overlay_index=-1 if overlay_index==-2 else -2
 		"back":
-			if modal=="help" and overlay_index==-2:overlay_index=-1
+			if screen=="crew" and modal=="" and preview_level>0:preview_level=0
+			elif modal=="help" and overlay_index==-2:overlay_index=-1
 			elif modal!="": close_overlay()
 			elif screen=="run" and v.d.stage!="ending": _modal("pause")
 			else: screen="home"
@@ -1054,7 +1153,7 @@ func act(action:String,arg:int=-1):
 				puzzle_sent=false
 				sound("stamp",-6)
 		"deliver":
-			if modal=="puzzle" and -1 not in picks:
+			if modal=="puzzle" and -1 not in picks and Registry.has_final(_record):
 				if Registry.delivered(picks):
 					_record["true_ending"]=true
 					save_settings()
@@ -1064,7 +1163,9 @@ func act(action:String,arg:int=-1):
 				else:
 					puzzle_sent=true
 					sound("card",-4,.66)
-		"new": screen="crew"
+		"new":
+			screen="crew"
+			_pick_courier(crew)
 		"introduction","ability": _modal(action)
 		"scout":
 			scout_slot=0
@@ -1081,17 +1182,25 @@ func act(action:String,arg:int=-1):
 				close_overlay()
 				_play("art",arg)
 		"crew":
-			crew=arg
+			_pick_courier(arg)
 			if not muted and loudness>0 and fx_level>0:
 				_solo.stop()
 				_solo.stream=_stream("hero"+str(crew))
 				_solo.volume_db=_fx_db()-5
 				if _solo.stream: _solo.play()
-		"difficulty": difficulty=arg
+		"preview_level":
+			if screen=="crew" and modal=="" and arg in range(6):preview_level=arg
+		"difficulty":
+			if screen=="crew" and modal=="" and Trial.allowed(_record,crew,arg):
+				difficulty=arg
+				_chosen_ranks[crew]=arg
+				preview_level=0
 		"start":
+			if screen!="crew" or preview_level or not Trial.allowed(_record,crew,difficulty):return
 			if _can_continue: _modal("replace")
 			else: start_run()
-		"confirm_start": start_run()
+		"confirm_start":
+			if screen=="crew" and modal=="replace":start_run()
 		"resume": restore()
 		"archive":
 			screen="archive"
@@ -1199,7 +1308,9 @@ func act(action:String,arg:int=-1):
 				if opt.get("enabled",true) and v.act(opt.action,opt.get("arg",-1)):
 					enter_stage()
 	if screen!=prev:
-		if prev=="crew":_solo.stop()
+		if prev=="crew":
+			preview_level=0
+			_solo.stop()
 		_modal_stack.clear()
 		_transition=t+.22
 		_until=t+.2

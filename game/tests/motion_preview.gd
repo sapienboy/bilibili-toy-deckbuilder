@@ -30,9 +30,8 @@ var frames=0
 var checks=0
 var errors=0
 var base=10.
-var prefix="w_"
+var prefix="wide_"
 var focus=""
-var portrait=false
 
 func _initialize():call_deferred("_run")
 func check(ok:bool,why:String):
@@ -143,8 +142,11 @@ func _action(name:String,slot:int=-1):
 func _save(image:Image,name:String):
 	check(image.save_png(path+"/"+prefix+name+".png")==OK,"write "+name)
 
+func _crop(box:Rect2)->Rect2i:
+	return Rect2i((stage.offset+box.position*stage.zoom).round(),(box.size*stage.zoom).round())
+
 func _paste(sheet:Image,img:Image,box:Rect2,cell:Vector2i,col:int,row:int):
-	var src=Rect2i((stage.offset+box.position*stage.zoom).round(),(box.size*stage.zoom).round())
+	var src=_crop(box)
 	var clip=img.get_region(src)
 	clip.resize(cell.x,cell.y,Image.INTERPOLATE_BILINEAR)
 	sheet.blit_rect(clip,Rect2i(Vector2i.ZERO,cell),Vector2i(col*cell.x,row*cell.y))
@@ -159,7 +161,7 @@ func _heroes():
 	cantrip.convert(Image.FORMAT_RGBA8)
 	for h in 4:
 		focus="courier "+str(h)
-		var box=Rect2(2,379,356,317) if portrait else Rect2(217,194,398,355)
+		var box=Rect2(217,194,398,355)
 		for a in 3:
 			_setup(h,8)
 			if a>0:_action("combo" if a==1 else "branch")
@@ -178,7 +180,7 @@ func _heroes():
 func _branches():
 	var cell=Vector2i(344,288)
 	var sheet=Image.create(cell.x*3,cell.y*4,false,Image.FORMAT_RGBA8)
-	var box=Rect2(3,365,399,334) if portrait else Rect2(218,188,442,370)
+	var box=Rect2(218,188,442,370)
 	for h in 4:
 		for option in 3:
 			focus="branch %d/%d"%[h,option]
@@ -193,7 +195,6 @@ func _branches():
 
 func _still():
 	# Inspect exactly the field, without deck counters or overlaid notices.
-	var scene=Rect2i(8,314,884,378) if portrait else Rect2i(26,202,1548,318)
 	for h in 4:
 		focus="motion reduced "+str(h)
 		_setup(h,[8,30,12,105][h],h==1,2 if h>1 else 1)
@@ -202,6 +203,8 @@ func _still():
 		await _frame(.17)
 		var a=await _frame(.42,true)
 		var b=await _frame(2.74,true)
+		var scene=_crop(Rect2(26,202,1548,318))
+		check(not stage.portrait and Rect2i(Vector2i.ZERO,a.get_size()).encloses(scene),"invalid landscape field")
 		var same=a.get_region(scene).get_data()==b.get_region(scene).get_data()
 		check(same,"field shifted while motion disabled")
 		if not same:
@@ -212,8 +215,8 @@ func _reel(name:String,h:int,id:int,tag:String,ages:Array,team:bool=false,slot:i
 	focus=name
 	_setup(h,id,team)
 	var evt=_action(tag,slot)
-	var scene=Rect2(0,220,900,493) if portrait else Rect2(72,181,1456,408)
-	var cell=Vector2i(685,375) if portrait else Vector2i(795,223)
+	var scene=Rect2(72,181,1456,408)
+	var cell=Vector2i(795,223)
 	var sheet=Image.create(cell.x*2,cell.y*ceili(ages.size()*.5),false,Image.FORMAT_RGBA8)
 	for i in ages.size():
 		var im=await _frame(ages[i],true)
@@ -232,7 +235,7 @@ func _matrix():
 		_setup(id%4,id)
 		var boss=stage.book.is_boss(id)
 		var elite=id in range(30,48)
-		var box=stage.board._character_positions(stage,862 if portrait else 590,boss,elite,stage.fight.view())[1].grow(13.)
+		var box=stage.board._character_positions(stage,590,boss,elite,stage.fight.view())[1].grow(13.)
 		var base_frame=await _frame(-.72,true)
 		_paste(idle,base_frame,box,Vector2i(266,250),ix%6,floori(ix/6.))
 		var evt=_action("end")
@@ -251,7 +254,7 @@ func _second_forms():
 	for id in range(11,17):
 		focus="boss %d"%id
 		_setup(id%4,id,false,2)
-		var box=stage.board._character_positions(stage,862 if portrait else 590,true,false,stage.fight.view())[1].grow(15.)
+		var box=stage.board._character_positions(stage,590,true,false,stage.fight.view())[1].grow(15.)
 		_action("end")
 		var ages=[.001,.085,.140,.196,.26,.517]
 		for i in ages.size():
@@ -274,9 +277,9 @@ func _run():
 	root.add_child(vp)
 	stage=Stage.new()
 	vp.add_child(stage)
-	for size in [Vector2i(1600,900),Vector2i(900,1600)]:
-		portrait=size.x<size.y
-		prefix="p_" if portrait else "w_"
+	for size in [Vector2i(1600,900),Vector2i(844,390)]:
+		stage._touch_mode=size==Vector2i(844,390)
+		prefix="phone_" if stage._touch_mode else "wide_"
 		vp.size=size
 		stage.size=size
 		await _still()

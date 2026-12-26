@@ -1,91 +1,98 @@
 extends RefCounted
-## The pearl and the inverted scale are real encounter components. The field,
-## full-page image and score room use the same coordinates and lighting.
+## Aiming and paint share the 300-unit coordinates used by the pose rig.
+## Paint the nacre behind the foreclaw. The original talon silhouette
+## occludes the sphere, including in the second act and the archive.
+static func radius(phase:int)->float:
+	return 15. if phase>1 else 14.
+
 static func pearl_offset(t:float,motion:bool)->Vector2:
-	return Vector2(5.*sin(t*1.53),7.*sin(t*1.97+.17)) if motion else Vector2.ZERO
+	return Vector2(.28*sin(t*1.53),.40*sin(t*1.97+.17)) if motion else Vector2.ZERO
 
-static func paint(p,r:Rect2,id:int,phase:int,marks:Array,s:Dictionary,pulse:float=0.):
-	if id!=16 or marks.size()<6 or not r.has_area():return
+static func _grain(at:Vector2)->float:
+	return fposmod(sin(at.dot(Vector2(44.131,71.517)))*47218.7,1.)-.5
+
+static func _nacre(d:Vector2,second:bool,grain:float)->Color:
+	var r=d.length()
+	if r>=1.:return Color.TRANSPARENT
+	var z=sqrt(maxf(0.,1.-r*r))
+	var n=Vector3(d.x,d.y,z)
+	var hot=Color("ffed9b") if second else Color("ffb572")
+	var dark=Color("783512") if second else Color("471926")
+	var tint=Color("dc8027") if second else Color("a83123")
+	var ink=dark.lerp(tint,.53+.40*z)
+	# A band of sunset on the upper shell, a caustic under the waterline,
+	# and a colder reflection of the dragon's scales around the right lip.
+	var half=Vector2(d.x-.13,d.y+.12)
+	var swirl=sin(16.*half.y+6.*half.x+5.*sin(3.8*half.x+2.9*z)+grain*.47)
+	var fold=smoothstep(.66,1.,swirl)
+	ink=ink.lerp(hot,clampf((.25+.41*d.y+.22*z)+.26*fold,.03,.88))
+	ink=ink.lerp(Color("301e27"),.53*smoothstep(.0,.69,d.x-d.y*.7)*z)
+	ink=ink.lerp(Color("72b6a8"),smoothstep(.69,.997,r)*maxf(.0,d.x)*.80)
+	var rim=smoothstep(.76,.90,r)*(1.-smoothstep(.92,1.,r))
+	ink=ink.lerp(hot,rim*clampf(.46+.68*d.y-.48*d.x,.0,.83))
+	var light=pow(maxf(0.,n.dot(Vector3(-.48,-.58,.66).normalized())),24.)
+	ink=ink.lerp(Color("fff1c6"),light*(.76+.19*fold))
+	var crescent=absf(half.length()-.66)
+	ink=ink.lerp(Color("fff4c5"),(1.-smoothstep(.009,.077,crescent))*smoothstep(.06,.52,d.y)*.75)
+	ink=ink.lerp(dark,smoothstep(.95,1.,r)*.73)
+	ink=ink.lightened(grain*.11)
+	ink.a=1.-smoothstep(.978,1.,r)
+	return ink
+
+static func _scute(d:Vector2,second:bool,grain:float)->Color:
+	# One lifted scale with an irregular root. Its tip points towards the
+	# chin, across the flow of the other throat plates. Keep the grain and
+	# original illuminated belly visible through the root.
+	var q=d.rotated(-.67 if second else -.74)
+	var x=q.x
+	var y=q.y-.10*sin(x*4.)+.027*grain
+	var arch=.69*sqrt(maxf(0.,1.-pow(absf(x/.84),1.4)))*(.97+.37*x)
+	if arch<=0.:return Color.TRANSPARENT
+	var border=arch-absf(y)
+	if border<-.14:return Color.TRANSPARENT
+	var fade=1.-smoothstep(.30,.84,x)
+	if border<0.:
+		return Color("652415")*Color(1,1,1,.60*fade*smoothstep(-.14,.0,border))
+	var base=Color("9f3928") if second else Color("83281d")
+	var tone=base.lerp(Color("dd782d") if second else Color("cb5827"),clampf(.58-y*.54,.0,1.))
+	var vein=pow(maxf(.0,cos(28.*(y-.28*x*x)+grain*.82)),7.)
+	tone=tone.lerp(Color("efaf5e"),.24*vein+.24*smoothstep(-.03,.35,x))
+	tone=tone.lerp(Color("ffdf90"),.87*(1.-smoothstep(.015,.10,border))*(.72-.32*y))
+	tone=tone.lerp(Color("ffcb80"),.46*(1.-smoothstep(.006,.038,absf(y-.07-.13*x))))
+	tone=tone.lightened(grain*.17)
+	tone.a=fade*.88
+	return tone
+
+static func _pigment(p,pearl:bool,phase:int)->Texture2D:
+	var key=("@tide_pearl_" if pearl else "@tide_scale_")+str(phase)
+	if not p.textures.has(key):
+		var n=108
+		var sheet=Image.create(n,n,false,Image.FORMAT_RGBA8)
+		for row in n:
+			for col in n:
+				var xy=Vector2(col+.5,row+.5)
+				var d=2.*xy/n-Vector2.ONE
+				var grain=_grain(xy)
+				var c=_nacre(d,phase>1,grain) if pearl else _scute(d,phase>1,grain)
+				sheet.set_pixel(col,row,c)
+		sheet.fix_alpha_edges()
+		sheet.generate_mipmaps()
+		p.textures[key]=ImageTexture.create_from_image(sheet)
+	return p.textures[key]
+
+static func under(p,r:Rect2,phase:int,marks:Array,s:Dictionary,pulse:float):
 	var life=s.get("targets",[])
-	var whole=life.size()<3
+	if life.size()>=3 and not life[2].get("alive",false):return
 	var t=float(p.t) if p._motion else 0.
-	var unit=minf(r.size.x,r.size.y)/300.
-	var pivot=r.get_center()-Vector2.ONE*unit*150.
-	if whole or life[1].get("alive",false):_scale(p,pivot+marks[4]*unit,unit,t,pulse)
-	if whole or life[2].get("alive",false):
-		var center=pivot+(marks[5]+pearl_offset(t,p._motion))*unit
-		_pearl(p,center,unit,phase>1,t,pulse)
-
-static func _scale(p,point:Vector2,unit:float,t:float,pulse:float):
-	# One overlapping fan of carmine plates, set against the grain of the
-	# normal belly scutes. The pointed ends turn back towards the jaw.
-	var fan=PackedVector2Array()
-	for j in 19:
-		var a=PI*j/18.
-		fan.append(Vector2(-9.*cos(a),-5.-6.*sin(a)))
-	fan.append_array(PackedVector2Array([Vector2(7.,1.),Vector2(4.,7.),Vector2(-1.,12.),Vector2(-5.,7.),Vector2(-8.,1.)]))
-	for j in 3:
-		var shift=[Vector2(1.,5.),Vector2(-1.,2.),Vector2(-3.,-2.)][j]
-		var matrix=Transform2D(2.50+.03*j,Vector2.ONE*unit*(1.-.12*j),0.,point+shift*unit)
-		var shadow=matrix
-		shadow.origin+=Vector2(.7,1.3)*unit
-		p.poly(shadow*fan,Color("54251fd9"))
-		p.poly(matrix*fan,Color("efbf63"))
-		var inner=matrix.scaled_local(Vector2(.874,.895))
-		p.poly(inner*fan,Color("991f1b") if j<2 else Color("d13e20"))
-		p.poly(inner*PackedVector2Array([Vector2(0.,-10.),Vector2(7.5,-7.),Vector2(6.,2.),Vector2(-1.,11.),Vector2(2.,0.)]),Color("ef77357e"))
-		for k in 3:
-			p.line(inner*Vector2(k*4.-4.,-8.),inner*Vector2(k*2.-3.,6.),Color("ffce6b73"),maxf(.7,unit*.42))
-		p.line(matrix*Vector2(1.,-10.),matrix*Vector2(7.,-6.),Color("ffe4a4"),maxf(.7,unit*.83))
-		if j==2:p.dot(matrix*Vector2(6.,-6.),unit*(1.12+.16*sin(2.*t)+pulse),Color("fff1bd"))
-
-# Shade a small sphere in linear 3D coordinates. Longitude follows the
-# lacquer grain and the thin marbling lives inside the translucent surface.
-static func _agate(p,gold:bool):
-	var key="@dragon_orb"+str(int(gold))
-	if p.textures.has(key):return p.textures[key]
-	var size=128
-	var picture=Image.create(size,size,false,Image.FORMAT_RGBA8)
-	var back=Color("803107") if gold else Color("620e18")
-	var side=Color("e48512") if gold else Color("bf2416")
-	var core=Color("ffef77") if gold else Color("ff8546")
-	var sunlight=Vector3(-.57,-.68,.46).normalized()
-	var glint=Vector3(-.43,-.52,.74).normalized()
-	for row in size:
-		for col in size:
-			var d=Vector2(col+.5,row+.5)/float(size)*2.-Vector2.ONE
-			var r=d.length()
-			if r>=1.:continue
-			var n=Vector3(d.x,d.y,sqrt(1.-r*r))
-			var lambert=clampf(n.dot(sunlight)*.78+.32,.0,1.)
-			var tone=back.lerp(side,.12+.87*lambert)
-			var refraction=maxf(0.,n.dot(Vector3(.38,.59,.70)))
-			tone=tone.lerp(core,pow(refraction,3.)*.91)
-			var angle=atan2(n.y+.2,n.x-.03)
-			var marble=sin(14.*n.y+5.*sin(4.*n.x+angle)+4.*n.z)
-			var thin=pow(absf(marble),21.)*.26
-			tone=tone.lerp(Color("ffca6c"),thin)
-			tone=tone.lerp(Color("ffe29d"),smoothstep(.83,.995,r)*.77)
-			tone=tone.lerp(Color("fff7dc"),pow(maxf(0.,n.dot(glint)),42.)*.94)
-			tone=tone.lightened(.046*sin(dot_hash(col,row)))
-			tone.a=1.-smoothstep(.977,1.,r)
-			picture.set_pixel(col,row,tone)
-	picture.generate_mipmaps()
-	var texture=ImageTexture.create_from_image(picture)
-	p.textures[key]=texture
-	return texture
-
-static func dot_hash(x:int,y:int)->float:
-	return sin(x*54.719+y*91.327)*29313.153
-
-static func _pearl(p,center:Vector2,unit:float,gold:bool,t:float,pulse:float):
-	var r=unit*(20.5 if gold else 18.3)
+	var unit=r.size.x/300.
+	var center=r.position+(marks[5]+pearl_offset(t,p._motion))*unit
+	var rad=radius(phase)*unit
 	var key="@dragon_sheen"
 	if not p.textures.has(key):
 		var tex=GradientTexture2D.new()
 		var falloff=Gradient.new()
-		falloff.offsets=PackedFloat32Array([.0,.29,.58,1.])
-		falloff.colors=PackedColorArray([Color.WHITE,Color(1.,1.,1.,.54),Color(1.,1.,1.,.14),Color.TRANSPARENT])
+		falloff.offsets=PackedFloat32Array([.0,.42,.63,1.])
+		falloff.colors=PackedColorArray([Color.WHITE,Color(1,1,1,.60),Color(1,1,1,.22),Color.TRANSPARENT])
 		tex.gradient=falloff
 		tex.fill=GradientTexture2D.FILL_RADIAL
 		tex.fill_from=Vector2(.5,.5)
@@ -93,16 +100,15 @@ static func _pearl(p,center:Vector2,unit:float,gold:bool,t:float,pulse:float):
 		tex.width=96
 		tex.height=96
 		p.textures[key]=tex
-	var warm=Color("ffd46a") if gold else Color("fe7537")
-	var glow=r*(2.6+.1*sin(t*2.3)+pulse*.5)
-	p.draw_texture_rect(p.textures[key],Rect2(center-Vector2.ONE*glow,Vector2.ONE*glow*2.),false,Color(warm,.53+pulse*.3))
-	for i in 2:
-		var start_angle=(t*.94+i*PI)
-		var span=r*(1.2+i*.08)
-		p.draw_arc(center,span,start_angle,start_angle+2.,30,Color("ffd58bce"),maxf(.7,unit*.87),true)
-		p.diamond(center+Vector2.from_angle(start_angle)*span,unit*2.1,Color("fff2c9"))
-	p.dot(center,r+unit*1.2,Color("4c210c"))
-	p.draw_texture_rect(_agate(p,gold),Rect2(center-Vector2.ONE*r,Vector2.ONE*r*2.),false)
-	p.draw_arc(center,r*.967,.10,4.7,50,Color("ffc869"),maxf(.8,unit*.73),true)
-	p.dot(center+Vector2(-.44,-.52)*r,r*(.094+.012*sin(t*2.2)),Color("fff6e3"))
-	p.dot(center+Vector2(-.28,-.66)*r,r*.045,Color("ffedb1"))
+	var glow=rad*(2.35+.075*sin(t*2.4))
+	var tint=Color("ffd276") if phase>1 else Color("ff8d50")
+	p.draw_texture_rect(p.textures[key],Rect2(center-Vector2.ONE*glow,Vector2.ONE*glow*2.),false,Color(tint,.40+.12*pulse))
+	p.draw_texture_rect(_pigment(p,true,phase),Rect2(center-Vector2.ONE*rad,Vector2.ONE*rad*2.),false)
+
+static func over(p,r:Rect2,phase:int,marks:Array,s:Dictionary):
+	var life=s.get("targets",[])
+	if life.size()>=3 and not life[1].get("alive",false):return
+	var unit=r.size.x/300.
+	var at=r.position+marks[4]*unit
+	var span=Vector2.ONE*(10.8 if phase==1 else 11.6)*unit
+	p.draw_texture_rect(_pigment(p,false,phase),Rect2(at-span,span*2.),false)

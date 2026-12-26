@@ -152,21 +152,27 @@ static func _effort(t:float,hit:float,weight:float=1.)->Vector4:
 static func _hit(t:float,beat:float)->float:
 	return _arc(t,beat-.004,beat+.041,beat+.172)
 
+static func stopped(e:Dictionary,index:int)->bool:
+	if e.loss==0:return true
+	if index==0 and e.get("pierced",0)>0:return false
+	return e.guard+e.get("pierced",0)>=(index+1)*e.power
+
 static func cracked(e:Dictionary,index:int)->bool:
-	var armor=maxi(0,e.guard-index*e.power)
+	if index==0 and e.get("pierced",0)>0:return false
+	var armor=maxi(0,e.guard+e.get("pierced",0)-index*e.power)
 	return e.loss>0 and armor>maxi(0,e.get("cut",0)-index*e.power) and armor<e.power
 
 static func first_wound(e:Dictionary)->float:
-	if e.loss<=0 or e.power<=0 or e.hits<=0:return Score.FOE_HIT
+	if e.loss<=0 or e.power<=0 or e.hits<=0 or e.get("pierced",0)>0:return Score.FOE_HIT
 	var strike=mini(e.hits-1,floori(float(e.guard)/e.power))
 	return Score.FOE_HIT+strike*Score.FOLLOW+(.036 if cracked(e,strike) else 0.)
 
 static func _receive(e:Dictionary,t:float)->float:
 	var k=0.
 	for n in e.hits:
-		var stopped=e.loss==0 or e.guard>=(n+1)*e.power
+		var blocked=stopped(e,n)
 		var at=Score.FOE_HIT+n*Score.FOLLOW+(.036 if cracked(e,n) else 0.)
-		k=maxf(k,_hit(t,at)*(.46 if stopped else 1.))
+		k=maxf(k,_hit(t,at)*(.46 if blocked else 1.))
 	return k
 
 static func courier_beat(e:Dictionary,t:float)->Vector4:

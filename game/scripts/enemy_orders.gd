@@ -1,4 +1,5 @@
 extends RefCounted
+const Master=preload("res://scripts/master_orders.gd")
 ## Each intent is [base attack, strikes, opening ward, behavior]. The same
 ## readable plan powers the preview, the fight and the counter achievement.
 const SUITS = ["刃","潮","星"]
@@ -67,18 +68,18 @@ const BOSS_TIPS=[
 	["折风俯冲","俯冲改需三种花色，且转阶段直接俯冲。","看准俯冲轮，第一阶段出两色，第二阶段集齐三色。"],
 	["挑线换面","面具从一枚变为两枚，须依次对色。","按显示顺序出牌，撕线免追伤，保住下轮能量。"],
 	["三刻摆锤","目标由固定3张变成3、2、4张循环。","恰好停在目标张数减10攻。多出每张加5攻。"],
-	["腹海吞星","首次蓄两星，第二轮就发动吞星。","每次集戳释放一星，在吞星轮清空即可打断。"],
+	["腹海吞星","首轮至少蓄两星，第二轮发动吞星。","每次集戳释放一星，在吞星轮清空即可打断。"],
 	["逆鳞天火","每张禁色加攻从5升到7。","每轮至少出一张，避开当轮逆鳞。剑式可以改色。"],
-	["三叠钟","两次命中改为三次，入二阶段立刻敲钟。","钟鸣轮多次造成伤害，多段牌、追斩和打盾都计数。"],
+	["三叠钟","两次命中改为三次，入二阶段立刻敲钟。","钟鸣时要多次命中，多段牌、追斩和打盾都算。"],
 	["封声大潮","守势门槛从8升至12，潮水来得更勤。","钟鸣时，护盾和截击合计达标就能止钟。"],
 	["裂日俯冲","出牌至少3张，首尾仍须异色。","俯冲轮以不同颜色的牌开场与收尾。"],
-	["剪云坠翼","相邻同色必须是最后两张。","俯冲轮连打两张同色牌。第二阶段打完同色就停手。"],
-	["旦暮双颜","对色之外，还要打满三张。","奇数轮首尾同色，偶数轮首尾异色。错面会追伤并少抽牌。"],
+	["剪云坠翼","改为只看最后两张牌是否同色。","俯冲轮连打两张同色牌。第二阶段打完同色就停手。"],
+	["旦暮双颜","首尾对色之外，至少要出三张牌。","奇数轮首尾同色，偶数轮首尾异色。错面会追伤并少抽牌。"],
 	["丝雨穿针","引线后还须集戳，引线牌也能凑齐。","打出指定花色引线。失手会招来追伤和锁能。"],
 	["落砂成刻","牌费目标轮换为3、4、2。","只算牌面费用，回能不抵扣，寄信耗能不计入。"],
 	["逆时裁决","目标余能轮换为0、2、1。","至少打一张，再按剩余能量停手。寄信也能调整余能。"],
-	["鲸吞日轮","首次蓄两星，第二轮即吞日。","本轮牌费每满2点放出一星，零费牌不计。"],
-	["沉梦夜航","从星色改为每轮轮换的引路色。","出一张引路色牌释放一星。看清颜色再决定是否换式。"],
+	["鲸吞日轮","首轮至少蓄两星，第二轮发动吞日。","本轮牌费每满2点放出一星，零费牌不计。"],
+	["沉梦夜航","从星色改为每轮轮换的引路色。","每张引路色牌放出一星，花色以本轮提示为准。"],
 	["缚雪逆鳞","第二阶段只打一张也会受罚。","避免相邻两张同色。第二阶段至少打两张异色牌。"],
 	["烛海鳞火","双禁色交替变为三色轮转。","每出一张牌，禁色都会切换。至少打出一张并避开禁色。"]
 ]
@@ -93,10 +94,33 @@ static func prepare(s:Dictionary):
 	s.impacts=0
 	s.heavy_count=0
 	s.combo_strike=false
-	if s.enemy==106:
-		s.ticks=([3,4,2] if s.phase==2 else [2,3,2])[(s.pturn-1)%3]
-	if s.enemy==107:
-		s.ticks=([0,2,1] if s.phase==2 else [1,0,1])[(s.pturn-1)%3]
+	if s.enemy in [106,107]:s.ticks=_ticks(s.enemy,s.phase,s.pturn)
+
+static func _ticks(id:int,phase:int,step:int)->int:
+	if id==106:return ([3,4,2] if phase==2 else [2,3,2])[(step-1)%3]
+	return ([0,2,1] if phase==2 else [1,0,1])[(step-1)%3]
+
+static func next_condition(s:Dictionary,tag:String,phase:int,step:int)->String:
+	# 轮末是否涨攻，取决于玩家现在怎么收手。
+	match s.plan[3]:
+		"tax":
+			if s.combos==0:return "本轮未集戳会加攻"
+		"dirge":
+			if not s.art_used:return "本轮不用战技会加攻"
+		"siphon":
+			if not s.stamps.is_empty():return "本轮吞掉残戳会加攻"
+		"guard":
+			if s.enemy==10 and s.foe_block>0:return "本轮不破甲会加攻"
+	match tag:
+		"guard":
+			if s.enemy==0:return "盾未破时加攻"
+		"sword":
+			if s.enemy==2:return "未出刃牌时加攻"
+		"twins":return "至少%d张，首尾%s色"%[phase+1,"同" if (s.turn+1)%2 else "异"]
+		"stitch":return SUITS[(s.turn+2)%3]+"牌引线"+("后集戳" if phase==2 else "")
+		"sand":return "牌费合计%d"%_ticks(s.enemy,phase,step)
+		"trial":return "至少一张，余%d能"%_ticks(s.enemy,phase,step)
+	return ""
 
 static func boss_index(id:int)->int:
 	return (id-11) if id<17 else (id-94)
@@ -204,7 +228,7 @@ static func tweak(s:Dictionary,dmg:int)->int:
 		"crumb":offset=3*s.stamps.size()
 		"arrow":offset=6 if s.hand.size()>2 else 0
 		"snow":offset=-7 if has_pair(s,0,1) else 0
-		"flame":offset=-6 if s.heavy_count>=1 else 0
+		"flame":offset=-6 if Master.douse(s) else 0
 		"reef":offset=clampi(ceili((s.foe_block-s.block)*.5),0,7)
 		"steel":offset=-2 if s.energy>=1 else 0
 		"plunder":offset=mini(12,maxi(0,s.played-2)*3)
@@ -307,49 +331,49 @@ static func punish(f,hp_lost:bool):
 static func counter_text(s:Dictionary)->String:
 	var tag=s.plan[3]
 	match tag:
-		"salt":return "击破剩余%d盾或命中两次，抵消4攻。已命中%d次。"%[s.foe_block,s.impacts]
+		"salt":return "盐甲已破，抵消4攻。" if s.foe_block==0 else "击破剩余%d点盾或命中2次，抵消4攻。已命中%d次。"%[s.foe_block,s.impacts]
 		"steal":return "用完本轮能量，否则下轮少1能。"
 		"gust":return "首张出星可打断纸燕齐射。"
 		"mirror":return "相邻同色每对加4攻，至多12。已有%d对。"%repeats(s)
 		"spring":return "保留1能。用尽能量会追加6攻。"
 		"ratchet":return "恰好出3张会加7攻。已出%d张。"%s.played
-		"hollow":return "击碎剩余%d盾，打断沉击。"%s.foe_block
-		"frost":return "凑2色减3攻并免去下轮锁能，已有%d色。"%s.seen.size()
+		"hollow":return "护盾已破，沉击已打断。" if s.foe_block==0 else "击破剩余%d点盾可打断沉击。"%s.foe_block
+		"frost":return "打出2种花色减3攻，否则下轮少1能。已有%d种。"%s.seen.size()
 		"crumb":return "每枚残戳加3攻，敌人行动后残戳清空。"
 		"arrow":return "手牌超2张时敌攻+6，现有%d张。"%s.hand.size()
 		"snow":return "先刃后潮可减7攻，中间允许插入别色。"
 		"cinder":return "首张出星可解除反击，否则每段牌击反2伤。"
 		"flame":return "打出一张至少2费的牌，敌攻减6。"
 		"reef":return "敌甲比你的盾多%d，每多2加1攻，向上取整至多7。"%maxi(0,s.foe_block-s.block)
-		"tax":return "无连招敌攻永久+1，伤到生命再锁1能。"
+		"tax":return "本轮未集戳，敌攻永久+1。此时追邮若使你失血，下轮再少1能。"
 		"steel":return "保留1点能量，每段攻击少2伤。"
 		"plunder":return "第3张起每张加3攻，最多加12。已出%d张。"%s.played
 		"jaw":return "本轮累计命中3次减8攻。已命中%d次。"%s.impacts
 		"pray":return "以%s收尾，风祷减7攻。"%SUITS[thread(s)]
-		"redthread":return "连续出同色牌减4攻，否则下轮少抽2张。"
-		"lantern":return "打出三种颜色熄灯，已有%d色。"%s.seen.size()
-		"stage":return "打出潮后停止反击，之前每段牌击反2伤。"
+		"redthread":return "连出2张同色牌减4攻，否则下轮少抽2张。"
+		"lantern":return "打出3种花色可打断灯阵，已有%d种。"%s.seen.size()
+		"stage":return "出潮牌可停止反击，此前每段牌击反2伤。"
 		"parity":return "出%s张牌减7攻，不出牌无效。已出%d张。"%["奇数" if s.turn%2 else "偶数",s.played]
-		"dirge":return "发动主动技减5攻，否则敌攻永久+1。"
+		"dirge":return "本轮发动战技减5攻，否则敌攻永久+1。"
 		"inspect":return "保留至少2张手牌减6攻，现有%d张。"%s.hand.size()
 		"siphon":return "敌人将吞掉残戳，每枚令敌攻永久+1。"
 		"veil":return "先星后潮减5攻，否则下轮少抽1张。"
-		"lure":return "集戳后再造成一次伤害，切断钓线减8攻。"
+		"lure":return "集戳后再命中1次，切断钓线减8攻。"
 		"horn":return "若以%s收尾，将另受4点穿盾毒伤。"%SUITS[ban(s)]
 		"rime":
 			var forbidden="下张避开%s。"%SUITS[s.played_colors[-2]] if s.played_colors.size()>=2 else ""
 			return "隔一张同色每段加2攻，至多6。"+forbidden
 		"lamp":return "以星色收尾可打断宫火。"
-		"hymn":return "钟鸣轮已命中%d/%d次。多段牌击可破钟。"%[s.impacts,s.phase+1]
-		"hush":return "护盾与截击合计%d/%d，达标便可止钟。"%[s.block+s.cut,guard_target(s)]
-		"sunwing":return "首尾异色并打满%d张可打断。首张%s。"%[s.phase+1,SUITS[prior(s)] if prior(s)>=0 else "未出"]
-		"shear":return "最后两张须同色，打断俯冲。" if s.phase==2 else "连出两张同色牌，打断俯冲。"
-		"twins":return "首尾%s色，至少%d张。否则追伤，下轮少抽。"%["同" if s.turn%2 else "异",s.phase+1]
-		"stitch":return "先%s再集戳，免追伤和锁能。"%SUITS[thread(s)] if s.phase==2 else "出一张%s色牌免追伤和锁能。"%SUITS[thread(s)]
-		"sand":return "累计牌费%d，恰好%d减10攻。回能不扣总数。"%[s.paid_sum,s.ticks]
-		"trial":return "出牌后正好余%d能减10攻，当前余%d。"%[s.ticks,s.energy]
-		"eclipse":return "胃中%d星，每2点牌费释1星，清空打断吞日。"%s.stars
-		"lullaby":return "胃中%d星，每张%s牌释1星，清空打断吞梦。"%[s.stars,SUITS[beacon(s)]]
+		"hymn":return "已命中%d/%d次，达标可打断三叠钟。"%[s.impacts,s.phase+1]
+		"hush":return "护盾与截击合计%d/%d，达标可打断禁声潮。"%[s.block+s.cut,guard_target(s)]
+		"sunwing":return "至少出%d张且首尾异色可打断裂日。首张%s。"%[s.phase+1,SUITS[prior(s)] if prior(s)>=0 else "未出"]
+		"shear":return "最后2张同色可打断剪风。" if s.phase==2 else "连出2张同色牌可打断剪风。"
+		"twins":return "首尾%s色，至少%d张。否则加6攻，下轮少抽1张。"%["同" if s.turn%2 else "异",s.phase+1]
+		"stitch":return "用%s牌引线并集戳，同张也算。否则加6攻，下轮少1能。"%SUITS[thread(s)] if s.phase==2 else "打出%s牌，否则加6攻，下轮少1能。"%SUITS[thread(s)]
+		"sand":return "当前%d费，恰好%d费减10攻。每差1费加3攻，最多加10。回能不抵扣。"%[s.paid_sum,s.ticks]
+		"trial":return "出牌后余%d能减10攻，当前余%d。每差1能加3攻，最多加9。"%[s.ticks,s.energy]
+		"eclipse":return "胃中%d星，每满2费放出1星，清空打断吞日。"%s.stars
+		"lullaby":return "胃中%d星，每张%s牌放出1星，清空打断吞梦。"%[s.stars,SUITS[beacon(s)]]
 		"blizzard":
 			var price="前两对各+8，之后+6" if s.difficulty>0 else "每对+6"
 			return "相邻同色%s。%s"%[price,"不足2张另+6。" if s.phase==2 else "已触%d次。"%s.scales]
@@ -362,14 +386,14 @@ static func counter_text(s:Dictionary)->String:
 	if s.enemy==109 and tag=="star":
 		return "胃中%d星，本轮每张%s牌释放1星。"%[s.stars,SUITS[beacon(s)]]
 	if s.enemy in [100,101,102,103]:
-		return ["钟鸣时用多段伤害打断，预留连击。","钟鸣时用护盾或截击止钟。","俯冲轮首尾应异色，留好换色牌。","俯冲轮需相邻同色，提前备好一对。"][s.enemy-100]
+		return ["三叠钟要多次命中，打盾也算。","禁声潮看护盾与截击之和。","裂日时，首尾两张牌须异色。","剪风时须连出2张同色牌。"][s.enemy-100]
 	if s.enemy==0 and tag=="guard":return "击破信箱盾，削去4点额外攻击。"
 	if s.enemy==1 and tag=="buff":return "打出星牌阻止磨羽，否则敌攻永久+1。" if can_buff(s) else "星光扰乱磨羽，敌人无法加攻。"
 	if s.enemy==5 and tag=="buff":return "蓄势时可破盾，阻止敌人永久加攻。"
-	if s.enemy==2 and tag=="sword":return "打出一张刃牌格挡剑击，抵消2点额外攻击。" if s.suits[0]==0 else "已格剑，抵消2点额外攻击。"
-	if s.enemy==4 and tag=="buff":return "至少打一张2费牌，阻止剑刃加攻。"
+	if s.enemy==2 and tag=="sword":return "打出1张刃牌可抵消额外2攻。" if s.suits[0]==0 else "已出刃牌，抵消额外2攻。"
+	if s.enemy==4 and tag=="buff":return "单张牌达到2费可打断磨刃，否则敌攻永久+1。"
 	if s.enemy==9 and tag=="smash":return "捶打时出一张潮牌可减5攻。"
-	if s.enemy==10 and tag=="guard":return "击破轮甲，阻止敌人永久加攻。"
+	if s.enemy==10 and tag=="guard":return "本轮击破轮甲，否则敌攻永久+1。"
 	return ""
 
 static func kind(tag:String) -> String:

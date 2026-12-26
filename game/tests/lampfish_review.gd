@@ -58,6 +58,8 @@ class Post extends "res://scripts/main.gd":
 var checks=0
 var errors=0
 var spot=""
+const SIZES={"wide":Vector2i(1600,900),"tablet":Vector2i(1280,800),"phone":Vector2i(844,390)}
+var device="wide"
 var pages={}
 var vp:SubViewport
 var p:Post
@@ -264,6 +266,7 @@ func frame(label:String):
 	p._process(.55)
 	await RenderingServer.frame_post_draw
 	frames+=1
+	check(not p.portrait and p.w==1600 and p.h==900 and p.size==Vector2(vp.size),"横屏画布错误 "+device)
 	var bounds=Rect2(0,0,p.w,p.h)
 	for hit in p.hits:
 		var top=p.at(hit[0].get_center()*p.zoom+p.offset)
@@ -281,7 +284,7 @@ func card_after(id:int):
 	var point=hits[0][0].get_center()*p.zoom+p.offset
 	for down in [true,false]:
 		var e
-		if p.portrait:
+		if device!="wide":
 			e=InputEventScreenTouch.new()
 			e.index=1
 		else:
@@ -311,10 +314,12 @@ func gallery():
 	p.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	p.screen="run"
 	p.crew=1
-	for dim in [Vector2i(1600,900),Vector2i(390,844)]:
+	for label in SIZES:
+		device=label
+		var dim=SIZES[label]
 		vp.size=dim
 		p.size=dim
-		var prefix="wide_" if dim.x>dim.y else "phone_"
+		var prefix=label+"_"
 		for tag in ["C16","C17","C18","J18","ram16","none16"]:
 			spot=prefix+tag
 			p.v=restored(pages[tag])

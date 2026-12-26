@@ -7,7 +7,8 @@ const CourierFight=preload("res://scripts/fight.gd")
 const Shore = preload("res://scripts/shore_events.gd")
 const Book = preload("res://scripts/book.gd")
 const Formation = preload("res://scripts/formation.gd")
-const SAVE_VERSION = 2
+const SAVE_VERSION=3
+const Trial=preload("res://scripts/sea_trials.gd")
 const MIN_DECK = 6
 const RANK_NAMES = ["初始","普通","稀有","史诗","传说"]
 const LABELS = {"fight":"遭遇","elite":"精英","camp":"休整","shop":"商店","event":"奇遇","chest":"宝藏","boss":"首领"}
@@ -66,9 +67,13 @@ func postmarks() -> Array:
 	return out
 
 func start(hero:int, difficulty:int, seed_value:int):
+	_start_chart(hero,clampi(difficulty,Trial.FIRST,Trial.LAST),seed_value)
+
+# Rank zero can only be replayed from a retired chart or an archived test.
+func _start_chart(hero:int, difficulty:int, seed_value:int, archived:bool=false):
 	hero = clampi(hero,0,3)
-	difficulty = clampi(difficulty,0,2)
-	var life = int(book.hero(hero).hp) + [10,0,0][difficulty]
+	difficulty = clampi(difficulty,0,Trial.LAST)
+	var life = int(book.hero(hero).hp) + (10 if difficulty==0 else 0)
 	var serial = posmod(seed_value,2147483647)
 	d = {
 		"version":SAVE_VERSION, "seed_value":serial, "rng":maxi(1,serial),
@@ -76,7 +81,7 @@ func start(hero:int, difficulty:int, seed_value:int):
 		"talent":-1,"awakening":-1,"stations":STATIONS,
 		"keepers":[-1,-1,-1,-1,-1,-1], "crossing_at":-1, "dock_at":-1, "topology":-1,
 		"delivery":{},"ship":[],"cargo_log":[],"scouted_chapter":0,
-		"hero":hero, "hp":life, "max_hp":life, "gold":[62,45,34][difficulty],
+		"hero":hero, "hp":life, "max_hp":life, "gold":Trial.GOLD[difficulty],
 		"deck":book.starter(hero).duplicate(), "relics":[], "difficulty":difficulty,
 		"chapter":1, "map_id":-1, "floor":0, "stage":"region", "history":[],
 		"letters":[], "journal":[], "postmarks":[], "wins":0, "elites":0, "turns":0,
@@ -86,6 +91,7 @@ func start(hero:int, difficulty:int, seed_value:int):
 		"rows":[], "path":[], "queue":[], "page":{}, "stock":[],
 		"reward":"", "previous":{}, "purchase_count":0, "upgrades":0, "erasures":0
 	}
+	if difficulty==0 or archived:d.old_course=true
 	_region_page()
 
 func info() -> Dictionary:
@@ -116,7 +122,18 @@ func _integers(value):
 	return value
 
 func load_data(data:Dictionary) -> bool:
+	for k in ["version","difficulty","hero"]:
+		if not Trial.whole_number(data.get(k)):return false
 	var state = _integers(data)
+	if state.get("version")==2:
+		if state.get("difficulty") not in [0,1,2]:return false
+		state.version=SAVE_VERSION
+		state.difficulty=Trial.legacy_rank(state.difficulty)
+		state.old_course=true
+	if not state.get("old_course",false) is bool:return false
+	if state.get("old_course",false):
+		if state.difficulty not in [0,1,4]:return false
+	elif state.difficulty==0:return false
 	if state.get("version") != SAVE_VERSION or state.get("stage") not in STAGES:
 		return false
 	# 兼容跨战投递加入前的航程。
@@ -184,7 +201,7 @@ func load_data(data:Dictionary) -> bool:
 	for part in state.ship:
 		if part not in FREIGHT.PARTS:
 			return false
-	if state.hero not in range(4) or state.chapter not in range(1,4) or state.difficulty not in range(3):
+	if state.hero not in range(4) or state.chapter not in range(1,4) or state.difficulty not in range(Trial.LAST+1):
 		return false
 	if (state.chapter>1)!=(state.talent>=0) or (state.chapter>2)!=(state.awakening>=0):
 		return false
@@ -759,7 +776,7 @@ func _advance():
 			_ending(true)
 
 func _crossing_heal() -> int:
-	return ceili(d.max_hp*[0.34,0.22,0.17][d.difficulty])
+	return ceili(d.max_hp*(Trial.CROSSING[d.difficulty]/100.))
 
 func _quest(zone:int, keeper:int) -> Dictionary:
 	var task=Tide.QUESTS[zone].duplicate(true)
@@ -776,7 +793,7 @@ func _boss_page():
 	var boss = book.enemy(z.boss)
 	d.report = ""
 	var opts = [_opt("上前应战","不消耗邮贝","challenge",0)]
-	var price = _price([24,28,32][d.difficulty])
+	var price = _price(Trial.LAMP[d.difficulty])
 	var can_heal = d.hp < d.max_hp and d.gold >= price
 	var heal_label="回复12点生命后应战"
 	if not can_heal:
@@ -1096,7 +1113,7 @@ func _make_shop():
 	var relics = _relic_pool()
 	d.stock = [{"kind":"card","card":card_id,"price":_price([0,21,32,48,67][rarity]),"sold":false}]
 	if not relics.is_empty() and d.shop_relic_chapter!=d.chapter:
-		d.stock.append({"kind":"relic","relic":relics[0],"price":_price([67,81,87][d.difficulty]),"sold":false})
+		d.stock.append({"kind":"relic","relic":relics[0],"price":_price(Trial.MERCHANT[d.difficulty]),"sold":false})
 	else:
 		# 每片海的商队只带一件信物。后续摊位改售一张独立的史诗牌。
 		d.stock.append({"kind":"card","card":_draw_card(3,[card_id]),"price":_price(45),"sold":false})
@@ -1157,7 +1174,7 @@ func _buy(i:int):
 	_shop_page()
 
 func _camp():
-	var rest = ceili(d.max_hp*[0.30,0.25,0.22][d.difficulty])
+	var rest = ceili(d.max_hp*(Trial.REST[d.difficulty]/100.))
 	var upgrade_desc = "选择一张牌升级"
 	if d.map_id==3:
 		upgrade_desc += "，并回复8生命"

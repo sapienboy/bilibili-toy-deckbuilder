@@ -125,7 +125,7 @@ const ROUTES = {
 		]
 	},
 	"K": {
-		"name":"夜闯龙门","start":[3,2,157],"seas":[1,3,5],"foes":[4,19,103,39,21,106,45,28,47,16],
+		"name":"夜闯龙门","start":[3,4,157],"seas":[1,3,5],"foes":[4,19,103,39,21,106,45,28,47,16],
 		"summary":[10,3,39,221,23,9,0,61,65,105,16,12,8,4,6,2],"medals":[1,3,5],"cargo":["dock","dock"],
 		"combos":69,"bursts":[1,1,2,3,1,3,3,2,3,4],"replies":3,
 		"chart":[
@@ -336,7 +336,7 @@ func _sail(route:Dictionary):
 	var logbook = {}
 	var alternate_entry = []
 	var config = route.start
-	v.start(config[0],config[1],config[2])
+	v._start_chart(config[0],config[1],config[2],config[1]==4)
 	totals = {"max_hand":0,"arts":0,"replies":0,"blocked":0,"low":v.d.hp,"stops":0,"choices":0,"battle_moves":0,"longest":0,"loss":0}
 	played = []
 	print("\n%s %s  %s  种子 %d"%[current,route.name,book.hero(config[0]).name,config[2]])
@@ -412,7 +412,7 @@ func _sail(route:Dictionary):
 	if current=="A":
 		_check(d.light and d.ship==["红帆","夜灯"],"灯鱼或托运旅程改变")
 		_check(d.mail_count>=3 and (d.light or not d.ship.is_empty()),"航程缺少寄牌或援助")
-		_check(d.letters==["归岸","放海","守灯"] and Registry.completed(d),"真结局入口未满足")
+		_check(d.letters==["归岸","放海","守灯"] and Registry.story_complete(d) and not Registry.completed(d),"旧航程应满足线索但不能打开终幕")
 		_check(Registry.delivered([0,1,0]) and not Registry.delivered([1,0,2]),"末封信移戳规则改变")
 	if current=="G":
 		_check(d.ship==["船桅","红帆","夜灯"] and not Registry.completed(d),"三次托运不应替代三种印章")
@@ -473,7 +473,7 @@ func _pair(v,description:String,travel:String,actions:String,expected:Array):
 	_check((result.outcome=="lose")==(expected[1]==0),"分岔胜负错误")
 	if expected[1]==0:
 		_check(branch.d.stage=="ending" and not branch.info().won and not Registry.completed(branch.d),"战败必须终止航程")
-		branch.start(original.hero,original.difficulty,original.seed_value)
+		branch._start_chart(original.hero,original.difficulty,original.seed_value)
 		_check(branch.d.wins==0 and branch.d.tide==0 and branch.d.bursts==0 and branch.d.hp==branch.d.max_hp and branch.d.letters.is_empty() and branch.d.relics.is_empty(),"失败重开残留上局状态")
 	elif p.enemy==20:
 		_check(branch.d.hp==69 and branch.d.cargo_log==["lost"] and branch.d.mail_id=="","托运失约扣血或状态不符")
@@ -580,7 +580,7 @@ func _study(v,study:Array):
 func _mirror(hero:int):
 	var v=Voyage.new()
 	var id=MIRROR[hero][0]
-	v.start(hero,0,147)
+	v._start_chart(hero,0,147)
 	print("\nM  %s走橘九的首章  种子 147"%book.hero(hero).name)
 	var rows=MIRROR[hero][1].split("/")
 	for stop in rows.size():

@@ -88,7 +88,7 @@ func album(tag:String):
 	app.t+=1.
 	await render(tag+"_index")
 	var first=app.hits.filter(func(a):return a[1]=="listen")
-	check(first.size()==(4 if app.portrait else 3),"missing listening links")
+	check(not app.portrait and first.size()==3,"missing landscape listening links")
 	if first.is_empty():return
 	action("listen",first[0][2])
 	for guard in app.album_room.KEEPER:
@@ -122,7 +122,7 @@ func run():
 	if args.size()>=2:selected=int(args[1])
 	vp=SubViewport.new()
 	vp.render_target_update_mode=SubViewport.UPDATE_ALWAYS
-	vp.size=Vector2i(1440,810)
+	vp.size=Vector2i(1600,900)
 	root.add_child(vp)
 	app=Trial.new()
 	vp.add_child(app)
@@ -142,10 +142,10 @@ func run():
 		var span=app.proof.get_size()
 		app.crop=Rect2(Vector2.ZERO,span)
 		if args.size()>=5:app.crop=Rect2(Vector2(int(args[3]),int(args[4]))*span*.5,span*.5)
-	for tall in [false,true]:
-		vp.size=Vector2i(810,1440) if tall else Vector2i(1440,810)
+	for tag in ["wide","phone"]:
+		vp.size=Vector2i(844,390) if tag=="phone" else Vector2i(1600,900)
 		app.size=vp.size
-		var tag="tall" if tall else "wide"
+		app._touch_mode=tag=="phone"
 		if selected==-1:await album(tag)
 		var group=[selected] if selected!=-1 else app.album_room.KEEPER
 		for id in group:

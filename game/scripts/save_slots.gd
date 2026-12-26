@@ -26,11 +26,21 @@ static func decode(p,raw)->Dictionary:
 	var v=Voyage.new()
 	if not v.load_data(raw.voyage) or v.d.stage=="ending":return {}
 	var d=v.d
+	if not d.get("old_course",false) and not preload("res://scripts/sea_trials.gd").allowed(p._record,d.hero,d.difficulty):return {}
 	if d.hero!=raw.hero or d.chapter!=raw.get("chapter") or d.floor!=raw.get("floor"):return {}
 	if d.map_id!=raw.get("map",d.map_id):return {}
 	var f=Fight.new()
 	if d.stage=="battle":
-		if not raw.has("fight") or not f.load_data(raw.fight):return {}
+		if not raw.has("fight"):return {}
+		var battle=raw.fight
+		if battle.get("difficulty")!=raw.voyage.difficulty:return {}
+		if raw.voyage.version==2:
+			# Migrate the rank of an in-flight encounter with its chart.
+			battle=battle.duplicate(true)
+			battle.difficulty=d.difficulty
+			battle.old_course=true
+		if battle.get("old_course",false)!=d.get("old_course",false):return {}
+		if not f.load_data(battle):return {}
 		if f.s.outcome!="" or f.s.hero!=d.hero or f.s.enemy!=d.page.enemy or f.s.chapter!=d.chapter:return {}
 		if f.s.difficulty!=d.difficulty or f.s.max_hp!=d.max_hp or f.s.relics!=d.relics:return {}
 	elif raw.has("fight"):return {}
@@ -49,7 +59,7 @@ static func _entry(p,raw:Dictionary,world:Dictionary,prior:bool)->Dictionary:
 	if d.stage=="map":title="航海图"
 	return {"empty":false,"broken":false,"previous":prior,"hero":d.hero,"chapter":d.chapter,
 		"station":mini(d.floor+1,d.stations),"region":v.region(d.map_id).name if d.map_id>=0 else "选海图",
-		"clock":"%02d:%02d"%[floori(clock/60.),clock%60],"level":p.LEVELS[d.difficulty],"seed":d.seed_value,
+		"clock":"%02d:%02d"%[floori(clock/60.),clock%60],"level":p.LEVELS[0] if d.get("old_course",false) else p.LEVELS[d.difficulty],"seed":d.seed_value,
 		"hp":world.fight.s.hp if battle else d.hp,"max_hp":d.max_hp,"turn":world.fight.s.turn if battle else 0,
 		"stamp":stamp,"title":title}
 

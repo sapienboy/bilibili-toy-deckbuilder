@@ -46,6 +46,14 @@ static func award(logbook:Dictionary,hero:int,sea:int,boss:int)->Dictionary:
 	logbook.last_receipt=receipt
 	return receipt
 
+# A sealed letter may leave a trace. Its checklist stays out of the reading room.
+static func letterbox(ready:bool,played:bool,rubbing:bool)->Array:
+	if ready:
+		if played:return ["柜上多了一本值夜簿，封皮还带着米香。","老梁把寅时那一栏圈了。","往下的名字，一个挨一个。","末尾留了点地方，够你再添一笔。"]
+		return ["一封信抵着箱门。拆线的那头，打了个水手结。","信皮上有岸边的细沙。","翻到背面，水痕还在往上爬。","凑近灯火，收信人的名字才浮出来。"]
+	if rubbing:return ["拓片晾在窗下。风一吹，纸背透出几行反字。","风把海水掀过了桅顶，那夜我才看清。","岸边有人等，海底有人等，灯下也有人等。","给明日的自己捎个信吧。路上若碰见同行，搭把手。"]
+	return ["箱底嵌着块旧铜板。你拿袖口擦了擦，蹭了一手绿。","左边，几道浅痕叫海盐填平了。","当中有个小小的指印。","右边还压着半张纸，墨迹朝里。"]
+
 static func criteria(d:Dictionary)->Array:
 	var letters=d.get("letters",[])
 	var distinct=0
@@ -53,7 +61,16 @@ static func criteria(d:Dictionary)->Array:
 		if stamp in letters:distinct+=1
 	return [distinct,mini(3,int(d.get("mail_count",0))),int(d.get("light",false) or not d.get("ship",[]).is_empty())]
 
+const Trials=preload("res://scripts/sea_trials.gd")
+
+static func has_final(record:Dictionary)->bool:
+	var hero=record.get("dawn_seal",-1)
+	return Trials.whole_number(hero) and int(hero) in range(4) and Trials.wins(record,int(hero))==Trials.LAST and record.get("true_ready") is bool and record.true_ready
+
 static func completed(d:Dictionary)->bool:
+	return d.get("difficulty")==Trials.LAST and not d.get("old_course",false) and story_complete(d)
+
+static func story_complete(d:Dictionary)->bool:
 	return d.get("stage","")=="ending" and d.get("page",{}).get("won",false) and criteria(d)==[3,3,1]
 
 # One seal travels from each envelope to the next. Always compute on copies so

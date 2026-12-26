@@ -41,6 +41,8 @@ class Post extends "res://scripts/main.gd":
 var p:Post
 var vp:SubViewport
 var target=""
+const SIZES={"wide":Vector2i(1600,900),"tablet":Vector2i(1280,800),"phone":Vector2i(844,390)}
+var device="wide"
 var prefix=""
 var spot=""
 var checks=0
@@ -89,6 +91,7 @@ func frame(tag:String=""):
 	p.queue_redraw()
 	await RenderingServer.frame_post_draw
 	frames+=1
+	check(not p.portrait and p.w==1600 and p.h==900 and p.size==Vector2(vp.size),"横屏画布错误 "+device)
 	check(p.missing.is_empty(),"缺字 "+str(p.missing.keys()))
 	for h in p.hits:
 		var top=p.at(h[0].get_center()*p.zoom+p.offset)
@@ -112,7 +115,7 @@ func click(action:String,arg:int=-1):
 	var point=center(action,arg)
 	for down in [true,false]:
 		var e
-		if p.portrait:
+		if device!="wide":
 			e=InputEventScreenTouch.new()
 			e.index=1
 		else:
@@ -290,8 +293,10 @@ func office():
 	await frame("office_closed")
 	for step in 4:
 		var visible=step%2==1
-		check(p.modal=="office" and p.office_tab==2 and p.read_hints==visible and words().contains("三封信，各盖一种不同的戳")==visible,"回信提示收放错误")
-		legible("合上批注" if visible else "翻看提示")
+		check(p.modal=="office" and p.office_tab==2 and p.read_hints==visible and words().contains("拓片晾在窗下")==visible,"回信提示收放错误")
+		for word in ["三封信，各盖","救一回灯鱼","三场","覆海","第五档","真结局","第四封","夜班放映室","终幕"]:
+			check(not words().contains(word),"信箱提前泄露 "+word)
+		legible("收好拓片" if visible else "拓下小字")
 		if step==3:break
 		click("read_hints")
 		await frame()
@@ -299,7 +304,7 @@ func office():
 	await escape()
 	click("office",2)
 	await frame()
-	check(not p.read_hints and words().contains("翻看提示") and not words().contains("救一回灯鱼"),"重新打开仍剧透")
+	check(not p.read_hints and words().contains("拓下小字") and not words().contains("救一回灯鱼"),"重新打开仍剧透")
 	await escape()
 	await escape()
 	check(p.modal=="" and p.v.save_data()==before,"办公室返回改变航程")
@@ -322,10 +327,12 @@ func run():
 	p.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	p.screen="run"
 	p.crew=0
-	for dim in [Vector2i(1600,900),Vector2i(390,844)]:
+	for label in SIZES:
+		device=label
+		var dim=SIZES[label]
 		vp.size=dim
 		p.size=dim
-		prefix="wide_" if dim.x>dim.y else "phone_"
+		prefix=label+"_"
 		await lamp()
 		for id in [0,1]:await craft(id)
 		await shop()

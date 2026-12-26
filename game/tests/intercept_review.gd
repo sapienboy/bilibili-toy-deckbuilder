@@ -149,10 +149,6 @@ func exercise(touch:bool):
 	check(p.board._aim.focus==focus,"impact marker stays on the recipient during the hit")
 
 func _cases():
-	for dim in [Vector2i(1600,900),Vector2i(900,1600),Vector2i(390,844)]:
-		prefix="wide" if dim.x==1600 else ("tall" if dim.x==900 else "phone")
-		vp.size=dim
-		p.size=dim
-		await process_frame
-		await process_frame
-		await exercise(dim.y>dim.x)
+	for device in SCREENS:
+		await display_case(device)
+		await exercise(touch_input())

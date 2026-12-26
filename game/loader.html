@@ -15,6 +15,14 @@ p{font-size:15px;line-height:1.6;color:#c1d2da;max-width:540px;white-space:pre-l
 progress{height:5px;width:min(75vw,360px);margin:auto;border:0;accent-color:#ffcd7b;border-radius:10px;overflow:hidden}
 progress::-webkit-progress-bar{background:#253e50}
 progress::-webkit-progress-value{background:linear-gradient(90deg,#cc9265,#ffe6a2)}
+@media (pointer:coarse) and (orientation:portrait){
+  #loading{inset:0 auto auto 100%;width:100vh;height:100vw;width:100dvh;height:100dvw;transform-origin:top left;transform:rotate(90deg);padding:3vmin}
+}
+@media (max-height:455px),(pointer:coarse) and (max-width:455px){
+  .courier{width:21vmin}
+  h1{margin:2vmin auto 4vmin;font-size:7vmin}
+  p{margin:3vmin auto 0;font-size:clamp(12px,3.45vmin,16px)}
+}
 </style>
 $GODOT_HEAD_INCLUDE
 </head>

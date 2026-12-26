@@ -28,7 +28,7 @@ func _exercise_battle(touch:bool):
 	check(pos("owned").x<0,"do not cover the keeper entrance")
 	p.board.skip_intro(p.t)
 	await frame("dragon")
-	_order(1 if touch else 5)
+	_order(5)
 	var encounter=p.fight.save_data().duplicate(true)
 	var voyage=p.v.save_data().duplicate(true)
 	var id=p.v.d.relics[0]
@@ -120,7 +120,7 @@ func _exercise_battle(touch:bool):
 		if p.fight.view().phase==2:break
 	check(p.board._curtain.active(p.t) and pos("owned").x<0,"do not cover the second phase")
 	await frame("phase_two",1.4)
-	_order(1 if touch else 5)
+	_order(5)
 	click("owned",-1,touch)
 	await frame()
 	check(p.modal=="owned","clasp returns after phase change")
@@ -128,7 +128,7 @@ func _exercise_battle(touch:bool):
 	await frame()
 	await load_scene("G3.7",4)
 	check(p.fight.view().hand.size()==10,"ten cards fixture")
-	_order(2 if touch else 5)
+	_order(5)
 	click("hand",9,touch)
 	await frame("ten")
 	check(p.selected==9,"tenth card after inspection")
@@ -141,7 +141,7 @@ func _exercise_battle(touch:bool):
 	check(p.modal=="" and p.intercepts.armed,"L cannot change a delivery")
 	key(KEY_ESCAPE)
 	await frame()
-	_order(1 if touch else 5)
+	_order(5)
 	click("help",-1,touch)
 	await frame()
 	p.act("overlay_page",8)
@@ -157,7 +157,7 @@ func _proceed(token:String):
 func _page(label:String,touch:bool):
 	spot=label
 	await frame(label)
-	_order(2 if touch else 5)
+	_order(5)
 	var data=p.v.save_data().duplicate(true)
 	click("owned",-1,touch)
 	await frame()
@@ -216,7 +216,8 @@ func _archive(touch:bool):
 	p.act("archive")
 	p.cat_tab=1
 	var seen=[]
-	var per=6 if touch else 8
+	var per=p.library.relic_page_size(p)
+	check(per==8,"landscape catalogue page size")
 	for page in ceili(p.Foundation.RELICS/float(per)):
 		if page>0:click("catalog_page",page,touch)
 		await frame("catalog_%02d"%page)
@@ -230,25 +231,35 @@ func _archive(touch:bool):
 	check(seen==range(p.Foundation.RELICS),"catalogue coverage")
 	p._record=record
 
-func _rotate():
-	# Thirteen objects fill three portrait pages but only two landscape pages.
+func _resize_folio():
+	# The real B3.8 itinerary holds 13 relics. Give the display a temporary
+	# third page to exercise the same page clamp after a landscape resize.
 	await load_scene("B3.8",0)
 	p.board.skip_intro(p.t)
 	await frame()
-	check(p.portrait and p.v.d.relics.size()==13,"portrait overflow case")
+	var saved=p.v.save_data()
+	var owned=p.v.d.relics
+	check(not p.portrait and owned.size()==13,"thirteen-item bookmark")
+	var proof=owned.duplicate()
+	var per=p.library.relic_page_size(p)
+	for id in p.Foundation.RELICS:
+		if proof.size()>2*per:break
+		if id not in proof:proof.insert(proof.size()-1,id)
+	p.v.d.relics=proof
 	key(KEY_L)
 	await frame()
 	for i in 2:
 		key(KEY_RIGHT)
 		await frame()
-	var last=p.v.d.relics.back()
-	check(p.overlay_page==2 and pos("relic_detail",last).x>0,"third page in portrait")
-	vp.size=Vector2i(1600,900)
-	p.size=vp.size
-	await process_frame
-	await process_frame
-	await frame("rotated")
-	check(not p.portrait and pos("relic_detail",last).x>0,"last relic after rotation")
+	var last=owned.back()
+	check(p.overlay_page==2 and pos("relic_detail",last).x>0,"third page on phone")
+	await display_case("wide")
+	await frame()
+	check(p.overlay_page==2 and pos("relic_detail",last).x>0,"resize changed current page")
+	p.v.d.relics=owned
+	await frame("resized")
+	check(p.v.save_data()==saved,"display fixture changed the voyage")
+	check(not p.portrait and pos("relic_detail",last).x>0,"last relic after page count shrank")
 	key(KEY_LEFT)
 	await frame()
 	check(p.overlay_page==0 and pos("relic_detail",p.v.d.relics[0]).x>0,"arrow follows the displayed page")
@@ -258,15 +269,11 @@ func _rotate():
 
 func _cases():
 	_sources()
-	for dim in [Vector2i(1600,900),Vector2i(900,1600),Vector2i(390,844)]:
-		prefix="wide" if dim.x==1600 else ("tall" if dim.x==900 else "phone")
-		vp.size=dim
-		p.size=dim
-		await process_frame
-		await process_frame
+	for device in SCREENS:
+		await display_case(device)
 		move(Vector2(1,1))
-		await _exercise_battle(dim.y>dim.x)
-		await _exercise_route(dim.y>dim.x)
-		await _archive(dim.y>dim.x)
+		await _exercise_battle(touch_input())
+		await _exercise_route(touch_input())
+		await _archive(touch_input())
 		print(prefix," relics complete, errors ",errors.size())
-	await _rotate()
+	await _resize_folio()

@@ -59,6 +59,8 @@ var _tint=Color.WHITE
 var _pulse=0.0
 var _selection=0.0
 var _lighting={}
+var _landing=preload("res://scripts/cast_ground.gd").new()
+var _visitor={}
 var _halo:GradientTexture2D
 var _floor:GradientTexture2D
 
@@ -189,6 +191,8 @@ func placement(p,s:Dictionary,a:Rect2,b:Rect2,events:Array,compact:bool=false)->
 	var player=Rig.hero(a,int(s.hero),t,p._motion,active,p.portrait)
 	var target=Rig.foe(b,foe,int(s.get("phase",1)),t,p._motion,reaction,p.portrait,compact)
 	preload("res://scripts/keeper_damage.gd").pose(target,s)
+	# Each squad lane places its own actor immediately before casting.
+	_visitor=target
 	var drive=Vector4(active.w,reaction.w,maxf(active.y,active.x*.7),maxf(reaction.y,reaction.x*.75))
 	return {"a":player.box,"b":target.box,"drive":drive,"player":player,"target":target}
 
@@ -210,21 +214,8 @@ func _section(p,tex:Texture2D,box:Rect2,who:int,index:int,joint:Transform2D):
 	var fit=Transform2D(0.,box.size,0.,box.position)
 	draw_polygon(fit*plane[0],PackedColorArray([Color.WHITE]),plane[1],tex)
 
-func _deck_shadow(p,r:Rect2,ground:float,key:Color,floating:bool):
-	var rad=r.size.x
-	var center=Vector2(r.get_center().x,ground)
-	var intensity=.42 if floating else .72
-	_shadow(p,center,Vector2(rad*.56,rad*.076),INDIGO,intensity)
-	_shadow(p,center+Vector2(-rad*.062,0),Vector2(rad*.37,rad*.047),Color("#060c18"),intensity*.68)
-	_shadow(p,center-Vector2(0,rad*.069),Vector2(rad*.52,rad*.12),key,.087)
-
 func enemy_shadow(p,s:Dictionary,r:Rect2,ground:float,map_id:int):
-	var key=LANTERNS[clampi(map_id,0,5)]
-	if not _lighting.is_empty():key=_lighting.glow
-	var airborne=Rig.free_flight(int(s.enemy))
-	_deck_shadow(p,r,ground,key,airborne)
-	if not airborne:
-		_shadow(p,Vector2(r.get_center().x,ground),Vector2(r.size.x*.38,r.size.y*.040),Color("#0a0b13"),.67)
+	_landing.paint(p,self,r,ground,_visitor,int(s.enemy),clampi(map_id,0,5),false,_lighting)
 
 func hero_floor(tall:bool)->float:
 	return 673. if tall else 516.
@@ -233,16 +224,7 @@ func boot_ratio(hero:int)->float:
 	return maxf(Rig.BOOT[hero].y,Rig.HIND[hero].y)/300.
 
 func shadows(p,s:Dictionary,poses:Dictionary,map_id:int,hero_only:bool=false):
-	var a=poses.a
-	var ground=hero_floor(p.portrait)
-	var key=LANTERNS[clampi(map_id,0,5)]
-	if not _lighting.is_empty():key=_lighting.glow
-	var frame=poses.player
-	_deck_shadow(p,a,ground,key,frame.airborne)
-	for foot in [Rig.BOOT[int(s.hero)],Rig.HIND[int(s.hero)]]:
-		var contact=frame.root*_mark(a,foot.x,foot.y)
-		var height=clampf(absf(ground-contact.y)/24.,0.,1.)
-		_shadow(p,Vector2(contact.x,ground),Vector2(a.size.x*(.116+.049*height),a.size.y*.025),Color("#070b14"),.83-.56*height)
+	_landing.paint(p,self,poses.a,hero_floor(p.portrait),poses.player,int(s.hero),clampi(map_id,0,5),true,_lighting)
 	if not hero_only:enemy_shadow(p,s,poses.b,673. if p.portrait else 554.,map_id)
 
 func _ribbon(p,from:Vector2,to:Vector2,axis:Vector2,wind:float,bend:float,width:float,ink:Color,trim:Color):

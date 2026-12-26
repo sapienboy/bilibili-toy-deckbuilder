@@ -1,25 +1,21 @@
 extends "res://tests/intercept_review.gd"
 ## Read the same encounter in both modes. Profile writes are in memory only.
 func _cases():
-	for size in [Vector2i(1600,900),Vector2i(900,1600),Vector2i(390,844)]:
-		prefix="wide" if size.x==1600 else ("tall" if size.x==900 else "phone")
-		vp.size=size
-		p.size=size
+	for device in SCREENS:
 		p.screen="home"
 		p.modal=""
 		p._motion=true
 		p.set_typeface(false)
 		p._until=0
-		await process_frame
-		await process_frame
+		await display_case(device)
 		await frame("home")
 		p.act("options")
 		await frame("settings")
-		click("typeface",-1,size.y>size.x)
+		click("typeface",-1,touch_input())
 		await frame("print")
 		check(p.print_type and p._record.print_type,"record print type")
 		check(p.font.resource_path.ends_with("TideSerif.ttf"),"print font")
-		click("typeface",-1,size.y>size.x)
+		click("typeface",-1,touch_input())
 		await frame()
 		check(not p.print_type and not p._record.print_type,"restore handwriting")
 		check(p.font.resource_path.ends_with("TideKai.ttf"),"written body")
@@ -47,7 +43,7 @@ func _cases():
 		var save=p.fight.save_data()
 		p.act("pause")
 		await frame("pause")
-		click("typeface",-1,size.y>size.x)
+		click("typeface",-1,touch_input())
 		await frame()
 		p.act("back")
 		await frame("printed")
@@ -56,7 +52,7 @@ func _cases():
 		await load_scene("G3.7",4)
 		check(p.fight.view().hand.size()==10,"ten cards fixture")
 		await frame("ten")
-		click("hand",9,size.y>size.x)
+		click("hand",9,touch_input())
 		await frame("tenth")
 		check(p.selected==9,"ten cards remain selectable")
 		p.set_typeface(true)

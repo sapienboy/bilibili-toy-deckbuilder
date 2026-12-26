@@ -439,7 +439,7 @@ func _act(f,key:String)->bool:
 func _sail(name:String):
 	var route=Review.ROUTES[name]
 	var v=Voyage.new()
-	v.start(route.start[0],route.start[1],route.start[2])
+	v._start_chart(route.start[0],route.start[1],route.start[2],route.start[1]==4)
 	var count=0
 	for chapter in 3:
 		var stops=route.chart[chapter].split("/")
@@ -480,7 +480,7 @@ func _sail(name:String):
 	var stats=[d.wins,d.elites,d.turns,d.plays,d.mail_count,d.hp,d.max_hp,d.gold]
 	_check(stats==route.summary.slice(0,4)+route.summary.slice(6,10),"无截信对照改变结局 "+str(stats))
 	_check(d.history==route.seas and d.medals==route.medals and d.cargo_log==route.cargo,"无截信海域、委托或托运改变")
-	if name=="A":_check(Registry.completed(d),"忽略截信不应改变真结局入口")
+	if name=="A":_check(Registry.story_complete(d) and not Registry.completed(d),"忽略截信不应改变线索")
 	completed+=1
 	print("原线 %s  %s  %d 战  %d 轮  %d 牌"%[name,v.info().title,d.wins,d.turns,d.plays])
 
@@ -703,7 +703,7 @@ func _conclude(v):
 			after=true
 		elif after and not _check(_coast(v,token),"末封家书无法盖戳"):return
 	_check(v.d.stage=="ending" and v.info().won and v.d.letters.size()==3,"终战分岔未结案")
-	if label[0]=="A":_check(Registry.completed(v.d),"截信使真结局入口失效")
+	if label[0]=="A":_check(Registry.story_complete(v.d) and not Registry.completed(v.d),"截信使线索失效")
 	endings[v.d.hero]=true
 	tally+=1
 
@@ -750,6 +750,6 @@ func _across_seas(v,choice:int,title:String):
 	var send=choice==0
 	_check(start_tides==([1,2,0,2,0,0] if send else [2,0,1,0,1,1]),"后续六战入场潮汐不符")
 	_check([d.wins,d.turns,d.plays,d.hp,d.gold,d.tide,d.bursts]==[9,23 if send else 24,53,82,72,1 if send else 2,4],"跨章收官结果不符")
-	_check(d.medals==[0,2,4] and d.mail_count==8 and d.cargo_log==["sent","sent"] and Registry.completed(d),"跨章影响委托、托运或真结局入口")
+	_check(d.medals==[0,2,4] and d.mail_count==8 and d.cargo_log==["sent","sent"] and Registry.story_complete(d) and not Registry.completed(d),"跨章影响委托、托运或线索")
 	swept+=1
 	print("  续航 · %s  %s  后六战进场潮汐 %s  全程 %d 轮 %d 牌"%[title,v.info().title,str(start_tides),d.turns,d.plays])

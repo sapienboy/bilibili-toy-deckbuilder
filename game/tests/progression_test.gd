@@ -62,7 +62,7 @@ func _profile():
 	confirm(not Registry.card_open(record,0,72) and not Registry.relic_open(record,78),"out of range")
 
 func _truth():
-	var d={"stage":"ending","page":{"won":true},"letters":["放海","守灯","归岸"],"mail_count":3,"light":false,"ship":[]}
+	var d={"difficulty":5,"stage":"ending","page":{"won":true},"letters":["放海","守灯","归岸"],"mail_count":3,"light":false,"ship":[]}
 	confirm(not Registry.completed(d),"need a witness")
 	d.light=true
 	confirm(Registry.completed(d),"fish witness")
@@ -146,12 +146,15 @@ func _scene():
 	confirm(p.v.d.unlocks.seas.is_empty() and p.v.d.unlocks.bosses==[boss],"another courier shares relics only")
 	go("puzzle")
 	confirm(p.modal=="","no early access")
-	# Full route A is tested in level_review.gd. This fixture exercises the
+	# Test fixture, not an earned win. Full five-rank paths run separately.
 	# normal ending + optional ending transition and reload without spoilers.
 	var d=p.v.d
 	d.chapter=3
 	d.map_id=4
 	d.history=[0,2,4]
+	p._record.rank_clears={"2":4}
+	d.difficulty=5
+	p.difficulty=5
 	d.mail_count=3
 	d.light=true
 	d.letters=["归岸","放海","守灯"]

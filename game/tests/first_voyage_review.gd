@@ -1,8 +1,8 @@
 extends SceneTree
-## 从空白标题到第四封回信，再启程查验首胜奖励。沿用关卡验收 A 线。
+## 续读退役 A 线，核验首胜奖励与低档终幕封锁。新档通关见 trial_campaign.gd。
 ## Godot 4.5.1 --path game --audio-driver Dummy --script res://tests/first_voyage_review.gd -- "截图绝对目录"
 ## 用真实渲染器。时钟按帧推进，计时不代表真人体验。只经视口输入操作。
-## 可省略目录以跳过写图，追加 --mirror 对调各段横竖屏并切换触屏、鼠标与键盘。
+## 可省略目录以跳过写图。--mirror 对调桌面和手机段落，平板仍用触屏。
 class TestPost extends "res://scripts/main.gd":
 	var memory={}
 	func _voyage_seed()->int:return 111
@@ -14,8 +14,9 @@ class TestPost extends "res://scripts/main.gd":
 
 const Review=preload("res://tests/level_review.gd")
 const Route=Review.ROUTES["A"]
-const WIDE=Vector2i(1600,900)
-const PHONE=Vector2i(390,844)
+const SIZES={"wide":Vector2i(1600,900),"tablet":Vector2i(1280,800),"phone":Vector2i(844,390)}
+var device="wide"
+var touches={"tablet":0,"phone":0}
 var vp:SubViewport
 var p:TestPost
 var output=""
@@ -55,7 +56,8 @@ func check(ok:bool,reason:String)->bool:
 func shot(label:String):
 	if output.is_empty():return
 	var image=vp.get_texture().get_image()
-	check(image.save_png(output.path_join(label+".png"))==OK,"截图写入失败 "+label)
+	var name=device+"_"+label+".png"
+	check(image.get_size()==vp.size and image.save_png(output.path_join(name))==OK,"截图写入失败 "+name)
 
 # 仅推进正式 _process。等待转场、战报结算和首领过场，不改输入锁或战果。
 func frame():
@@ -65,11 +67,12 @@ func frame():
 		if p.t>=p._until and p._battle_result.is_empty() and not p.hits.is_empty():return
 	check(false,"等待界面就绪超时")
 
-func orient(tall:bool):
-	vp.size=PHONE if tall!=mirrors else WIDE
+func orient(mobile:bool,tablet:bool=false):
+	device="tablet" if tablet else ("phone" if mobile!=mirrors else "wide")
+	vp.size=SIZES[device]
 	p.size=vp.size
 	await frame()
-	check(p.portrait==(tall!=mirrors),"画面方向错误")
+	check(not p.portrait and p.w==1600 and p.h==900 and p.size==Vector2(vp.size),"横屏画布错误 "+device)
 
 func boot(memory:Dictionary={}):
 	if p!=null:
@@ -79,7 +82,8 @@ func boot(memory:Dictionary={}):
 	p.memory=memory
 	vp.add_child(p)
 	p.set_process(false)
-	p.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	p.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	p.size=vp.size
 	await frame()
 	check(p.screen=="home" and p.modal=="","未进入标题")
 
@@ -94,10 +98,11 @@ func center(cmd:String,arg:int=-1)->Vector2:
 
 func pointer(point:Vector2,down:bool):
 	var e
-	if p.portrait:
+	if device!="wide":
 		e=InputEventScreenTouch.new()
 		e.index=1
 		taps+=int(down)
+		touches[device]+=int(down)
 	else:
 		e=InputEventMouseButton.new()
 		e.button_index=MOUSE_BUTTON_LEFT
@@ -108,7 +113,7 @@ func pointer(point:Vector2,down:bool):
 
 func move(point:Vector2):
 	var e
-	if p.portrait:
+	if device!="wide":
 		e=InputEventScreenDrag.new()
 		e.index=1
 	else:
@@ -122,7 +127,7 @@ func click(cmd:String,arg:int=-1):
 	if not check(point.x>=0,"不可点击 %s %d"%[cmd,arg]):
 		await process_frame
 		return
-	if not p.portrait:move(point)
+	if device=="wide":move(point)
 	pointer(point,true)
 	pointer(point,false)
 	await frame()
@@ -141,19 +146,31 @@ func reel(id:int,last:String=""):
 	for i in p.office.frame_count(id):
 		if not check(p.modal=="reel" and p.reel_id==id and p.reel_frame==i,"过场页序错误"):return
 		if last!="" and i==p.office.frame_count(id)-1:shot(last)
-		if i==1 and not p.portrait:await key(KEY_ENTER)
+		if i==1 and device=="wide":await key(KEY_ENTER)
 		else:await click("next_frame")
 	check(p.modal!="reel","过场未合卷")
 
 func depart(first:bool):
-	await click("new")
-	await click("crew",Route.start[0])
-	await click("difficulty",Route.start[1])
-	if first:shot("02_courier")
-	await click("start")
+	if first:
+		# Recreate the blank, pre-ladder save, then use the same resume control as a player.
+		var legacy=preload("res://scripts/voyage.gd").new()
+		legacy._start_chart(Route.start[0],0,Route.start[2])
+		legacy.d.version=2
+		legacy.d.erase("old_course")
+		p.memory[p.SLOT]=JSON.stringify({"hero":0,"chapter":1,"floor":0,"version":2,"voyage":legacy.d})
+		await boot(p.memory.duplicate(true))
+		await click("resume")
+		p._reel(0)
+		await frame()
+	else:
+		await click("new")
+		await click("crew",Route.start[0])
+		await click("difficulty",1)
+		shot("02_courier")
+		await click("start")
 	if not check(p.screen=="run" and p.v.d.stage=="region","签收后未进入航程"):return
 	var d=p.v.d
-	check([d.hero,d.difficulty,d.seed_value]==Route.start,"出海设置不符")
+	check([d.hero,d.difficulty,d.seed_value]==[0,0 if first else 1,111],"出海设置不符")
 	if first:
 		await orient(true)
 		await reel(0,"03_prologue")
@@ -230,7 +247,7 @@ func revisit():
 	place="下一局读取首章手动档"
 	var record=p._record.duplicate(true)
 	await load_manual()
-	check(p._record==record and p._record.true_ending and p._record.wins==1,"手动档回退了结局进度")
+	check(p._record==record and not p.Registry.has_final(p._record) and p._record.wins==1,"手动档回退了结局进度")
 	check(p.Registry.snapshot(p._record,0)=={"seas":Route.seas,"bosses":receipts},"手动档回退了局外首胜")
 	check(p.v.d.unlocks=={"seas":[],"bosses":[]},"旧手动档引入后续航程的奖励")
 	await click("pause")
@@ -238,7 +255,7 @@ func revisit():
 	await boot(p.memory.duplicate(true))
 	await click("resume")
 	check(p.v.save_data()==manual_voyage and p.fight.save_data()==manual_fight,"重启未续读最后一次手动载入的战局")
-	check(p._record.true_ending and p._record.wins==1 and p.Registry.snapshot(p._record,0).bosses==receipts,"重启后局外奖励丢失")
+	check(not p.Registry.has_final(p._record) and p._record.wins==1 and p.Registry.snapshot(p._record,0).bosses==receipts,"重启后局外奖励丢失")
 
 func choose(token:String):
 	var action="voy_"+Review.COMMANDS[token[0]]
@@ -265,8 +282,7 @@ func drag(index:int,first:bool):
 	var start=center("hand",index)
 	if not check(start.x>=0,"无可拖手牌"):return
 	# 手牌前方的空地打出正面，保留当前目标。
-	var release=Vector2(473,921 if p.portrait else 605)*p.zoom+p.offset
-	if first and not p.portrait:release=Vector2(780,570)*p.zoom+p.offset
+	var release=(Vector2(780,570) if first else Vector2(473,605))*p.zoom+p.offset
 	check(p._aim_at(release)<0,"拖牌落点会误选目标")
 	pointer(start,true)
 	move(release)
@@ -318,9 +334,11 @@ func battle(sequence:String):
 	await frame()
 	await frame()
 	if enemy==1:
-		await key(KEY_I)
+		if device=="wide":await key(KEY_I)
+		else:await click("intent",0)
 		check(p.intel.pinned=="intent","无法查看意图")
-		await key(KEY_ESCAPE)
+		if device=="wide":await key(KEY_ESCAPE)
+		else:await click("intent",0)
 		check(p.intel.pinned.is_empty(),"意图未收起")
 	if enemy==105:shot("10_keeper")
 	var second=false
@@ -338,10 +356,10 @@ func battle(sequence:String):
 			check(p.fight.view().target==slot,"目标错误")
 			if enemy==2:await resume_battle()
 		elif cmd==".":
-			if p.portrait:await click("end")
+			if device!="wide":await click("end")
 			else:await key(KEY_E)
 		elif cmd in "123":
-			if p.portrait:await click("ability")
+			if device!="wide":await click("ability")
 			else:await key(KEY_Q)
 			await click("art",int(cmd)-1)
 			check(p.fight.view().art_used or p.fight.view().outcome=="win","战技没有生效")
@@ -358,7 +376,7 @@ func battle(sequence:String):
 				if enemy==2:await manual_roundtrip(Review.HAND.find(sequence[j+1]))
 			else:
 				if j==0 or (j%3)==1:await drag(index,enemy==1 and j==0)
-				elif p.portrait:
+				elif device!="wide":
 					await click("hand",index)
 					await click("play")
 				else:
@@ -381,6 +399,7 @@ func voyage():
 			if place=="1.1":shot("04_map")
 			if place=="1.3" or place=="2.0":await orient(true)
 			if place=="1.8":await orient(false)
+			if place=="2.4":await orient(false,true)
 			var d=p.v.d
 			if not check(d.chapter==chapter+1 and d.stage==("region" if stop==0 else "map") and (stop==0 or d.floor==stop-1),"站点错误"):return
 			for token in stops[stop].split(" ",false):
@@ -397,25 +416,19 @@ func fourth_letter():
 	var totals=[d.wins,d.elites,d.turns,d.plays,arts,max_hand,d.mail_count,d.hp,d.max_hp,d.gold,d.deck.size(),d.relics.size(),d.seen_events.size(),d.purchase_count,d.upgrades,d.erasures]
 	check(totals==Route.summary,"战报偏离 "+str(totals))
 	check(d.letters==["归岸","放海","守灯"] and d.light and d.ship==["红帆","夜灯"],"三封信或援助有误")
-	check(p._record.get("true_ready",false) and not p._record.get("true_ending",false),"第四封状态不符")
+	check(not p.Registry.has_final(p._record) and p.level_wins(0)==0,"旧档不能跳级或开启第四封")
 	check(not p._can_continue and p._read(p.SLOT).is_empty(),"结案后仍有续读")
 	print(p.v.info().title,"  ",d.letters,"  ",totals)
 	shot("13_ending")
 	await click("journal")
 	await click("back")
 	await orient(true)
-	await click("puzzle")
-	for i in [1,3,8]:await click("move_seal",i)
-	await click("deliver")
-	check(p.modal=="puzzle" and p.puzzle_sent and not p._record.get("true_ending",false),"错误移戳也可送达")
-	for i in [0,4,6]:await click("move_seal",i)
-	shot("14_puzzle")
-	await click("deliver")
-	await reel(2,"15_last_page")
-	check(p.modal=="" and p.screen=="run" and p.v.d.stage=="ending","终幕合卷未返回结案")
+	check(center("puzzle").x<0,"旧档应封住第四封")
+	p.act("puzzle")
+	check(p.modal=="","旧档越过终幕锁")
 	await click("finish")
 	await boot(p.memory.duplicate(true))
-	check(p._record.get("true_ending",false) and p._record.wins==1 and not p._can_continue,"重开后结局丢失或重复")
+	check(not p.Registry.has_final(p._record) and p._record.wins==1 and not p._can_continue,"重开后结局丢失或重复")
 	await orient(false)
 	await click("office")
 	for card in awards:check(center("office_card",p.book.collection_ids(0).find(card)).x>=0,"扩建遗漏信笺 "+card)
@@ -425,9 +438,7 @@ func fourth_letter():
 		check(center("relic_detail",relics[j]).x>=0,"扩建遗漏信物")
 	await click("office_tab",2)
 	shot("16_office")
-	await click("reel",2)
-	await reel(2)
-	check(p.modal=="office" and p.office_tab==2,"重温后未返回灯下回信")
+	check(center("reel",2).x<0 and center("puzzle").x<0,"旧档重开后不得直接播放终幕")
 	await click("back")
 	check(p.screen=="home" and p.modal=="","扩建未返回标题")
 
@@ -445,7 +456,8 @@ func _run():
 		quit(1)
 		return
 	vp=SubViewport.new()
-	vp.size=PHONE if mirrors else WIDE
+	device="phone" if mirrors else "wide"
+	vp.size=SIZES[device]
 	vp.render_target_update_mode=SubViewport.UPDATE_ALWAYS
 	root.add_child(vp)
 	await boot()
@@ -458,6 +470,8 @@ func _run():
 		place="再次启程"
 		await depart(false)
 		if not errors:await revisit()
+	if not errors:
+		check(clicks>0 and keys>0 and drags>0 and touches.tablet>0 and touches.phone>0,"输入方式覆盖不全")
 	print("首航实测  核对 ",checks," 项  鼠标 ",clicks,"  触屏 ",taps,"  按键 ",keys,"  拖牌 ",drags,"  解锁 ",awards,"  信物 ",relics,"  失败 ",errors)
 	vp.queue_free()
 	# 加速回放已结束，等 Dummy 音频线程释放最后一组 Ogg 播放实例。

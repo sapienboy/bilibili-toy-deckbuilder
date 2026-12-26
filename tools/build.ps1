@@ -16,7 +16,7 @@ function Invoke-WhalefallEngine {
     & $Godot --headless --path $Project @Options > $log 2>&1
     $status = $LASTEXITCODE
     $output = Get-Content -LiteralPath $log
-    $errors = $output | Select-String -Pattern 'SCRIPT ERROR|^ERROR:|Parse Error|^FAIL |Missing keeper sheet'
+    $errors = $output | Select-String -Pattern 'SCRIPT ERROR|SHADER ERROR|^ERROR:|Parse Error|^FAIL |Missing keeper sheet'
     if ($status -ne 0 -or $errors) {
         $output | Select-Object -Last 48 | Write-Output
         throw "Godot failed ($status) $Name; see $log"
@@ -33,7 +33,7 @@ function Invoke-WhalefallProof {
         '--script',("res://tests/" + $Name + ".gd"),'--',('"' + $folder + '"'))
     $process = Start-Process -FilePath $Godot -ArgumentList $options -WindowStyle Hidden -PassThru -Wait -RedirectStandardOutput "$folder/output.log" -RedirectStandardError "$folder/err.log"
     Get-Content -LiteralPath "$folder/output.log" -Encoding UTF8 -Tail 4
-    $errors = Get-Content -LiteralPath "$folder/err.log" -Encoding UTF8 | Select-String 'SCRIPT ERROR|^ERROR:|^FAIL |Missing keeper sheet'
+    $errors = Get-Content -LiteralPath "$folder/err.log" -Encoding UTF8 | Select-String 'SCRIPT ERROR|SHADER ERROR|^ERROR:|^FAIL |Missing keeper sheet'
     if ($process.ExitCode -ne 0 -or $errors) { throw "Visual review failed: $Name; see $folder" }
 }
 function Initialize-WhalefallFonts {
@@ -66,8 +66,8 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Resolve asset review items before export.' }
     Initialize-WhalefallFonts
     Invoke-WhalefallEngine -Options @('--import') -Name 'import'
-    foreach ($suite in @('foundation_test','combat_test','arts_test','build_paths','character_review',
-        'power_set_test','reply_test','enemy_test','formation_test','variants_test','ascension_test',
+    foreach ($suite in @('foundation_test','voice_test','trial_locks_test','trial_rules_test','trial_campaign','combat_test','arts_test','build_paths','character_review',
+        'power_set_test','reply_test','enemy_test','formation_test','variants_test','master_orders_test','ascension_test',
         'sanctum_test','keeper_review','motion_review','breath_review','score_test','soundstage_test','progression_test',
         'voyage_test','integration_test','save_slots_test','mail_in_transit_test','shore_secrets_test','lampfish_review','intercept_test','level_review','intercept_routes','pace_review')) {
         $options = @('--script',("res://tests/" + $suite + ".gd"))
@@ -79,7 +79,7 @@ try {
         foreach ($suite in @('screen_test','illustration_review','interaction_review','intercept_review',
             'energy_review','type_review','relic_review','hand_lift_review','studio_review','keeper_review',
             'dragon_break_review','breath_review','keeper_damage_review','print_review',
-            'save_desk_review','manual_review','shore_review','lampfish_review','first_voyage_review')) {
+            'save_desk_review','manual_review','difficulty_ui_review','display_review','desktop_parts_review','diorama_review','figure_print_test','landscape_review','impact_light_review','pocket_type_review','shore_review','lampfish_review','first_voyage_review')) {
             Invoke-WhalefallProof $suite
         }
     }

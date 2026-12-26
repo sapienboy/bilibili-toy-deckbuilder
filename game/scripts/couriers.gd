@@ -3,6 +3,7 @@ extends RefCounted
 ## The host keeps input, navigation and the voyage data. The material palette
 ## and printing dies also appear on this courier's case during battle.
 const Case=preload("res://scripts/guild_skin.gd")
+const Trials=preload("res://scripts/sea_trials.gd")
 const PASSIVES=["飞羽追斩","棘甲反震","墨海侵蚀","鸣铃连锁"]
 const INKS=[Color("#391d1c"),Color("#f2e4bd"),Color("#fff1ec"),Color("#482b18")]
 const TITLES=[Color("#972b22"),Color("#79ecd4"),Color("#e4baff"),Color("#9a3a12")]
@@ -25,6 +26,9 @@ static func _paint(p,hero:int,kind:String,r:Rect2,choice:int=0,shade:Color=Color
 				body=_scenery(hero)
 			"skill":body=_vignette(hero,choice)
 			"portrait":body=_stamp(hero)
+			"ticket":
+				wh=Vector2i(216,116)
+				body=_ticket(hero,choice)
 			"flutter":body=_mote(hero)
 			_ :return
 		var svg='<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" stroke-linecap="round" stroke-linejoin="round">'%[wh.x,wh.y]
@@ -399,6 +403,13 @@ static func _selector(p,hero:int,r:Rect2,index:int)->void:
 	var shade=Color.WHITE if focus or lift>0 else Color("#c2c9d9")
 	_paint(p,index,"portrait",rect,0,shade)
 	p.hero_art(rect.grow(-13),index)
+	var best=p.level_wins(index)
+	if best>0:
+		var badge=center+Vector2(size*.41,-size*.35)
+		p.dot(badge,21,NAVY)
+		p.dot(badge,19,GOLD)
+		p.dot(badge,16.5,DYE)
+		p.txt(Rect2(badge-Vector2(15,16),Vector2(30,32)),str(best),24,CREAM)
 	var text=p.book.hero(index).name
 	p.brush(Rect2(r.position.x,r.end.y-45,r.size.x,43),text,33 if focus else 29,tone)
 	if focus:
@@ -418,7 +429,7 @@ static func _profile(p,r:Rect2,hero:int):
 	var y=r.position.y+26
 	var w=r.size.x-112
 	p.brush(Rect2(x,y,w*.53,88),face.name,75,head,0)
-	var life="生命 "+str(face.hp+(10 if p.difficulty==0 else 0))
+	var life="生命 "+str(face.hp)
 	p.txt(Rect2(x+w*.48,y+4,w*.33,83),life,30 if tall else 27,ink,2,true)
 	Case.print_plate(p,"mark",hero,Rect2(x+w-84,y,84,84))
 	_rule(p,Rect2(x,y+92,w,8),hero)
@@ -474,6 +485,116 @@ static func _copy(p,r:Rect2,text:String,fs:int,ink:Color):
 				balanced=front+"\n"+(middle+"\n" if three else "")+tail
 	p.wrap(r,balanced,fs,ink)
 
+# The number stays visible on the lock. A red wax impression records a crossing.
+static func _ticket(hero:int,state:int)->String:
+	var selected=state in [1,3]
+	var cleared=state in [2,3]
+	var locked=state>=4
+	var rim="#ffd78e" if selected or state==5 else ("#938878" if locked else Case.PALETTE[hero][3])
+	var fill="lake" if selected else ("idle" if locked else "cloth")
+	var ticket="""
+	<path d="M5 25L21 9H195L211 25V92L195 108H21L5 92Z" fill="#100d17" stroke="#100d17" stroke-width="5"/>
+	<path d="M5 22L21 6H195L211 22V88L195 104H21L5 88Z" fill="url(#%s)" stroke="%s" stroke-width="%s"/>
+	<path d="M14 27L27 15H189L202 27M14 83L27 95H189L202 83" fill="none" stroke="%s" opacity=".66" stroke-width="2"/>
+	"""%[fill,rim,5 if selected else 2.6,rim]
+	if locked:
+		ticket+="""
+		<path d="M35 46V38C35 18 63 18 63 38V46" fill="none" stroke="#c5bba8" stroke-width="6"/>
+		<path d="M25 45L30 41H68L73 45V80L68 84H30L25 80Z" fill="#141827" stroke="#d4c5ad" stroke-width="3"/>
+		"""
+	elif cleared:
+		ticket+="""
+		<path d="M17 51Q16 26 40 23Q65 16 77 37Q90 56 75 77Q61 94 38 87Q13 81 17 51Z" stroke="#ffc992" stroke-width="3" fill="url(#wax)"/>
+		<circle cx="49" cy="55" r="26" fill="none" stroke="#f59e69" stroke-width="1.7"/>
+		<path d="M60 77L69 85 86 64" stroke="#4f1f13" stroke-width="10" fill="none"/>
+		<path d="M60 76L69 84 86 63" stroke="#ffedb2" stroke-width="6" fill="none"/>
+		"""
+	else:
+		ticket+='<circle cx="49" cy="55" r="27" stroke="url(#brass)" stroke-width="4" fill="#181822"/>'
+	if selected:
+		ticket+='<path d="M91 101L108 90 125 101 108 113Z" fill="url(#honey)" stroke="#63331d" stroke-width="2"/>'
+	return ticket
+
+static func _trial_tabs(p,r:Rect2,hero:int,chosen:int,peek:int)->void:
+	var tall=p.portrait
+	var last=p.level_cap(hero)
+	var passed=p.level_wins(hero)
+	var stride=r.size.x/5.
+	for level in range(1,6):
+		var left=roundf((level-1)*stride)
+		var spot=Rect2(r.position+Vector2(left,0),Vector2(roundf(level*stride)-left,r.size.y))
+		var tab=spot.grow_individual(-2,0,-2,0)
+		var active=(peek if peek>0 else chosen)==level
+		var locked=level>last
+		var hot=p.hover(spot) or active
+		var state=(5 if hot else 4) if locked else (2 if level<=passed else 0)+int(active)
+		if active or hot:tab.position.y-=4
+		_paint(p,hero,"ticket",tab,state)
+		var tint=GOLD if active or hot else (Color("#d3c9bd") if locked else CREAM)
+		var mid=tab.position+tab.size*Vector2(49./216.,.534 if locked else .466)
+		p.txt(Rect2(mid-Vector2(17,21),Vector2(34,42)),str(level),27 if tall else 23,tint,1,true)
+		p.brush(Rect2(tab.position.x+tab.size.x*.39,tab.position.y-2,tab.size.x*.54,tab.size.y),p.LEVELS[level],37 if tall else 32,tint)
+		p.hit(spot,"preview_level" if locked or peek>0 else "difficulty",level)
+
+static func _trial_sheet(p,r:Rect2,hero:int,rank:int,sailing:bool=false)->void:
+	_surface(p,r,hero)
+	var tall=p.portrait
+	var x=r.position.x+54
+	var y=r.position.y+24
+	var width=r.size.x-108
+	var ink=INKS[hero]
+	var head=TITLES[hero]
+	var name=p.book.hero(hero).name
+	var passed=p.level_wins(hero)
+	var locked=rank>p.level_cap(hero)
+	var old=sailing and p.v.d.get("old_course",false)
+	var state="航行中" if sailing else ("待解锁" if locked else ("已通关" if rank<=passed else "可选"))
+	p.brush(Rect2(x,y,width*.46,69),Trials.Words.TRIAL_HEADING,49 if tall else 46,head,0)
+	var caption=p.LEVELS[0] if old else "%d   %s"%[rank,p.LEVELS[rank]]
+	p.txt(Rect2(x+width*.46,y+6,width*.32,60),caption,37 if tall else 32,ink,1,true)
+	p.txt(Rect2(x+width-140,y+6,140,60),state,31 if tall else 27,head,2,true)
+	_rule(p,Rect2(x,y+74,width,5),hero)
+	var rows=Trials.entries(rank,old)
+	var available=r.size.y-211.
+	var step=minf(63.,available/rows.size())
+	var top=y+92+(available-rows.size()*step)*.5
+	var label_w=96. if tall else 82.
+	for i in rows.size():
+		var line=Rect2(x,top+i*step,width,step)
+		p.txt(Rect2(line.position,Vector2(label_w-10,step)),rows[i][0],29 if tall else 25,head,0,true)
+		p.txt(Rect2(x+label_w,line.position.y,width-label_w,step),rows[i][1],28 if tall else 24,ink,0)
+	_rule(p,Rect2(x,r.end.y-84,width,5),hero)
+	var note="用%s通关「%s」后可选。"%[name,p.LEVELS[maxi(0,rank-1)]] if locked else ""
+	if old:note="这趟回港后，通关簿仍照旧。"
+	elif sailing:note=name+"此行的海况已定。"
+	elif not locked:
+		if passed==5:note=name+"已走过五种海况。"
+		elif rank<=passed:note=name+"已过「"+p.LEVELS[rank]+"」。"
+		elif rank==5:note=name+"已可启程。"
+		else:note="用%s通关「%s」，下趟可选「%s」。"%[name,p.LEVELS[rank],p.LEVELS[rank+1]]
+	p.txt(Rect2(x,r.end.y-78,width,55),note,28 if tall else 24,SMALL[hero],0)
+
+static func at_sea(p)->void:
+	var size=Vector2(820,668) if p.portrait else Vector2(860,616)
+	var sheet_rect=Rect2((Vector2(p.w,p.h)-size)*.5-Vector2(0,55),size)
+	_trial_sheet(p,sheet_rect,p.crew,p.difficulty,true)
+	_button(p,Rect2(p.w*.5-173,sheet_rect.end.y+23,346,82),p.crew,"返回","back",-1,true,false,36)
+
+static func _trial_footer(p,r:Rect2,hero:int,rank:int,peek:int)->void:
+	var tall=p.portrait
+	var action_width=291 if tall else 267
+	var info=Rect2(r.position,Vector2(r.size.x-action_width-16,r.size.y))
+	var button=Rect2(r.end-Vector2(action_width,r.size.y),Vector2(action_width,r.size.y))
+	var inspected=peek>0
+	var label="已选  "+p.LEVELS[rank]
+	p.txt(Rect2(info.position,Vector2(info.size.x*.43,info.size.y)),label,30 if tall else 25,GOLD,0,true)
+	if inspected:
+		_button(p,button,hero,"返回人物","preview_level",0,true,false,36)
+	else:
+		var tab=Rect2(info.position+Vector2(info.size.x*.43,5),Vector2(info.size.x*.57,info.size.y-10))
+		_button(p,tab,hero,Trials.Words.TRIAL_HEADING,"preview_level",rank,true,false,31 if tall else 27)
+		_button(p,button,hero,"签收出海","start",-1,rank<=p.level_cap(hero),true,39)
+
 static func crew(host,p):
 	var tall=p.portrait
 	var hero=int(p.crew)
@@ -485,38 +606,28 @@ static func crew(host,p):
 	p.shade(Rect2(0,0,p.w,132),Color(DARK,.83),Color(DARK,0))
 	p.shade(Rect2(0,p.h-271,p.w,271),Color(ink,0),Color(ink,.84))
 	p.sparks(area,.65)
-	var pt=Vector2(448,400) if tall else Vector2(462,389)
+	var pt=Vector2(448,373) if tall else Vector2(462,389)
 	host._identity(p,pt,250 if tall else 286,hero)
 	_button(p,Rect2(36,26,146,66),hero,"返回","back",-1,true,false,30)
 	_button(p,Rect2(p.w-182,26,146,66),hero,"设置","options",-1,true,false,30)
 	p.brush(Rect2(184,23,p.w-368,63),"今夜，谁去送信？",51,CREAM)
-	var base_y=709 if tall else 762
+	var base_y=684 if tall else 762
 	var dx=190 if tall else 181
 	for i in 4:
 		var center=Vector2(pt.x+(i-1.5)*dx,base_y)
 		var cell=Rect2(center-Vector2(78,67),Vector2(156,171))
 		_selector(p,hero,cell,i)
-	_profile(p,Rect2(41,840,818,575) if tall else Rect2(825,134,694,548),hero)
-	var y=1446 if tall else 722
-	var left=56 if tall else 815
-	var cell_w=130 if tall else 118
-	for i in 3:
-		var r=Rect2(left+cell_w*i,y,cell_w-3,77)
-		var selected=p.difficulty==i
-		if selected:
-			var c=Color(Case.PALETTE[hero][1])
-			var a=r.position+Vector2(6,6)
-			var b=r.end-Vector2(6,6)
-			var points=PackedVector2Array([a+Vector2(4,0),Vector2(b.x,a.y+3),b-Vector2(4,3),Vector2(a.x,b.y)])
-			p.poly(points,c)
-			points.append(points[0])
-			p.draw_polyline(points,GOLD,2.2,true)
-			p.diamond(Vector2(r.get_center().x,b.y),5,GOLD)
-		p.brush(r,p.LEVELS[i],35,GOLD if selected or p.hover(r) else CREAM)
-		p.hit(r,"difficulty",i)
-	_button(p,Rect2(left+cell_w*3+26,y-4,353 if tall else 326,83),hero,"签收出海","start",-1,true,true,39)
-	var tip=["初次出海 · 生命多 10 点","寻常风浪 · 标准难度","风急浪高 · 补给稀少"][p.difficulty]
-	p.txt(Rect2(left,y+81,cell_w*3,44),tip,22,CREAM)
+	var current=clampi(int(p.difficulty),1,5)
+	var peek=int(p.preview_level)
+	var sheet_rect=Rect2(41,811,818,550) if tall else Rect2(825,134,694,548)
+	if peek in range(1,6):
+		_trial_sheet(p,sheet_rect,hero,peek)
+	else:
+		_profile(p,sheet_rect,hero)
+	var tabs=Rect2(39,1380,822,94) if tall else Rect2(820,705,704,77)
+	var footer=Rect2(44,1489,812,90) if tall else Rect2(825,792,694,87)
+	_trial_tabs(p,tabs,hero,current,peek)
+	_trial_footer(p,footer,hero,current,peek)
 
 static func _abilities(p,outer:Rect2,hero:int,x:float,divider:float,width:float):
 	var info=p.fight.ability_info()

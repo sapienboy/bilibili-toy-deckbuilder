@@ -16,26 +16,43 @@ var cam:Camera3D
 var sky:MeshInstance3D
 var floor_mesh:MeshInstance3D
 var sun:DirectionalLight3D
-var lantern_root:Node3D
+var quay:MeshInstance3D
+var finish:ShaderMaterial
+var fittings=preload("res://scripts/quayside.gd").new()
 var lanterns=[]
 var highlights=[]
 var deck:ShaderMaterial
 var wall:ShaderMaterial
+var lens:ColorRect
 var fx:GradientTexture2D
 var current=""
 var lit={}
 var clock=0.0
 var last_action=0
-var flash_at=-30.0
 var phase=1
 var running=false
 var static_shot=false
 var _view_size=Vector2(1,1)
+var _wing=0.
+var _follow=0.
+var _last_clock=0.
+const Foundation=preload("res://scripts/foundation.gd")
 var _camera_origin=Vector3.ZERO
 var _lamp_pivot=0.0
 var _boss=false
+const RIPPLE=[Vector2(.72,.89),Vector2(.0,.0),Vector2(.69,.88),Vector2(.0,.0),Vector2(.739,.865),Vector2(.702,.87)]
+const SHIMMER=[Vector2(.0,.0),Vector2(.0,.0),Vector2(.78,.884),Vector2(.0,.0),Vector2(.735,.846),Vector2(.80,.91)]
 var _ready_frame=0
 var _lit_once=false
+var composited=false
+var impact_point=Vector3(.5,.7,0.)
+var impact_tint=Color.WHITE
+const SHADE=["172442","262037","21162f","101b33","081d36","2b1b32"]
+const PLANK=["393443","633321","51202a","24353b","16364b","643e32"]
+const SILL=[.890,.853,.894,.830,.883,.882]
+const BOSS_SILL=[.884,.865,.89,.885,.856,.912]
+const SOURCE=[Vector2(.452,.407),Vector2(.51,.385),Vector2(.505,.292),Vector2(.508,.65),Vector2(.535,.22),Vector2(.50,.688)]
+const BOSS_SOURCE=[Vector2(.622,.038),Vector2(.523,.325),Vector2(.538,.13),Vector2(.538,.46),Vector2(.514,.51),Vector2(.50,.126)]
 
 func setup(p):
 	if DisplayServer.get_name()=="headless":return
@@ -49,6 +66,15 @@ func setup(p):
 	vp.gui_disable_input=true
 	vp.msaa_3d=Viewport.MSAA_DISABLED
 	p.add_child(vp)
+	# No shared CanvasItem material. Only objects below this viewport are
+	# visible in the optical pass. Cards and keepsakes use their stock art.
+	lens=ColorRect.new()
+	lens.name="MiniatureLens"
+	lens.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	lens.material=ShaderMaterial.new()
+	lens.material.shader=preload("res://scripts/stage_lens.gdshader")
+	vp.add_child(lens)
+	lens.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var env=Environment.new()
 	env.background_mode=Environment.BG_COLOR
 	env.background_color=Color(0,0,0,0)
@@ -89,8 +115,13 @@ func setup(p):
 	sun.light_energy=1.03
 	sun.light_specular=.40
 	vp.add_child(sun)
-	lantern_root=Node3D.new()
-	vp.add_child(lantern_root)
+	quay=MeshInstance3D.new()
+	quay.name="Quayside"
+	finish=ShaderMaterial.new()
+	finish.shader=preload("res://scripts/quayside.gdshader")
+	quay.material_override=finish
+	quay.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	vp.add_child(quay)
 	for side in [-1,1]:
 		_post(side)
 	fx=_glow()
@@ -111,68 +142,13 @@ func _glow()->GradientTexture2D:
 	tex.gradient=ramp
 	return tex
 
-func _material(html:String,metal:float=0.,glow:float=0.):
-	var m=StandardMaterial3D.new()
-	m.albedo_color=Color(html)
-	m.metallic=metal
-	m.roughness=.51
-	if glow>0:
-		m.emission_enabled=true
-		m.emission=Color(html)
-		m.emission_energy_multiplier=glow
-	return m
-
-func _solid(parent:Node3D,pos:Vector3,mesh:Mesh,mat:Material):
-	var instance=MeshInstance3D.new()
-	instance.position=pos
-	instance.mesh=mesh
-	instance.material_override=mat
-	instance.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	parent.add_child(instance)
-	return instance
-
-func _column(where:Node3D,y:float,rb:float,rt:float,h:float,mat:Material,n=8):
-	var tube=CylinderMesh.new()
-	tube.radial_segments=n
-	tube.rings=1
-	tube.bottom_radius=rb
-	tube.top_radius=rt
-	tube.height=h
-	return _solid(where,Vector3(0,y,0),tube,mat)
-
 func _post(side:int):
-	# Gilded rings, a tapered post, curved paper shade, ribs, cap and finial.
-	var post=Node3D.new()
-	lantern_root.add_child(post)
-	var bronze=_material("a3683d",.52)
-	var dark=_material("33252b",.17)
-	var brass=_material("edab60",.51)
-	var shade=_material("ffb858",0.,.63)
-	_column(post,.49,.107,.068,.99,dark)
-	for row in [[.072,.15,.134,.145],[.260,.109,.109,.038],[.75,.101,.096,.046],[.926,.136,.121,.062]]:
-		_column(post,row[0],row[1],row[2],row[3],bronze)
-	_column(post,.973,.19,.146,.045,brass)
-	var head=Node3D.new()
-	post.add_child(head)
-	head.position.y=.99
-	_column(head,.056,.115,.158,.11,shade)
-	_column(head,.182,.158,.147,.156,shade)
-	_column(head,.297,.147,.108,.081,shade)
-	for i in 8:
-		var a=i*PI/4
-		var bar=_column(head,.168,.009,.009,.32,bronze,5)
-		bar.position+=Vector3(sin(a)*.143,0,cos(a)*.143)
-	for h in [.015,.325]:_column(head,h,.162,.162,.025,bronze)
-	_column(head,.366,.26,.173,.06,dark)
-	_column(head,.429,.168,.046,.092,bronze)
-	_column(head,.494,.035,.011,.096,brass)
 	var lamp=OmniLight3D.new()
-	lamp.omni_range=2.86
-	lamp.omni_attenuation=1.8
-	lamp.light_specular=.38
-	lamp.position=Vector3(-.32*side,.99,.20)
-	post.add_child(lamp)
-	lanterns.append([side,post,head,lamp,shade])
+	lamp.omni_range=3.05
+	lamp.omni_attenuation=1.65
+	lamp.light_specular=.34
+	vp.add_child(lamp)
+	lanterns.append({"side":side,"lamp":lamp,"tip":Vector3.ZERO})
 
 func stop():
 	if not vp or not running:return
@@ -192,9 +168,10 @@ func _prepare(p,r:Rect2,s,map_id:int,boss:bool):
 	var tall=p.portrait
 	var level=1.0 if OS.has_feature("web") else 1.15
 	var ratio=clampf(p.zoom*level,.68,1.0)
-	var dims=Vector2i(roundi(r.size.x*ratio),roundi(r.size.y*ratio))
+	_wing=Foundation.gutter(p)
+	var dims=Vector2i(roundi((r.size.x+2.*_wing)*ratio),roundi(r.size.y*ratio))
 	vp.size=dims
-	_view_size=r.size
+	_view_size=r.size+Vector2(2.*_wing,0.)
 	cam.fov=37 if tall else 25.5
 	var tilt=.16 if tall else .13
 	var f=tan(deg_to_rad(cam.fov*.5))
@@ -203,60 +180,115 @@ func _prepare(p,r:Rect2,s,map_id:int,boss:bool):
 	_camera_origin=Vector3(0,rise,9.)
 	cam.position=_camera_origin
 	cam.rotation=Vector3(-tilt,0.,0.)
-	var aspect=r.size.x/r.size.y
+	var aspect=_view_size.x/r.size.y
 	var half=27.*f
-	sky.mesh.size=Vector2(2.09*half*aspect,2.09*half)
+	# The horizon meets the *back* of a finite platform. Position the painted
+	# sill here instead of hiding the bottom of the harbour or the theatre.
+	sky.mesh.size=Vector2(2.032*half*aspect,2.032*half)
 	sky.transform=cam.transform.translated_local(Vector3(0,0,-27.))
-	sky.visible=not boss
+	sky.visible=true
 	var art=p._tex(("boss" if boss else "sea")+str(map_id))
 	if art==null:
-		art=p._tex("sea0")
-	if art==null:
-		art=p._tex("cover")
-	var im=art.get_size()
-	var scale=r.size/maxf(r.size.x/im.x,r.size.y/im.y)/im
-	var start=(Vector2.ONE-scale)*.5
-	if tall:start.x=clampf(a[5]-scale.x*.5,0.,1.-scale.x)
+		push_error("Missing painted sea "+str(map_id))
+		sky.visible=false
+		return
+	var sill=(BOSS_SILL if boss else SILL)[map_id]
+	var origin=(BOSS_SOURCE if boss else SOURCE)[map_id]
+	var back=.5+(rise*cos(tilt)-11.56*sin(tilt))/(2.*f*(11.56*cos(tilt)+rise*sin(tilt)))
+	var depth=minf(1.205,sill/(back+.012))
+	var scale=Vector2(minf(1.,aspect*depth/2.7),depth)
+	var start=Vector2(clampf(origin.x-scale.x*.5,0.,1.-scale.x),maxf(0.,sill-depth*(back+.012)))
 	var uv=Vector4(start.x,start.y,scale.x,scale.y)
 	for mat in [deck,wall]:
 		mat.set_shader_parameter("mural",art)
 		mat.set_shader_parameter("crop",uv)
-	wall.set_shader_parameter("focus",.83 if not tall else .68)
-	wall.set_shader_parameter("sea",float(map_id))
-	wall.set_shader_parameter("sun_position",Vector2(a[5],a[6]))
-	wall.set_shader_parameter("scattered",Color(a[4]))
-	deck.set_shader_parameter("wood",Color(a[0]).lerp(Color("27213b"),.23 if boss else .05))
+		mat.set_shader_parameter("sea",float(map_id))
+	wall.set_shader_parameter("focus",.6 if p.get("pocket")==true else 1.34)
+	wall.set_shader_parameter("sun_position",origin)
+	wall.set_shader_parameter("water",(SHIMMER if boss else RIPPLE)[map_id])
+	wall.set_shader_parameter("scattered",Color(a[4]) if not boss else lit.glow)
+	wall.set_shader_parameter("cool",Color(SHADE[map_id]))
+	deck.set_shader_parameter("night",Color(SHADE[map_id]))
+	deck.set_shader_parameter("shelf",sill)
+	deck.set_shader_parameter("wood",Color(PLANK[map_id]).lerp(Color("20172f"),.16 if boss else .02))
 	deck.set_shader_parameter("brass",Color(a[1]))
 	deck.set_shader_parameter("grain_key",float(map_id)*13.)
-	deck.set_shader_parameter("is_stone",1. if map_id in [0,4,5] or boss else .0)
+	deck.set_shader_parameter("is_stone",1. if map_id in [0,3,4,5] else .0)
 	deck.set_shader_parameter("wetness",float(a[7]))
 	# An off-center light grazes the broad boards from camera right.
 	sun.rotation_degrees=Vector3(-34,158 if map_id%2 else -161,0)
 	var width=f*aspect*(10.45*cos(tilt)+rise*sin(tilt))
+	deck.set_shader_parameter("reach",width)
 	_lamp_pivot=width*(.908 if not tall else .92)
+	var prop_scale=(.79 if tall else 1.)*(.91 if boss else 1.)
+	deck.set_shader_parameter("footings",Vector3(_lamp_pivot,prop_scale,0. if map_id==2 else 1.))
+	quay.mesh=fittings.build(map_id,_lamp_pivot,prop_scale,tall)
+	_follow=0.
+	_last_clock=clock
+	quay.scale=Vector3.ONE*prop_scale
 	for parts in lanterns:
-		var stand=parts[1]
-		stand.position=Vector3(parts[0]*_lamp_pivot,0.,-1.45)
-		stand.scale=Vector3.ONE*(.83 if tall else 1.)*(.87 if boss else 1.)
-		parts[4].albedo_color=lit.glow
-		parts[4].emission=lit.glow
-		parts[3].light_color=lit.glow
-		deck.set_shader_parameter("light_color",lit.rim)
+		parts.tip=Vector3(parts.side*_lamp_pivot,prop_scale*1.18,-1.45)
+		parts.lamp.position=parts.tip+Vector3(-.18*parts.side,-.16,.26)
+		parts.lamp.light_color=Color(fittings.BULBS[map_id]).lerp(lit.glow,.22)
+	deck.set_shader_parameter("light_color",lit.rim)
 	last_action=s.get("plays",0)
 	phase=s.phase
-	flash_at=-50.
 	static_shot=false
 	_ready_frame=Engine.get_frames_drawn()
 
+func impact(p,r:Rect2,events:Array,hero:Rect2,foe:Rect2,slots:Array):
+	# Drive the bounce off the floor on the same frame as the blade,
+	# counter, spell or staggered squad hit. No kick when just selecting a card.
+	impact_point=Vector3(.5,.7,0.)
+	if not p._motion:return
+	for i in range(events.size()-1,maxi(-1,events.size()-4),-1):
+		var e=events[i]
+		var clock_now=p.t-e.time
+		if clock_now>1.35 or clock_now<0:continue
+		var where=hero.get_center().x
+		if (e.shield>0 or e.hp>0) and e.action!="end":
+			_pulse(r,clock_now-e.hit_time,where,Color("82eade"),.55)
+		if e.action=="end":
+			var rig=preload("res://scripts/combat_pose.gd")
+			for voice in e.voices if not e.voices.is_empty() else [e]:
+				if voice.hits>0:
+					var when=voice.time-e.time+rig.first_wound(voice)
+					if voice.loss==0:_pulse(r,clock_now-when,where,Color("82eade"),.68)
+					elif e.received.is_empty():_pulse(r,clock_now-when,where,Color("ff8140"),.86)
+		for strike in e.get("received",[]):
+			_pulse(r,clock_now-strike.at,where,Color("ff8140"),.86)
+		if e.changes.is_empty() and ((e.attack and e.action!="end") or e.reply>0 or e.ink>0):
+			_pulse(r,clock_now-e.foe_time,foe.get_center().x,Color("ffd697") if e.reply else Color(p.ACCENTS[e.hero]),.80)
+		for part in e.get("changes",[]):
+			if part.hp>=0 and part.shield>=0:continue
+			if e.action=="end" and part.hp>=0:
+				var deflected=e.voices.any(func(order):return order.target_idx==part.i and order.get("reply",0)>0)
+				if not deflected:continue
+			var x=foe.get_center().x
+			for slot in slots:
+				if slot.i==part.i:
+					x=slot.aim.x if slot.has("aim") else slot.rect.get_center().x
+					break
+			_pulse(r,clock_now-part.beat,x,[Color("ff8c4b"),Color("52eff4"),Color("d690ff"),Color("ffc352")][e.hero],1. if e.surge or e.art else .74)
+		if e.phase:_pulse(r,clock_now-e.hit_time,foe.get_center().x,Color("fff2b9"),1.24)
+
+func _pulse(r:Rect2,dt:float,x:float,c:Color,weight:float):
+	if dt<0. or dt>.52:return
+	var flash=weight*exp(-dt*8.8)
+	if flash<=impact_point.z:return
+	impact_point=Vector3(clampf(x/r.size.x,.07,.93),.81 if r.size.y>700. else .91,flash)
+	impact_tint=c
+
 func paint(p,r:Rect2,s:Dictionary,map_id:int):
+	composited=false
 	if map_id not in range(6):return
 	var boss=p.book.is_boss(s.enemy)
 	if vp==null:
-		if not boss:p.scene_art(r,map_id)
+		if not boss:p.scene_art(r.grow_individual(_wing,0,_wing,0),map_id)
 		return
 	clock=p.t if p._motion else 0.
 	lit=Stage.lights(s,clock,p._motion) if boss else _normal_color(map_id,clock)
-	var key="%s:%s:%s:%s:%d"%[str(map_id),str(s.enemy),str(r.size),str(roundi(p.zoom*100)),int(p._motion)]
+	var key="%s:%s:%s:%s:%d"%[str(map_id),str(s.enemy),str(r.size),str(roundi(p.zoom*100))+"-"+str(roundi(Foundation.gutter(p))),int(p._motion)]
 	if key!=current:
 		current=key
 		_prepare(p,r,s,map_id,boss)
@@ -265,12 +297,16 @@ func paint(p,r:Rect2,s:Dictionary,map_id:int):
 	if actions!=last_action or s.phase!=phase:
 		last_action=actions
 		phase=s.phase
-		flash_at=clock
 		static_shot=false
-	var elapsed=maxf(0.,clock-flash_at)
-	var press=exp(-elapsed*6.) if p._motion else 0.
-	if p._motion or not static_shot:
-		var drift=sin(clock*.43)*.046 if p._motion else 0.
+	var press=impact_point.z if p._motion else 0.
+	var animate=p._motion and not p._help_layer
+	if animate or not static_shot:
+		var cursor=0.
+		if p._motion and p.get("_touch_mode")!=true and r.has_point(p.mouse):
+			cursor=clampf(p.mouse.x/r.size.x-.5,-.5,.5)*.184
+		_follow=lerpf(_follow,cursor,1.-exp(-3.7*clampf(clock-_last_clock,0.,.12)))
+		_last_clock=clock
+		var drift=sin(clock*.32)*.084+_follow if p._motion else 0.
 		cam.position=_camera_origin+Vector3(drift,cos(clock*.87)*.008 if p._motion else 0.,press*.041)
 		sun.light_color=lit.rim.lerp(Color.WHITE,.64)
 		sun.light_energy=.84*lit.power+.11+press*.54
@@ -278,35 +314,44 @@ func paint(p,r:Rect2,s:Dictionary,map_id:int):
 		deck.set_shader_parameter("clock",clock)
 		deck.set_shader_parameter("light_color",lit.rim)
 		deck.set_shader_parameter("power",lit.power+press*.87)
+		var mark=impact_point
+		mark.x=(mark.x*r.size.x+_wing)/_view_size.x
+		deck.set_shader_parameter("strike",mark)
+		deck.set_shader_parameter("action_tint",impact_tint)
+		wall.set_shader_parameter("clock",clock)
+		wall.set_shader_parameter("exposure",lit.power)
+		wall.set_shader_parameter("fury",1. if boss and s.phase>1 else 0.)
 		wall.set_shader_parameter("flicker",sin(clock*.7))
-		for set_ in lanterns:
-			var d=clock*2.2+set_[0]
+		finish.set_shader_parameter("tint",lit.rim)
+		finish.set_shader_parameter("pulse",.96+.075*cos(clock*3.5)+press*.30)
+		for post in lanterns:
+			var d=clock*2.2+post.side
 			var pulse=.93+.052*sin(d*1.4)+.11*sin(d*.58)
-			set_[3].light_energy=(1.88+.95*press)*pulse
-			set_[4].emission_energy_multiplier=.62*pulse
-			set_[2].rotation.y=sin(d*.24)*.18
-		vp.render_target_update_mode=SubViewport.UPDATE_ALWAYS if p._motion else SubViewport.UPDATE_ONCE
-		static_shot=not p._motion
+			post.lamp.light_energy=(2.31+.95*press)*pulse
+		vp.render_target_update_mode=SubViewport.UPDATE_ALWAYS if animate else SubViewport.UPDATE_ONCE
+		static_shot=not animate
 	# The viewport materializes at the end of a frame. A painted first frame
 	# also covers resize / format changes and avoids a flash of the prior sea.
 	if Engine.get_frames_drawn()<=_ready_frame or not _lit_once:
-		if not boss:p.scene_art(r,map_id)
+		if not boss:p.scene_art(r.grow_individual(_wing,0,_wing,0),map_id)
 		_lit_once=true
 	else:
-		p.draw_texture_rect(vp.get_texture(),r,false)
+		var expanded=r.grow_individual(_wing,0,_wing,0)
+		p.draw_texture_rect(vp.get_texture(),expanded,false)
+		composited=sky.visible
 
 func halo(p,at:Vector2,span:Vector2,ink:Color,opacity:float):
 	p.draw_texture_rect(fx,Rect2(at-span*.5,span),false,Color(ink,opacity))
 
 func foreground(p,r:Rect2,s:Dictionary,map_id:int):
-	if vp==null or lit.is_empty():return
+	if vp==null or lit.is_empty() or not composited:return
 	for parts in lanterns:
-		var tip=cam.unproject_position(parts[1].position+Vector3.UP*parts[1].scale.y*1.18)*_view_size/Vector2(vp.size)
-		var d=parts[0]
-		var glow=lit.glow.lerp(Color("fff4b2"),.17)
-		halo(p,tip,Vector2(151,140),glow,.25)
-		halo(p,tip,Vector2(52,67),Color("fffbdc"),.36)
-		halo(p,tip,Vector2(146,7),glow,.24+.05*sin(clock+d))
+		var tip=cam.unproject_position(parts.tip)*_view_size/Vector2(vp.size)-Vector2(_wing,0.)
+		var d=parts.side
+		var glow=parts.lamp.light_color
+		halo(p,tip,Vector2(202,179),glow,.355)
+		halo(p,tip,Vector2(79,76),glow,.455)
+		halo(p,tip,Vector2(119,8),glow,.20+.05*sin(clock+d))
 	# Rake of warm light and a few defocused nearby motes. Never stamp over
 	# the interface or use a screen-wide blur pass on the fighters.
 	for j in highlights.size():

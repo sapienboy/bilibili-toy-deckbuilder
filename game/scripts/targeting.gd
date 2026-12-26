@@ -137,27 +137,15 @@ func _weak_points(p,s:Dictionary,items:Array,master:Rect2,former:bool):
 	if markers.is_empty():markers=anchor.get(int(s.enemy),[Vector2(.38,.28),Vector2(.60,.69)])
 	var main=_new_slot(0,items[0],master,Rect2(),items[0].get("alive",true))
 	slots.append(main)
-	var first_y=231 if tall else 272
-	var second_y=316 if tall else 410
-	var x=76 if tall else 728
-	var size=Vector2(252,69) if tall else Vector2(221,56)
-	if items.size()==3 and not (int(s.enemy)==13 and Plates.available(13)):
-		var wire=Vector2(x+size.x+30,size.y*.5)
-		var upper=wire+Vector2(0,first_y)
-		var lower=wire+Vector2(0,second_y)
-		if Geometry2D.segment_intersects_segment(upper,master.position+master.size*markers[0],lower,master.position+master.size*markers[1])!=null:
-			var swap=first_y
-			first_y=second_y
-			second_y=swap
-	# Decide the label order before the pearl starts to move. The contact
-	# centre and hit box use the same local offset as the painted sphere.
+	# Put both names on the battle rail. The body remains unobstructed.
+	# Slots follow the same order as keyboard cycling and never swap on a turn.
 	if loose:markers[1]+=Plates.pearl_offset(p.t,p._motion)/300.
 	var masks=int(s.enemy)==13 and Plates.available(13,phase)
 	for i in range(1,items.size()):
 		var data=items[i]
 		var alive=bool(data.get("alive",int(data.get("hp",1))>0))
 		var point=master.position+master.size*markers[i-1]
-		var label=Rect2(Vector2(x,first_y if i==1 else second_y),size)
+		var label=Rect2(620.+(i-1)*220.,88.,204.,53.)
 		var item=_new_slot(i,data,Rect2(),label,alive)
 		item.aim=point
 		item.mark=markers[i-1]
@@ -446,44 +434,44 @@ func _name_tag(p,s:Dictionary,node:Dictionary):
 		p.line(Vector2(x,a.y+3),Vector2(x+full,a.y+1),Color(ink,strength),2)
 		p.diamond(Vector2(x+full,a.y+1),4.3,ink)
 
-func _wire(node:Dictionary,master:Rect2,id:int)->PackedVector2Array:
-	var start=Vector2(node.plate.end.x,node.plate.get_center().y)
-	var elbow=start+Vector2(30,0)
-	var path=PackedVector2Array([start,elbow])
-	var scale=master.size.x/300.
-	var tall=node.plate.end.x<420.
-	if tall and node.has("detached") and node.i==1:
-		# Enter from the mane, keeping the leader clear of the eye and jaws.
-		path.append(Vector2(maxf(elbow.x+20.,node.aim.x-56.*scale),minf(elbow.y+17.*scale,node.aim.y-33.*scale)))
-	elif tall and id in [11,15] and node.plate.position.y<300. and Plates.available(id):
-		# Enter from above the shell or keel, clear of the eyes.
-		path.append(Vector2(maxf(elbow.x+24.,node.aim.x-26.*scale),elbow.y+43.*scale))
-	elif not tall and id==12 and node.i==2 and Plates.available(id):
-		# Follow the brow horizontally, above the beak.
-		path.append(Vector2(maxf(elbow.x+6.,node.aim.x-46.*scale),node.aim.y))
-	elif id==13 and node.i==2 and Plates.available(id):
-		# The red mask hangs in front of the line to the blue one. Thread
-		# the leader beneath both chins so it cannot pass through either eye.
-		var red=slots[1].aim
-		var below=maxf(red.y+76.*scale,node.aim.y+14.*scale)
-		path.append(Vector2(maxf(elbow.x+8.,red.x-59.*scale),below))
-		path.append(Vector2(node.aim.x-36.*scale,below))
-	var endpoint=node.aim
+func _part_focus(p,node:Dictionary,master:Rect2,ink:Color,strength:float,hero:int):
+	# Two short glints, never an opaque bullseye or a leader over the eyes.
+	var center=node.aim
+	var beat=sin(p.t*3.5) if p._motion else 0.
+	var radius=clampf(master.size.x*.069,22.,37.)+beat*1.45
 	if node.has("detached"):
-		var radius=12. if node.i==1 else (23. if node.detached>1 else 21.)
-		endpoint=endpoint.move_toward(path[-1],radius*scale)
-	path.append(endpoint)
-	return path
+		var gap=10. if node.i==1 else Plates.DragonParts.radius(node.detached)+1.
+		radius=gap*master.size.x/300.+6.+beat*1.5
+	if node.has("face"):
+		center=node.rect.get_center()
+		radius=maxf(node.rect.size.x,node.rect.size.y)*.51
+	_spark(p,center,radius*2.2,ink,.22*strength)
+	for j in 2:
+		var start=PI*j-.43
+		p.draw_arc(center,radius+1.,start,start+.84,14,Color(NIGHT,.61*strength),3.5,true)
+		p.draw_arc(center,radius,start,start+.84,14,Color(ink,.96*strength),1.8,true)
+	if focus==node.i:
+		_marker(p,center-Vector2(0,radius+15.),18,ink,strength,hero)
 
-func _along(path:PackedVector2Array,progress:float)->Vector2:
-	var span=0.
-	for i in range(2,path.size()):span+=path[i-1].distance_to(path[i])
-	var rest=span*progress
-	for i in range(2,path.size()):
-		var segment=path[i-1].distance_to(path[i])
-		if rest<=segment:return path[i-1].move_toward(path[i],rest)
-		rest-=segment
-	return path[-1]
+func _part_name(p,s:Dictionary,node:Dictionary):
+	var r=node.plate
+	var d=node.record
+	var lit=node.live and selected_strength(node.i)>0.
+	var ink=p.ACCENTS[int(s.hero)].lerp(GOLD,.52) if lit else Color("ffe3b6")
+	if not node.live:ink=Color("b6ada2")
+	var paper=Color("16111bef") if lit else Color("101625d8")
+	p.box(r,Color(paper,.90 if node.live else .64),Color(ink,.78 if lit else .33),5.,1.2)
+	var left=r.position+Vector2(13,1)
+	var title=Rect2(left,Vector2(100,44))
+	p.txt(title,d.name,23,ink,0,true)
+	var label="%d/%d"%[d.hp,d.max_hp] if node.live else "已破"
+	p.txt(Rect2(r.end.x-95.,left.y,83.,44.),label,22,CREAM if node.live else ink,2)
+	if not node.live:return
+	var a=Vector2(r.position.x+10,r.end.y-6)
+	var b=Vector2(r.end.x-10,a.y)
+	p.line(a,b,Color(ink,.19),1.9)
+	p.line(a,a.lerp(b,float(d.hp)/maxi(1,d.max_hp)),ink,2.)
+	if lit:p.diamond(Vector2(r.get_center().x,r.end.y+1),4.2,ink)
 
 func paint(p,s:Dictionary,master:Rect2):
 	if not group and not parts:
@@ -503,48 +491,10 @@ func paint(p,s:Dictionary,master:Rect2):
 		var strength=selected_strength(n)
 		var on=strength>0
 		if parts and n>0:
-			if not node.live and (node.has("detached") or int(s.enemy) in Plates.Wear.SUBJECTS):
-				_name_tag(p,s,node)
-				continue
-			var pos=master.position+master.size*node.mark
-			node.aim=pos
-			var cut=_wire(node,master,int(s.enemy))
-			var elbow=cut[1]
-			var c=color if on else Color("#ffe3ae")
-			p.draw_polyline(cut,Color(INK,.67 if node.live else .36),4.5,true)
-			p.draw_polyline(cut,Color(c,.99 if node.live else .26),2.4 if on else 1.5,true)
-			p.diamond(elbow,5.3,Color(c,1 if node.live else .44))
-			if node.live:
-				var pulse=.5+.5*sin(time*4.3+n)
-				if p._motion:p.dot(_along(cut,fposmod(time*.74+.39*n,1)),3.1,c)
-				if node.has("detached"):
-					# The pearl and inverted scale are painted objects in their
-					# own right. The leader touches the rim, leaving the face clear.
-					var radius=(13. if n==1 else (24. if node.detached>1 else 22.))*master.size.x/300.
-					p.diamond(cut[-1],3.6 if on else 2.7,c)
-					if on:
-						for j in 3:
-							var begin=j*TAU/3.+.5+.11*pulse
-							p.draw_arc(pos,radius+3.+pulse,begin,begin+.96,12,Color(INK,.79),4.1,true)
-							p.draw_arc(pos,radius+3.+pulse,begin,begin+.96,12,c,2.2,true)
-						_marker(p,pos-Vector2(0,radius+22),20,c,strength,hero)
-					_name_tag(p,s,node)
-					continue
-				var r=(18 if on else 12)+pulse*(3.5 if on else 2.5)
-				_spark(p,pos,38 if on else 23,c,.78 if on else .47)
-				p.draw_arc(pos,r,0,TAU,36,Color(INK,.85),4.9,true)
-				p.draw_arc(pos,r,0,TAU,36,c,2.7,true)
-				p.diamond(pos,6.2,CREAM)
-				if focus==n:
-					var tip=pos-Vector2(0,r+19)
-					if node.has("face"):
-						# The blue wire ends near the chin. Place its arrow above
-						# the carved forehead, not directly across the eyes.
-						tip=Vector2(node.rect.get_center().x,node.rect.position.y-14.)
-					_marker(p,tip,21,c,strength,hero)
-			else:
-				p.line(pos-Vector2(6,6),pos+Vector2(6,6),Color(INK,.84),3)
-				p.line(pos-Vector2(6,-6),pos+Vector2(6,-6),Color(INK,.84),3)
+			node.aim=master.position+master.size*node.mark
+			if node.live and on:_part_focus(p,node,master,color,strength,hero)
+			_part_name(p,s,node)
+			continue
 		elif on and node.live:
 			var place=node.rect
 			var c=Vector2(place.get_center().x,place.position.y-17)

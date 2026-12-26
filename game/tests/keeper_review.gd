@@ -1,4 +1,5 @@
 extends SceneTree
+const DISPLAY_SIZES={"wide":Vector2i(1920,1080),"qhd":Vector2i(2560,1440)}
 ## Headless checks read the actual atlas alpha and compare every mechanism,
 ## detached weapon and eye with its drawing. Native runs also take pictures:
 ## godot --path game --audio-driver Dummy --script res://tests/keeper_review.gd -- D:/proof [0,1,2,3,4,5]
@@ -27,15 +28,20 @@ class Booth extends "res://scripts/main.gd":
 	var candidate:Texture2D
 	var candidate_key=""
 	var requested=[]
+	var projected=[]
 	func _read(path):return {"muted":true} if path==SETTINGS else {}
 	func _write(_path,_data):pass
 	func _erase_backup():pass
 	func _tex(key:String):
-		if key.begins_with("head") or key.begins_with("drake") or key=="rivals":requested.append(key)
+		if key.begins_with("head") or key.begins_with("drake") or key=="rivals":
+			# The shadow brush may read the same sheet once to project its silhouette.
+			if board!=null and board._cast._landing.canvas==self:projected.append(key)
+			else:requested.append(key)
 		if candidate and key==candidate_key:return candidate
 		return super._tex(key)
 	func _draw():
 		requested.clear()
+		projected.clear()
 		if survey<0:
 			super._draw()
 			return
@@ -105,24 +111,28 @@ func _matte(art:Image,source:Rect2,anchor:Vector2)->float:
 			if source.has_point(Vector2(q)):opacity=maxf(opacity,art.get_pixelv(q).a)
 	return opacity
 
-func _pearl_clearance(art:Image,source:Rect2,center:Vector2,phase:int):
-	# The whole oscillation fits in a box +/- 5,7. Measure the closest
-	# opaque surface against that box plus the sphere and the ink outline.
-	# The pearl is allowed outside the printed rectangle. Its actual field
-	# visibility is checked separately, in the coordinates of each viewport.
-	var scale=maxf(source.size.x,source.size.y)/300.
-	var origin=source.get_center()+(center-Vector2(150,150))*scale
-	var envelope=Vector2(5.,7.)
-	var radius=(20.5 if phase>1 else 18.3)+1.2
-	var check_box=Rect2(origin-scale*envelope,2.*envelope*scale).grow(scale*(radius+10.)).intersection(source)
-	var space=10.
-	for y in range(floori(check_box.position.y),ceili(check_box.end.y)):
-		for x in range(floori(check_box.position.x),ceili(check_box.end.x)):
-			if art.get_pixel(x,y).a<.35:continue
-			var delta=((Vector2(x+.5,y+.5)-origin).abs()/scale-envelope).max(Vector2.ZERO)
-			space=minf(space,delta.length()-radius)
-	print("%s %s, pearl clearance %.2f units on 300 proof"%[current_key,art.get_size(),space])
-	expect(space>=0.,"pearl intersects a printed claw or body")
+func _pearl_contact(art:Image,source:Rect2,center:Vector2,phase:int):
+	# 以原画的透明通道核对前后关系。珠心前方应留空，珠缘要压在爪尖下。
+	var unit=maxf(source.size.x,source.size.y)/300.
+	var radius=Plates.DragonParts.radius(phase)
+	expect(radius>0 and radius<20,"unexpected pearl radius")
+	expect(Plates.pearl_offset(.7,false)==Vector2.ZERO,"still pearl off centre")
+	for sample in 25:
+		var sway=Plates.pearl_offset(sample*.31,sample>0)
+		expect(sway.length()<.8,"pearl motion left the grip")
+		var origin=source.get_center()+(center+sway-Vector2(150,150))*unit
+		var covered=0
+		var core=0
+		for i in 120:
+			var spoke=Vector2.from_angle(i*TAU/120.)*unit*radius
+			for fraction in [.08,.18,.68,.80,.92]:
+				var at=origin+spoke*fraction
+				if not source.has_point(at):continue
+				var alpha=art.get_pixelv(Vector2i(at)).a
+				if fraction<.4:core+=int(alpha>.2)
+				else:covered+=int(alpha>.75)
+		expect(core<6,"printed claw hides pearl core")
+		expect(covered>=2 and covered<90,"claw must overlap part of the pearl rim")
 
 func _review_transparency():
 	# Inspect every source pixel, excluding mipmaps. A cutout can have an
@@ -209,8 +219,8 @@ func _marks(id:int,phase:int):
 	for i in points.size():
 		var at=points[i]
 		if i==5 and single:
-			expect(at.is_finite(),"invalid independent pearl")
-			_pearl_clearance(atlas,source,at,phase)
+			expect(at.is_finite(),"invalid pearl centre")
+			_pearl_contact(atlas,source,at,phase)
 			continue
 		expect(Rect2(0,0,300,300).has_point(at),"overhanging "+MARK_LABELS[i])
 		expect(_matte(atlas,source,at)>.25,"on transparent pixels: "+MARK_LABELS[i]+" "+str(at))
@@ -221,26 +231,30 @@ func _marks(id:int,phase:int):
 		expect(points[4].distance_to(points[5])>38.,"controls too close")
 		expect(Plates.mechanisms(id,phase)==[points[4]/300.,points[5]/300.],"incorrect target order")
 	var aim=Targeting.new()
-	for upright in [false,true]:
-		var bounds=aim.body(id,651. if upright else 1239.,673. if upright else 554.,420,true,false,upright)
+	for display in DISPLAY_SIZES:
+		var size=Vector2(DISPLAY_SIZES[display])
+		var scale_factor=minf(size.x/1600.,size.y/900.)
+		var margin=(size-Vector2(1600,900)*scale_factor)*.5
+		var bounds=aim.body(id,1239.,554.,420,true,false,false)
 		for i in 26:
 			var when=i/36.
 			var beat=Rig._effort(when,Timecode.FOE_HIT)
-			var pose=Rig.foe(bounds,id,phase,9.8+when,true,beat,upright)
+			var pose=Rig.foe(bounds,id,phase,9.8+when,true,beat,false)
 			expect(is_equal_approx(pose.root.determinant(),1.),"stretched art")
 			if id==16 and single:
-				var field=Rect2(0,222 if upright else 146,900 if upright else 1600,480 if upright else 433)
-				var edge=field.grow(-23.*pose.scale)
-				for ox in [-5.,5.]:
-					for oy in [-7.,7.]:
+				var field=Rect2(margin+Vector2(0,146)*scale_factor,Vector2(1600,433)*scale_factor)
+				var edge=field.grow(-(Plates.DragonParts.radius(phase)+1.)*pose.scale*scale_factor)
+				for ox in [-.8,.8]:
+					for oy in [-.8,.8]:
 						var point=pose.root*Rig.mark(pose.box,points[5]+Vector2(ox,oy))
-						expect(edge.has_point(point),"floating pearl outside usable field")
+						expect(edge.has_point(margin+point*scale_factor),"floating pearl outside usable field "+display)
 			for n in 3:
 				var at=pose.root*Rig.mark(pose.box,points[n])
 				expect(at.distance_to([pose.fire,pose.body,pose.alt][n])<.01,"detached "+MARK_LABELS[n])
-				expect(at.x>0 and at.x<(900 if upright else 1600),"offscreen anchor")
-		var idle=Rig.foe(bounds,id,phase,0.,false,Vector4.ZERO,upright)
-		expect(idle==Rig.foe(bounds,id,phase,77.,false,Vector4.ONE,upright),"low motion drift")
+				var projected=margin+at*scale_factor
+				expect(at.x>0 and at.x<1600 and Rect2(Vector2.ZERO,size).has_point(projected),"offscreen anchor "+display)
+		var idle=Rig.foe(bounds,id,phase,0.,false,Vector4.ZERO,false)
+		expect(idle==Rig.foe(bounds,id,phase,77.,false,Vector4.ONE,false),"low motion drift")
 
 func _frame(capture:bool=false):
 	app.queue_redraw()
@@ -256,23 +270,39 @@ func _save(img:Image,key:String):
 
 func _actual_sheet(id:int,phase:int):
 	if id==14 and phase==1:
-		expect("rivals" in app.requested and "head3" not in app.requested,"classic clock draw")
+		expect(app.requested.count("rivals")==1 and "head3" not in app.requested,"classic clock draw")
+		expect(app.projected.is_empty() or app.projected==["rivals"],"wrong classic clock shadow")
 	elif Plates.available(id,phase):
 		var key=Plates.key(id,phase)
 		expect(app.requested.count(key)==1,"wrong or duplicate plate "+str(app.requested))
+		expect(app.projected.is_empty() or app.projected==[key],"wrong or duplicate shadow "+str(app.projected))
 
-func _inspect_wires(id:int,phase:int):
+func _inspect_labels(id:int,phase:int):
 	var model=Plates.marks(id,phase)
 	var aim=app.board._aim
-	if model.size()!=6 or not aim.parts:return
+	if id not in range(11,17):return
+	expect(aim.parts and aim.slots.size()==3,"missing part targets")
+	if not aim.parts or aim.slots.size()!=3:return
 	var actor=app.board._actor_pose.target
-	var eye=actor.root*Rig.mark(actor.box,model[3])
-	var lines=[]
+	var badges=Rect2(480,65,640,81)
+	var first=aim.slots[1].plate
+	var second=aim.slots[2].plate
+	expect(first.end.x<second.position.x and is_equal_approx(first.position.y,second.position.y),"nameplates overlap or swap places")
+	var anchors=Plates.mechanisms(id,phase)
+	if anchors.is_empty():anchors=(Targeting.FIRST if phase==1 else Targeting.SECOND)[id]
 	for index in [1,2]:
 		var slot=aim.slots[index]
-		var path=aim._wire(slot,actor.box,id)
-		lines.append(path)
-		var anchor=model[index+3]
+		var plate=slot.plate
+		expect(plate.has_area() and badges.encloses(plate),"nameplate outside gap between health bars")
+		expect(not plate.grow(9.*actor.scale).has_point(actor.body),"nameplate covers torso")
+		expect(not plate.grow(24.*actor.scale).has_point(actor.fire),"nameplate covers attack origin")
+		if model.size()>=4:
+			var eye=actor.root*Rig.mark(actor.box,model[3])
+			expect(not plate.grow(9.*actor.scale).has_point(eye),"nameplate covers eye")
+		var picked=app.at(plate.get_center()*app.zoom+app.offset)
+		var active=picked and picked[1]=="aim" and picked[2]==index
+		expect(bool(active)==slot.live,"nameplate selects wrong part")
+		var anchor=anchors[index-1]*300.
 		if index==2 and slot.has("detached"):anchor+=Plates.pearl_offset(app.t,app._motion)
 		var placed=actor.root*Rig.mark(actor.box,anchor)
 		expect(slot.aim.distance_to(placed)<.01,"marker moved off mechanism "+str(index))
@@ -287,21 +317,6 @@ func _inspect_wires(id:int,phase:int):
 		if slot.live and slot.has("detached"):
 			var contact=app.at(placed*app.zoom+app.offset)
 			expect(contact and contact[1]=="aim" and contact[2]==index,"moving mechanism became untouchable")
-			var reach=12. if index==1 else (23. if phase>1 else 21.)
-			expect(absf(path[-1].distance_to(placed)-reach*actor.scale)<.01,"line missed the mechanism rim")
-		for i in range(1,path.size()):
-			var a=path[i-1]
-			var b=path[i]
-			var nearest=Geometry2D.get_closest_point_to_segment(eye,a,b)
-			expect(eye.distance_to(nearest)>9.*actor.scale,"line across the face")
-			if id==13 and index==2:
-				var mouth=actor.fire
-				var near=Geometry2D.get_closest_point_to_segment(mouth,a,b)
-				expect(mouth.distance_to(near)>24.*actor.scale,"blue line across red mask")
-	for i in range(1,lines[0].size()):
-		for j in range(1,lines[1].size()):
-			var at=Geometry2D.segment_intersects_segment(lines[0][i-1],lines[0][i],lines[1][j-1],lines[1][j])
-			expect(at==null,"crossed leaders")
 	for i in aim.slots.size():
 		for j in range(i+1,aim.slots.size()):
 			for a in aim.slots[i].hits:
@@ -373,7 +388,7 @@ func _check_drake(id:int,phase:int):
 	var model=Plates.marks(id,phase)
 	if model.size()!=4:return
 	var actor=app.board._actor_pose.target
-	var viewport=Rect2(0,220 if app.portrait else 145,app.w,488 if app.portrait else 435)
+	var viewport=Rect2(0,145,app.w,435)
 	for i in 4:
 		var point=actor.root*Rig.mark(actor.box,model[i])
 		expect(viewport.has_point(point),"landmark clipped "+str(i))
@@ -419,7 +434,7 @@ func _arena(id:int,phase:int,courier:int=-1):
 	var field=await _frame(true)
 	_actual_sheet(id,phase)
 	_save(field,tracking+"_field")
-	_inspect_wires(id,phase)
+	_inspect_labels(id,phase)
 	_check_drake(id,phase)
 	for h in app.hits:
 		var active=app.at(h[0].get_center()*app.zoom+app.offset)
@@ -436,7 +451,7 @@ func _arena(id:int,phase:int,courier:int=-1):
 		for i in 24:
 			app.t+=.29
 			await _frame()
-			_inspect_wires(id,phase)
+			_inspect_labels(id,phase)
 	var old=f.view().duplicate(true)
 	expect(f.end_turn(),"no real foe order")
 	app.board.feedback(old,f.view(),"end",app.t,-1)
@@ -444,15 +459,17 @@ func _arena(id:int,phase:int,courier:int=-1):
 	var checkpoint=f.save_data().duplicate(true)
 	var proof=sector==5 and (selected.size()==1 and courier<=0)
 	var moments=[.057,.104,.129,.151,.177,.202,.228,.247,.26,.275,.306,.34] if proof else [.07,.108,.177,.26,.316,.51]
-	var view=Rect2i(0,165,390,216) if app.portrait else Rect2i(150,171,1160,311)
-	var cell=Vector2i(390,216) if app.portrait else Vector2i(790,212)
+	# 两种屏幕在同一片逻辑战场取景。
+	var view=Rect2i((app.offset+Vector2(150,171)*app.zoom).round(),(Vector2(1160,311)*app.zoom).round())
+	var cell=Vector2i(790,212)
+	expect(not app.portrait and Rect2i(Vector2i.ZERO,vp.size).encloses(view),"invalid landscape action crop")
 	var grid:Image
 	if proof:grid=Image.create(cell.x*2,cell.y*6,false,Image.FORMAT_RGBA8)
 	for frame in moments.size():
 		var elapsed=moments[frame]
 		app.t=at+elapsed
 		var combat=await _frame(proof or elapsed==.177)
-		_inspect_wires(id,phase)
+		_inspect_labels(id,phase)
 		_check_drake(id,phase)
 		if elapsed==.177:_save(combat,tracking+"_act")
 		if proof:
@@ -492,7 +509,7 @@ func _opera_response():
 	var display=await _frame(true)
 	expect(app.intercepts.armed,"response did not open")
 	_save(display,tracking)
-	var points=[Vector2(214,305),Vector2(296,305)] if app.portrait else [Vector2(1080,413)*app.zoom+app.offset,Vector2(1269,398)*app.zoom+app.offset]
+	var points=[Vector2(1080,413)*app.zoom+app.offset,Vector2(1269,398)*app.zoom+app.offset]
 	for i in 2:
 		app.intercepts.proposal=2-i
 		app.aim_hover=i+1
@@ -502,7 +519,7 @@ func _opera_response():
 			var coord=points[i]
 			expect(app._aim_at(coord)==i+1,"mask regression "+str(coord))
 			expect(app.board._aim.focus==app.intercepts.recipient(before),"response lost its selected recipient")
-			_inspect_wires(13,2)
+			_inspect_labels(13,2)
 			if j==0:_save(await _frame(true),tracking+"_focus_"+str(2-i))
 	app.aim_hover=-1
 	app.intercepts.reset()
@@ -565,10 +582,11 @@ func _start():
 		app.set_process(false)
 		app.set_process_input(false)
 		await _survey()
-		for tall in [false,true]:
-			vp.size=Vector2i(390,844) if tall else Vector2i(1440,810)
+		for display in DISPLAY_SIZES:
+			tag=display
+			vp.size=DISPLAY_SIZES[display]
 			app.size=vp.size
-			tag="phone" if tall else "wide"
+			app._touch_mode=false
 			for id in Order:
 				if Plates.sea(id) not in selected:continue
 				for phase in [1,2]:

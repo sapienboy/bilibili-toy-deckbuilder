@@ -165,44 +165,42 @@ func _letters(p,r):
 	var w=r.size.x
 	var x=r.position.x
 	var y=r.position.y
-	var played=p._record.get("true_ending",false)
-	var ready=p._record.get("true_ready",false)
-	var d=p.v.d if p.screen=="run" else p._checkpoint.get("voyage",{})
-	var marks=Ledger.criteria(d) if not ready else [3,3,1]
-	var title="有你的那一页" if played else ("来自鲸的回信" if ready else "尚未寄出的回信")
+	var played=p.Registry.has_final(p._record) and p._record.get("true_ending",false)
+	var ready=p.Registry.has_final(p._record)
+	var title="有你的那一页" if played else ("箱里有封回信" if ready else "蓝信箱")
+	var rubbing=p.read_hints and not ready
 	p.brush(Rect2(x,y,w,70),title,48,Ink,0)
 	y+=78
-	p.wrap(Rect2(x,y,w,120 if tall else 60),"信箱底下刻着三行字。照着办齐，得赶在同一趟船上。回港时，再看收件人写的是谁。",27 if tall else 23,Gray)
+	var paper=Ledger.letterbox(ready,played,rubbing)
+	p.wrap(Rect2(x,y,w,120 if tall else 60),paper[0],27 if tall else 23,Gray)
 	y+=147 if tall else 77
-	var clues=["岸上、水底、灯下，各有人候信。","给明天的自己，留几封信。","海上还有谁，也赶着送信？"]
-	if p.read_hints or ready:
-		clues=["三封信，各盖一种不同的戳","打赢三场，每场都往下一战寄一张牌","救一回灯鱼，或替纸船办成一桩托运"]
+	var step=124 if tall else 73
 	for i in 3:
-		var step=124 if tall else 73
-		var need=[3,3,1][i]
 		var row=Rect2(x,y,w,step)
 		p.line(row.position,Vector2(row.end.x,row.position.y),LINE)
 		var mid=Vector2(x+34,row.get_center().y)
-		if marks[i]==need:p.panels._seal(p,mid,27,"达",Indigo)
-		else:p.draw_arc(mid,22,0,TAU,40,Gray,1.6,true)
-		p.wrap(Rect2(x+84,y,w-208,step),clues[i],28 if tall else 26,Ink)
-		p.txt(Rect2(row.end.x-108,y,108,step),"%d / %d"%[marks[i],need],28,Rust,1,true)
+		if ready:p.panels._seal(p,mid,24,MARKS[i],SEALS[i])
+		else:
+			p.diamond(mid,9,Gray)
+			p.diamond(mid,5,LETTER)
+		p.wrap(Rect2(x+82,y,w-100,step),paper[i+1],28 if tall else 26,Ink,0)
 		y+=step
 	p.line(Vector2(x,y),Vector2(x+w,y),LINE)
 	y+=40 if tall else 18
 	if ready:
-		p.panels._ribbon(p,Rect2(x+w*.16,y,w*.68,95 if tall else 73),"重温终幕" if played else "回寄第四封信","reel" if played else "puzzle",2,true)
+		p.panels._ribbon(p,Rect2(x+w*.16,y,w*.68,95 if tall else 73),"再读一遍" if played else "拆开回信","reel" if played else "puzzle",2,true)
 	else:
-		p.panels._ribbon(p,Rect2(x+w*.24,y,w*.52,93 if tall else 70),"合上批注" if p.read_hints else "翻看提示","read_hints",-1,false,true)
+		p.panels._ribbon(p,Rect2(x+w*.24,y,w*.52,93 if tall else 70),"收好拓片" if rubbing else "拓下小字","read_hints",-1,false,true)
 	y+=148 if tall else 86
-	p.txt(Rect2(x,y,w,54),"夜班放映室",27 if tall else 23,Indigo,0,true)
+	p.txt(Rect2(x,y,w,54),"灯下旧影",27 if tall else 23,Indigo,0,true)
 	y+=65 if tall else 51
 	for i in 2:
 		var seen=i==0 or p._record.get("seen_1",false)
 		var box=Rect2(x+w*i*.504,y,w*.492,r.end.y-y)
-		p.picture(box,"cinema",i,1,3,false,5)
+		if seen:p.picture(box,"cinema",i,1,3,false,5)
+		else:p.draw_rect(box,Indigo)
 		p.draw_rect(box,Color("021221").lerp(Color("222323"),.5)*Color(1,1,1,.30 if p.hover(box) and seen else .61))
-		p.brush(box.grow(-12),CHAPTERS[i] if seen else "到第三章时再看",36 if tall else 32,LETTER)
+		p.brush(box.grow(-12),CHAPTERS[i] if seen else "尚未寄达",36 if tall else 32,LETTER)
 		p.hit(box,"reel",i,seen)
 
 func _receipt(p):

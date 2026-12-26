@@ -94,11 +94,12 @@ static func _table(p,r:Rect2,hero:int)->void:
 	var rim=Color(dye[3])
 	var start=r.position.y
 	var wing=145. if p.portrait else 172.
-	var top=Rect2(0,start-39,r.size.x,39)
+	var margin=preload("res://scripts/foundation.gd").gutter(p)
+	var top=Rect2(-margin,start-39,r.size.x+margin*2.,39)
 	p.shade(top,Color(deep,0.),deep)
-	p.draw_rect(r,deep)
-	print_plate(p,"mat",hero,r,0,Color(Color.WHITE,.31))
-	p.shade(r,Color(deep,.91),Color(deep,.17))
+	p.draw_rect(r.grow_individual(margin,0,margin,0),deep)
+	print_plate(p,"mat",hero,r.grow_individual(margin,0,margin,0),0,Color(Color.WHITE,.31))
+	p.shade(r.grow_individual(margin,0,margin,0),Color(deep,.91),Color(deep,.17))
 	for side in [-1,1]:
 		var x=r.end.x-wing if side>0 else 0.
 		var rect=Rect2(x,r.end.y-wing*1.42,wing,wing*1.42)

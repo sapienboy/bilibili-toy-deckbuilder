@@ -28,7 +28,7 @@ class Desk extends "res://scripts/canvas.gd":
 			if not font.has_char(c.unicode_at(0)):missing[c]=1
 		var sz=roundi(fs)
 		if _width(message,sz)>r.size.x:sz=floori(sz*r.size.x/_width(message,sz))
-		if sz<(27 if portrait else 19):small[message]=sz
+		if sz<19:small[message]=sz
 	func txt(r:Rect2,message:String,fs:float,color:Color,align:int=1,bold:bool=false):
 		_check(r,message,fs)
 		super.txt(r,message,fs,color,align,bold)
@@ -47,6 +47,8 @@ class Post extends "res://scripts/main.gd":
 		return true
 	func _erase_backup():pass
 
+const SIZES={"wide":Vector2i(1600,900),"tablet":Vector2i(1280,800),"phone":Vector2i(844,390),"phone_740":Vector2i(740,360)}
+var device="wide"
 var p
 var vp:SubViewport
 var out=""
@@ -69,7 +71,7 @@ func sample(i:int)->Dictionary:
 		"region":["回信港","倒悬戏台","无昼钟庭","选海图","鲸骨星海"][i],
 		"title":["航海图","戏偶女王","钟表巨人","选择启航地","闯关 · 选一张升级牌"][i],
 		"clock":"122:43","hp":139,"max_hp":174,"turn":[0,15,109,0,0][i],
-		"stamp":"先前存档" if i==3 else "12月27日 01:08","level":["旅人","领航","险途"][i%3],
+		"stamp":"先前存档" if i==3 else "12月27日 01:08","level":preload("res://scripts/sea_trials.gd").NAMES[i+1],
 		"seed":2147483647,"previous":i==2}
 
 func shot(mode:String,picks:Array,tab:int=-1,chosen:int=-1,label:String=""):
@@ -79,6 +81,7 @@ func shot(mode:String,picks:Array,tab:int=-1,chosen:int=-1,label:String=""):
 	p.queue_redraw()
 	await RenderingServer.frame_post_draw
 	frames+=1
+	check(not p.portrait and p.w==1600 and p.h==900 and p.size==Vector2(vp.size),"wrong landscape canvas")
 	check(state==p.entries,"paint modified entries")
 	var expected=[["back",-1]]
 	if tab>=0:expected.append(["slot_mode",tab])
@@ -97,13 +100,15 @@ func shot(mode:String,picks:Array,tab:int=-1,chosen:int=-1,label:String=""):
 	check(expected.is_empty(),"missing "+str(expected))
 	if out!="" and label!="":
 		var dest=out.path_join(prefix+"_"+label+".png")
-		check(vp.get_texture().get_image().save_png(dest)==OK,"saving "+dest)
+		var image=vp.get_texture().get_image()
+		check(image.get_size()==vp.size and image.save_png(dest)==OK,"saving "+dest)
 
 func _frame(expected:String,label:String="",step:float=.45):
 	p.t+=step
 	p.queue_redraw()
 	await RenderingServer.frame_post_draw
 	frames+=1
+	check(not p.portrait and p.w==1600 and p.h==900 and p.size==Vector2(vp.size),"wrong live canvas")
 	check(p.modal==expected,"expected modal "+expected+", got "+p.modal)
 	if p.modal in p.SaveSlots.PAGES:
 		for h in p.hits:
@@ -111,7 +116,8 @@ func _frame(expected:String,label:String="",step:float=.45):
 			check(p.at(h[0].get_center()*p.zoom+p.offset)==h,"live target blocked")
 	if out!="" and label!="":
 		var dest=out.path_join(prefix+"_"+label+".png")
-		check(vp.get_texture().get_image().save_png(dest)==OK,"saving "+dest)
+		var image=vp.get_texture().get_image()
+		check(image.get_size()==vp.size and image.save_png(dest)==OK,"saving "+dest)
 
 func _tap(action:String,arg:int=-1):
 	for h in p.hits:
@@ -119,7 +125,7 @@ func _tap(action:String,arg:int=-1):
 		var pos=h[0].get_center()*p.zoom+p.offset
 		for down in [true,false]:
 			var event
-			if p.portrait or vp.size.y<=390:
+			if device!="wide":
 				event=InputEventScreenTouch.new()
 				event.index=1
 			else:
@@ -139,12 +145,15 @@ func _key(code:int):
 		event.pressed=down
 		vp.push_input(event,true)
 
-func _journey(dim:Vector2i):
-	prefix=str(dim.x)+"_live"
+func _journey(label:String):
+	device=label
+	var dim=SIZES[label]
+	prefix=label+"_live"
 	vp.size=dim
 	p=Post.new()
-	p.size=dim
 	vp.add_child(p)
+	p.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	p.size=dim
 	p.set_process(false)
 	p.crew=1
 	p.start_run()
@@ -250,11 +259,13 @@ func _run():
 	root.add_child(vp)
 	p=Desk.new()
 	vp.add_child(p)
-	for dim in [Vector2i(1600,900),Vector2i(900,1600),Vector2i(390,844),Vector2i(844,390)]:
+	for label in SIZES:
+		device=label
+		var dim=SIZES[label]
 		vp.size=dim
 		p.size=dim
 		for printed in [false,true]:
-			prefix=str(dim.x)+("_print" if printed else "_ink")
+			prefix=label+("_print" if printed else "_ink")
 			p.set_typeface(printed)
 			p.screen="run"
 			p.v.d.stage="battle"
@@ -291,7 +302,7 @@ func _run():
 	check(p.small.is_empty(),"small type "+str(p.small))
 	p.queue_free()
 	await process_frame
-	for dim in [Vector2i(1600,900),Vector2i(390,844),Vector2i(844,390)]:await _journey(dim)
+	for label in SIZES:await _journey(label)
 	print("Save desk | ",frames," frames, ",checks," checks, ",errors," errors.")
 	vp.queue_free()
 	await process_frame

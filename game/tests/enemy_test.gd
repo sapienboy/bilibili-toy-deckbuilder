@@ -470,14 +470,14 @@ func _late_orders():
 		check(Foes.pursuit_rate(create_fight(id).s)==0,"early encounters and patrols "+str(id))
 	for id in [13,36,109,47]:
 		for difficulty in 3:
-			check(Foes.pursuit_rate(create_fight(id,0,9173,[],difficulty).s)==[0,4,5][difficulty],"pursuit band "+str(id))
+			check(Foes.pursuit_rate(create_fight(id,0,9173,[],difficulty).s)==[0,4,4][difficulty],"pursuit band "+str(id))
 	var f=scenario(109,1,2)
 	_cast(f,[1,1,1,1,1,1,1,1])
 	var w=f.view()
 	check(w.stars==2 and w.hits==3 and w.per_hit==16,"8 base, 4 from stars and 4 pursuit per hit")
-	check(w.next_intent=="吞梦 37*","no leftover pursuit in forecast")
+	check(w.next_intent=="若未换幕 · 吞梦 · 现在收手预计3星*","forecast held stars and conditional move")
 	check(f.end_turn() and f.s.last_attack.per_hit==16 and f.s.last_attack.hits==3,"same three attacks")
-	check(f.view().intent==w.next_intent.trim_suffix("*") and f.s.played==0,"held stars, fresh play count")
+	check(f.view().intent=="吞梦 37" and f.s.stars==3 and f.s.played==0,"held stars, fresh play count")
 	f=scenario(109,1,3)
 	_cast(f,[2,2,2,2,2,2,2])
 	check(f.s.stamps==[2] and f.view().per_hit==0,"interrupted song cannot pursue")
@@ -490,7 +490,7 @@ func _late_orders():
 	f.s.foe_hp=floori(f.s.foe_max*.5)
 	var forecast=f.view().next_intent
 	check(f.end_turn() and f.s.stars==2 and f.s.weak==1,"phase reset and weakening relic")
-	check(forecast=="鲸歌 31*" and f.view().intent=="鲸歌 31","forecast uses the next phase and its stars")
+	check(forecast=="换幕后 · 鲸歌 · 现在收手预计2星*" and f.view().intent=="鲸歌 31","forecast uses the next phase and its stars")
 	for id in [110,111]:
 		f=scenario(id,1,1)
 		var before=f.view().per_hit
@@ -520,7 +520,7 @@ func _long_turn_stops():
 		check(fork.load_data(JSON.parse_string(JSON.stringify(f.save_data()))) and fork.view()==w,"identical stop on reload")
 		check(w.per_hit==attacks[i] and w.incoming==losses[i],"announced attack on card "+str(w.played))
 		check(fork.end_turn() and w.hp-fork.s.hp==losses[i] and fork.s.last_attack.per_hit==w.per_hit,"resolved stop "+str(w.played))
-		check(fork.s.stamps==w.stamps and fork.view().intent==w.next_intent.trim_suffix("*"),"stamps carry, pursuit resets")
+		check(fork.s.stamps==w.stamps and w.next_intent=="若未换幕 · 鲸歌 · 现在收手预计1星*" and fork.s.stars==1 and fork.view().intent=="鲸歌 10×3","stamps carry, pursuit resets")
 	f=Route.open("K3.8").fight
 	for key in ">cdcb<cbbb2bcdaba":check(Route.move(f,key),"pearl opening "+key)
 	check(f.s.played==14 and f.s.block==81 and f.view().per_hit==53 and f.s.foe_block==0,"25 cap, no pearl armor")

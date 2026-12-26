@@ -6,13 +6,9 @@ const EXPECTED={
 }
 
 func _cases():
-	for dim in [Vector2i(1600,900),Vector2i(900,1600),Vector2i(390,844)]:
-		prefix="wide" if dim.x==1600 else ("tall" if dim.x==900 else "phone")
-		vp.size=dim
-		p.size=dim
-		await process_frame
-		await process_frame
-		await _dragon(dim.y>dim.x)
+	for device in SCREENS:
+		await display_case(device)
+		await _dragon(touch_input())
 		for item in [["A1.6",0,4,4],["C2.8",19,2,2],["C2.8",22,0,2],["E3.7",17,5,5],["H3.8",6,9,9]]:
 			await load_scene(item[0],item[1])
 			await _read_meter(item[0]+"_"+str(item[1]),item[2],item[3])
@@ -57,7 +53,7 @@ func _read_meter(label:String,balance:int,capacity:int,reserved:int=0):
 	await frame(label)
 	var w=p.fight.view()
 	check(w.energy==balance and w.energy_capacity==capacity,label+" balance or peak")
-	var radius=37. if p.portrait else 45.
+	var radius=45.
 	var center=Vector2.ZERO
 	for word in p.texts:
 		var rect:Rect2=word[1]

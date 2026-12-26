@@ -26,9 +26,13 @@ var print_type=false
 var paper_noise
 var w: float = 1600.0
 var h: float = 900.0
-var portrait = false
+# Historical drawing branches are unreachable in the shipping layout.
+const portrait=false
 var t: float = 0
 var zoom: float = 1
+var pocket=false
+var ink_plane=Transform2D.IDENTITY
+var _small_metrics={}
 var offset = Vector2.ZERO
 var mouse = Vector2(-999,-999)
 var hits = []
@@ -70,6 +74,9 @@ func set_typeface(printed:bool):
 	_wraps.clear()
 	queue_redraw()
 
+func _touch_host()->bool:
+	return OS.has_feature("mobile") or (OS.has_feature("web") and (OS.has_feature("web_android") or OS.has_feature("web_ios") or DisplayServer.is_touchscreen_available()))
+
 func begin_canvas():
 	hits.clear()
 	# Only release plates that were not visible together in a single frame.
@@ -79,18 +86,14 @@ func begin_canvas():
 	_pinned.clear()
 	_help_layer = false
 	if size.x < 1 or size.y < 1: return
-	portrait = size.y > size.x * 1.13
-	if portrait:
-		w = 900.0
-		h = 1600.0
-	else:
-		w = 1600.0
-		h = 900.0
+	w=Foundation.TABLE.x
+	h=Foundation.TABLE.y
 	zoom = minf(size.x/w, size.y/h)
 	offset = (size - Vector2(w,h) * zoom) / 2
 	draw_set_transform(Vector2.ZERO)
 	draw_rect(Rect2(Vector2.ZERO,size),Color("061122"))
-	draw_set_transform(offset,0,Vector2.ONE*zoom)
+	pocket=zoom<.68 or (_touch_host() and size.x>1.78*size.y)
+	set_print_transform(offset,0,Vector2.ONE*zoom)
 	mouse = (get_local_mouse_position()-offset)/zoom
 
 func hit(r:Rect2, action:String, arg:int=-1, enabled:bool=true):
@@ -115,7 +118,42 @@ func brush(r:Rect2,text:String,fs:float,color:Color,align:int=1):
 	elif fs>=60 and not print_type and text in Foundation.HEROES:face=title_font
 	_typeset(face,r,text,fs,color,align)
 
+func set_print_transform(at_point:Vector2,angle:float,factor:Vector2):
+	ink_plane=Transform2D(angle,factor,0.,at_point)
+	draw_set_transform_matrix(ink_plane)
+
+# A small display needs native glyphs. Drawing the desktop type at less
+# than half its intended size drops entire strokes from complex characters.
+func _device_line(face:Font,r:Rect2,text:String,px:int,color:Color,align:int):
+	var extent=face.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x
+	var origin=r.position.x+(r.size.x-extent)*align*.5
+	var baseline=r.get_center().y+(face.get_ascent(px)-face.get_descent(px))*.5
+	draw_set_transform(Vector2.ZERO)
+	draw_string(face,Vector2(roundf(origin),roundf(baseline)),text,HORIZONTAL_ALIGNMENT_LEFT,-1,px,color)
+	draw_set_transform_matrix(ink_plane)
+
+func _physical_line(face:Font,r:Rect2,text:String,fs:float,color:Color,align:int)->bool:
+	if not pocket or absf(ink_plane.x.y)>.0001 or r.size.y<=0:return false
+	var actual=ink_plane*r
+	var scale=ink_plane.x.x
+	var nominal=fs*scale
+	var px=maxi(1,roundi(minf(actual.size.y,maxf(nominal,minf(27.*scale,13.))))) if nominal<18. else roundi(nominal)
+	if face==brush_font and px<18:face=font
+	if face==strong_font and px<=12:face=font
+	var key=[face.get_instance_id(),text,px,roundi(actual.size.x*10.)]
+	if _small_metrics.has(key):px=_small_metrics[key]
+	else:
+		var measured=face.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x
+		if measured>actual.size.x+.3:
+			px=maxi(1,ceili(px*actual.size.x/measured))
+			while px>1 and face.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x>actual.size.x+.35:px-=1
+		if _small_metrics.size()>2800:_small_metrics.clear()
+		_small_metrics[key]=px
+	_device_line(face,actual,text,px,color,align)
+	return true
+
 func _typeset(face:Font,r:Rect2,text:String,fs:float,color:Color,align:int):
+	if _physical_line(face,r,text,fs,color,align):return
 	var f=maxi(1,roundi(fs))
 	var extent=face.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,f).x
 	if extent>r.size.x:
@@ -198,6 +236,7 @@ func txt(r:Rect2,text:String,fs:float,color:Color,align:int=1,bold:bool=false):
 		_typeset(brush_font if plate else strong_font,r,text,fs,color,align)
 		return
 	var f=maxi(1,roundi(fs))
+	if _physical_line(font,r,text,fs,color,align):return
 	var width = _width(text,f)
 	if width>r.size.x:
 		f=maxi(1,floori(f*r.size.x/width))

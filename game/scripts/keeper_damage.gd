@@ -7,11 +7,15 @@ const Clocks=preload("res://scripts/broken_clocks.gd")
 const Shell=preload("res://scripts/broken_shell.gd")
 const Sails=preload("res://scripts/broken_sails.gd")
 const Whale=preload("res://scripts/broken_whale.gd")
+const Inset=preload("res://scripts/keeper_insets.gd")
 const SUBJECTS=[11,12,13,14,15]
 # First launch, second launch. A zero is the permanent beak or mouth.
 const SOCKETS={11:[2,1],12:[0,1],13:[1,2],14:[1,2],15:[0,1]}
 static var _last_key=-1
-static var _stamp={}
+# Canvas commands retain texture RIDs, not the ImageTexture objects. During
+# a reveal both costumes can be on the same canvas before either is flushed.
+static var _prints={}
+static var _draw_frame=-1
 
 static func mask(s:Dictionary)->int:
 	if int(s.get("enemy",-1)) not in SUBJECTS:return 0
@@ -77,6 +81,7 @@ static func _make(id:int,phase:int,bits:int,hull:PackedVector2Array,uv:Transform
 		14:recipe=Clocks.compose(phase,bits)
 		15:recipe=Whale.compose(phase,bits)
 	if recipe.is_empty():return {}
+	Inset.fit(recipe,id,phase,bits)
 	var retained=[hull]
 	for cut in recipe.cuts:
 		var next=[]
@@ -107,10 +112,15 @@ static func _make(id:int,phase:int,bits:int,hull:PackedVector2Array,uv:Transform
 static func paint(p,painter,r:Rect2,id:int,phase:int,bits:int,tex:Texture2D,
 		hull:PackedVector2Array,uv:Transform2D)->bool:
 	var key=id*100+phase*10+bits
-	if _last_key!=key:
-		_stamp.clear()
-		_stamp=_make(id,phase,bits,hull,uv)
-		_last_key=key
+	var frame=Engine.get_frames_drawn()
+	if _draw_frame!=frame:
+		for old in _prints.keys():
+			if _prints[old].frame<frame-1:_prints.erase(old)
+		_draw_frame=frame
+	if not _prints.has(key):_prints[key]={"frame":frame,"plate":_make(id,phase,bits,hull,uv)}
+	_prints[key].frame=frame
+	_last_key=key
+	var _stamp=_prints[key].plate
 	if _stamp.is_empty() or _stamp.planes.is_empty():return false
 	var at=Transform2D(0.,r.size/300.,0.,r.position)
 	var window=Rect2(at*_stamp.window.position,_stamp.window.size*r.size/300.)

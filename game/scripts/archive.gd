@@ -3,7 +3,8 @@ extends RefCounted
 ## Only draw and register targets here. All modal navigation belongs to Main.
 const Reliquary = preload("res://scripts/reliquary.gd")
 const Case = preload("res://scripts/guild_skin.gd")
-const TABS = ["卡牌","信物","敌人","档案","邮戳","结局"]
+const Words=preload("res://scripts/foundation.gd")
+const TABS = ["卡牌",Words.KEEPSAKE,"敌人","档案","邮戳",Words.CORRESPONDENCE]
 const BLUE = Color("#102539")
 const NAVY = Color("#081728")
 const WINE = Color("#862822")
@@ -17,7 +18,7 @@ const PENCIL = Color("#634432")
 const JADE = Color("#13534f")
 const STAMP_INKS = [Color("#a03621"),Color("#914626"),Color("#6a4060"),Color("#795028"),Color("#234362"),Color("#17614f")]
 const PORT_NAMES = {"fight":"遭遇","elite":"精英","event":"奇遇","camp":"休整","shop":"商店","chest":"宝藏","boss":"首领","commission":"委托"}
-const CLUES = ["三封信都寄回岸上。","三封信都交给大海。","为每一封信都留一盏灯。","恰好两封寄回岸上。","恰好两封交给大海。","恰好两封留在灯下。","试过三种寄法，海里还少了一位朋友。","三种寄法都试过了。还有谁能帮着送这封信？"]
+const CLUES = ["纸角有一粒干硬的米。","封皮上压着朵槐花。","灯芯落下一截，烫穿了信纸。","封口处有两道浅浅的指痕。","闻得出一点糯米香。","纸边沾了几星油。","这里留着一行空白。","信封背面，一道银光倏地游了过去。"]
 const MANUAL=preload("res://scripts/field_notes.gd").PAGES
 const INLAYS = """
 <defs>
@@ -570,7 +571,7 @@ func _stamps(p):
 	var pos=sheet.position
 	var cx=sheet.get_center().x
 	var total=p._record.get("unlocked",[]).size()
-	var summary="收藏 %d/48    送达 %d 次    结局 %d/8"%[collected.size(),int(p._record.get("wins",0)),total]
+	var summary="收藏 %d/48    送达 %d 次    回信 %d/8"%[collected.size(),int(p._record.get("wins",0)),total]
 	p.brush(Rect2(pos.x+38,pos.y+20,sheet.size.x-76 if tall else 480,62),p.v.region(page).name+"邮印",42,DARK,1 if tall else 0)
 	var sx=pos.x+33 if tall else cx-150
 	p.txt(Rect2(sx,pos.y+(79 if tall else 25),sheet.end.x-sx-40,53),summary,26,PENCIL,1 if tall else 2)
@@ -618,11 +619,11 @@ func _epilogues(p):
 		_seal(p,portrait.get_center(),70,"封")
 	var count="回信 %d / 8    ·    各留最近一封"%album.size()
 	p.txt(Rect2(portrait.position.x,portrait.end.y+7,portrait.size.x,51),count,23,PENCIL)
-	var played=p._record.get("true_ending",false)
-	var ready=p._record.get("true_ready",false)
+	var played=p.Registry.has_final(p._record) and p._record.get("true_ending",false)
+	var ready=p.Registry.has_final(p._record)
 	var clue="蓝信箱底刻了几行小字。拿到灯下照照。"
-	if played:clue="鲸的回信已送达，可在灯下重温终幕。"
-	elif ready:clue="鲸在等你回寄第四封信。"
+	if played:clue="值夜簿就搁在灯下。"
+	elif ready:clue="蓝信箱的门关不上了，像是卡着什么。"
 	var button=Rect2(118,658,239,80) if tall else Rect2(128,657,206,76)
 	_tool(p,button,"灯下回信","office",2,"red" if ready and not played else "blue")
 	var end=782 if tall else 716
@@ -918,15 +919,21 @@ func _settings(p,name:String,r:Rect2):
 		_tool(p,Rect2(cx-308,y+420,201,79),"存档","save")
 		_tool(p,Rect2(cx-100,y+420,201,79),"读档","load")
 		_tool(p,Rect2(cx+107,y+420,201,79),"字样·"+("印本" if p.print_type else "手书"),"typeface")
-		_tool(p,Rect2(cx-308,y+516,616,82),"继续航行","back",-1,"gold")
+		_tool(p,Rect2(cx-308,y+516,201,82),Words.TRIAL_HEADING,"trial_rules")
+		if p.video.host:
+			_tool(p,Rect2(cx-100,y+516,201,82),"分辨率","video")
+			_tool(p,Rect2(cx+107,y+516,201,82),"继续航行","back",-1,"gold")
+		else:_tool(p,Rect2(cx-100,y+516,408,82),"继续航行","back",-1,"gold")
 		_tool(p,Rect2(cx-308,y+609,386,82),"保存并返回邮局","home")
 		_tool(p,Rect2(cx+90,y+609,218,82),"放弃本局","abandon",-1,"red")
-		p.txt(Rect2(cx-321,y+704,642,45),"航程编号 "+str(p.v.d.seed_value)+"    ·    航行 "+p.clock_text(),22,SILVER)
+		p.txt(Rect2(cx-321,y+704,642,45),(p.LEVELS[0] if p.v.d.get("old_course",false) else p.LEVELS[p.difficulty])+"   ·   航程编号 "+str(p.v.d.seed_value)+"    ·    航行 "+p.clock_text(),22,SILVER)
 	else:
 		_tool(p,Rect2(cx-308,y+321,616,83),"切换字样 · "+("印本" if p.print_type else "手书"),"typeface")
 		_seal(p,Vector2(cx-216,y+467),38,"鲸")
 		p.txt(Rect2(cx-163,y+430,452,74),"鲸落邮局  ·  "+str(ProjectSettings.get_setting("application/config/version")),31,HONEY,0)
-		p.wrap(Rect2(cx-266,y+515,532,92),"按 M 键开关声音。桌面版按 F11 切换全屏。",24,WHITE,1)
+		if p.video.host:
+			_tool(p,Rect2(cx-308,y+520,616,83),"分辨率   ·   "+p.video.describe(p.video.host.size),"video")
+		else:p.wrap(Rect2(cx-266,y+515,532,92),"按 M 键开关声音。画面随窗口大小调整。",24,WHITE,1)
 		if p.screen=="home" and not OS.has_feature("web"):
 			_tool(p,Rect2(cx-308,y+636,214,86),"制作与许可","licenses")
 			_tool(p,Rect2(cx-86,y+636,193,86),"退出游戏","quit")
@@ -990,10 +997,10 @@ func overlay(p,name:String):
 	var tall=p.portrait
 	var bounds=folio_bounds(p)
 	if not large:
-		var wh=Vector2(760,783 if name in ["pause","options"] else 481)
+		var wh=Vector2(760,783 if name in ["pause","options","video"] else 481)
 		bounds=Rect2((Vector2(p.w,p.h)-wh)*.5,wh)
 	var title={
-		"pause":"暂停航行","help":"随船手记" if p.overlay_index!=-2 else "手记目录","options":"设置","replace":"重新启程？","licenses":"制作与许可",
+		"video":"分辨率","pause":"暂停航行","help":"随船手记" if p.overlay_index!=-2 else "手记目录","options":"设置","replace":"重新启程？","licenses":"制作与许可",
 		"abandon":"放弃本次投递？","card":"信笺详情","deck":"本局牌组","journal":"航行日志",
 		"owned":"随身信物","relic_detail":"信物详情","send":"寄给下一场战斗","buffs":"本战状态","port":"航线预览"
 	}.get(name,"鲸落邮局")
@@ -1013,6 +1020,7 @@ func overlay(p,name:String):
 		"owned": _relics(p,p.v.d.relics,true)
 		"port": _port(p,bounds)
 		"send","replace","abandon": _confirm(p,name,bounds)
+		"video":p.video.paint(p,self,bounds)
 		"pause","options": _settings(p,name,bounds)
 
 # Archive bindery.

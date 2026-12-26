@@ -2,7 +2,7 @@ extends SceneTree
 ## Fixed itinerary comparisons. A baseline spends on attacks, a second pilot
 ## actually reads the public intent, suit order, card preview and ability menu.
 ## Neither peeks at a shuffle, scores saves by simulating branches or retries.
-## -- [A-H] [0-2] [rush|read] [trace] to isolate one voyage.
+## -- [A-H] [1-5] [rush|read] [trace] to isolate one voyage.
 const Replay=preload("res://tests/route_bookmark.gd")
 const Book=preload("res://scripts/book.gd")
 const RULES=preload("res://scripts/foundation.gd")
@@ -18,7 +18,7 @@ func _init():
 	trace="trace" in args
 	for key in args:
 		if key.begins_with("report="):capture=key.substr(7)
-	for diff in 3:
+	for diff in range(1,6):
 		if args.size()>1 and args[1].is_valid_int() and diff!=int(args[1]):continue
 		for style in ["rush","read"]:
 			if args.size()>2 and args[2] in ["rush","read"] and style!=args[2]:continue

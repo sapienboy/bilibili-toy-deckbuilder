@@ -135,7 +135,7 @@ func _glide():
 func _mouse():
 	var count=seats.size()
 	var detailed=1
-	var bottom_left=_row_width()
+	var middle=floori(count*.5)
 	for i in count:
 		move(seats[i])
 		await _inspect("",.035)
@@ -143,7 +143,7 @@ func _mouse():
 		if i==floori(count*.5):label="middle"
 		await _inspect(label)
 		_front(i)
-		if not visible.has(i) or i not in [0,detailed,bottom_left,count-1]:continue
+		if not visible.has(i) or i not in [0,detailed,middle,count-1]:continue
 		var raised:Rect2=visible[i].face
 		var top=Vector2(raised.get_center().x,raised.position.y+8)*p.zoom+p.offset
 		for step in 8:
@@ -190,12 +190,60 @@ func _touch():
 			move(seats[j],true)
 			await _inspect("",.07)
 			_expect(not p.lifting and p.scrub_index==j,"scrub switched row or lifted")
+			_expect(not p._reading_card,"slow swipe opened the magnifier")
 		button(seats[end-1],false,true)
 		await _inspect("swipe" if end==seats.size() else "")
 		_front(end-1)
 		_expect(p.selected==end-1 and p.fight.save_data()==saved,"swipe committed a card")
 		key(KEY_ESCAPE)
 		await _inspect()
+
+func _hold_to_read():
+	click("hand",0,true)
+	await _inspect("",.1)
+	var prior=p.selected
+	_expect(prior==0,"missing selection before hold")
+	button(seats[9],true,true)
+	await _inspect("read_short",.31)
+	_expect(not p._reading_card and p.scrub_index==9,"short hold opened the magnifier")
+	p.cards.draws.clear()
+	await frame(title+"_magnified",.06)
+	_expect(p._reading_card and not p.lifting and p.scrub_index==9,"stationary hold did not enlarge card ten")
+	_expect(p.cards.draws.size()==seats.size()+1,"hold must show a single additional face")
+	if p.cards.draws.size()==seats.size()+1:
+		var lens=p.cards.draws.back()
+		var original=originals[9]
+		_expect(lens.id==original.id and lens.face==Rect2(Vector2.ZERO,original.face.size),"magnifier changed the paper")
+		_expect(_same_ink(lens.ink,original.ink),"magnifier reflowed the print or seals")
+	for j in seats.size():_expect(pos("hand",j)==seats[j],"magnifier displaced a swipe lane")
+	button(seats[9],false,true)
+	await _inspect("read_close",.1)
+	_expect(not p._reading_card and p.pointer_id==-2 and p.selected==prior,"read release lost the prior selection")
+	_expect(p.fight.save_data()==saved,"reading spent a card")
+	key(KEY_ESCAPE)
+	await _inspect()
+
+func _hold_to_play():
+	await load_scene("G3.7",4)
+	p.board.skip_intro(p.t)
+	await frame()
+	var start=pos("hand",0)
+	var field=Vector2(473,605)*p.zoom+p.offset
+	var expected=Bookmark.Fight.new()
+	_expect(expected.load_data(saved.duplicate(true)) and expected.play(0),"hold play reference")
+	for cancel in [true,false]:
+		button(start,true,true)
+		await frame("",.4)
+		_expect(p._reading_card and p.scrub_index==0,"left edge hold did not open")
+		move(field,true)
+		await frame("",.1)
+		_expect(p.lifting and p.scrub_index==0 and p._inside_field(p.finger_pos),"hold blocked a drag")
+		if cancel:move(start,true)
+		button(start if cancel else field,false,true)
+		await frame()
+		_expect(not p._reading_card and p.pointer_id==-2 and not p.lifting,"release kept a magnified card")
+		if cancel:_expect(p.selected==-1 and p.fight.save_data()==saved,"hold and return spent a card")
+		else:_expect(p.fight.save_data()==expected.save_data(),"hold and drag played the wrong card")
 
 func _keys():
 	move(seats.back())
@@ -218,7 +266,7 @@ func _keys():
 
 func _cancel(touch:bool):
 	var start=seats.back()
-	var end=Vector2(469,916 if p.portrait else 596)*p.zoom+p.offset
+	var end=Vector2(469,596)*p.zoom+p.offset
 	var before=p.selected
 	button(start,true,touch)
 	move(end,touch)
@@ -245,7 +293,7 @@ func _ticket():
 	move(seats[0])
 	await _inspect("left")
 	_front(0)
-	click("intercept",-1,p.portrait)
+	click("intercept",-1,touch_input())
 	await frame("ticket_open")
 	_expect(p.intercepts.armed and pos("hand").x<0 and p.board.lift_index==-1,"hand remained above delivery")
 	key(KEY_ESCAPE)
@@ -256,7 +304,7 @@ func _ticket():
 
 func _drop_over_header():
 	var clasp=pos("owned")
-	var touch=p.portrait
+	var touch=touch_input()
 	button(seats[0],true,touch)
 	move(clasp,touch)
 	await _inspect("",.1)
@@ -266,7 +314,7 @@ func _drop_over_header():
 	_expect(p.modal=="" and p.fight.save_data()==saved,"drop opened the relics or played a card")
 
 func _touch_seal():
-	# On a narrow screen the first suit seal extends past the next seat.
+	# On a full row the raised corner can extend past the next seat.
 	# A second tap on the raised stamp must play the card actually shown.
 	click("hand",0,true)
 	await _inspect("seal")
@@ -301,19 +349,18 @@ func _hand(tag:String,actions:int,n:int):
 	await _inspect("quiet",.03)
 	_front(1)
 	_expect(p.fight.save_data()==saved,"inspection changed the bookmark")
-	if n==10:await _touch_seal()
+	if n==10:
+		if touch_input():await _hold_to_read()
+		await _touch_seal()
+		if touch_input():await _hold_to_play()
 	print(prefix," ",spot," errors by type ",report)
 	report.clear()
 
 func _cases():
 	p.cards=Trace.new()
-	for size in [Vector2i(1600,900),Vector2i(900,1600),Vector2i(390,844)]:
-		prefix="wide" if size.x==1600 else ("tall" if size.x==900 else "phone")
-		vp.size=size
-		p.size=size
-		await process_frame
-		await process_frame
+	for device in SCREENS:
+		await display_case(device)
 		await _hand("G3.7",4,10)
 		await _hand("K3.8",0,5)
-		if p.portrait:await _hand("K3.8",3,3)
+		if touch_input():await _hand("K3.8",3,3)
 		await _ticket()

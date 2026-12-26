@@ -47,6 +47,7 @@ func prepare(e:Dictionary,old:Dictionary,new:Dictionary)->void:
 	e.enemy=int(old.enemy)
 	e.base=int(old.get("base_enemy",old.enemy))
 	e.unleashed=int(old.get("phase",1))>1
+	e.pierced=int(report.get("pierced",0))
 	e.guard=int(old.block)+int(old.get("cut",0))
 	e.cut=int(old.get("cut",0))
 	e.counter_time=COUNTER
@@ -156,6 +157,7 @@ func _target_cues(e:Dictionary,old:Dictionary,new:Dictionary,report:Dictionary):
 			voice.power=int(order.per_hit)
 			voice.hits=clampi(int(order.hits),0,4) if order.per_hit>0 and not order.interrupted else 0
 			voice.loss=int(order.loss)
+			voice.pierced=int(order.get("pierced",0))
 			voice.guard=guard
 			voice.cut=cut
 			voice.counter_time=COUNTER-offset
@@ -943,7 +945,7 @@ func _foe(p,e:Dictionary,t:float,a:Vector2,b:Vector2)->void:
 		for j in e.hits:
 			var hit=ENEMY+j*FOLLOW
 			var impact=(t-hit)/IMPACT
-			var stopped=e.loss==0 or e.guard>=(j+1)*e.power
+			var stopped=Rig.stopped(e,j)
 			var splits=Rig.cracked(e,j)
 			var contact=(shield if stopped or splits else a)+Vector2(0,-11*float(j%2))
 			var muzzle=Rig.socket(_source,e.kind,j) if not _source.is_empty() else b

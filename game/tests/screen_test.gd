@@ -201,10 +201,10 @@ func run():
 	p.set_process(false)
 	p.muted=true
 	p._motion=false
-	for dim in [Vector2i(1440,810),Vector2i(540,1120)]:
+	for dim in [Vector2i(1440,810),Vector2i(844,390)]:
 		target.size=dim
 		p.size=dim
-		prefix="m_" if dim.x<dim.y else "w_"
+		prefix="m_" if dim.x==844 else "w_"
 		await process_frame
 		await _shot("home")
 		_act("office")
@@ -226,11 +226,13 @@ func run():
 		if p.notices.visible:_fail("license text retained outside the overlay")
 		_act("back")
 		for r in 2:
-			await _through(1038+r, r+(2 if dim.x<dim.y else 0),r)
+			await _through(1038+r, r+(2 if dim.x==844 else 0),r)
 		var real=p._record.duplicate(true)
 		for sea in 6:
 			for id in p.book.boss_pool(sea):p.Registry.award(p._record,p.crew,sea,id)
-		p._record.true_ready=true
+		p._record.true_ready=true # Only the layout of the unlocked page.
+		p._record.rank_clears={str(p.crew):5}
+		p._record.dawn_seal=p.crew
 		_act("office")
 		await _shot("opened")
 		_act("office_tab",1)

@@ -289,7 +289,7 @@ static func support(s:Dictionary,i:int)->Dictionary:
 				kind="volley"
 	if n>0:
 		n+=maxi(0,s.turn-6)
-		n=maxi(1,roundi(n*[.8,1.0,1.23][s.difficulty]))
+		n=maxi(1,roundi(n*preload("res://scripts/sea_trials.gd").PARTNER[s.difficulty]))
 		if s.weak>0:n=maxi(1,floori(n*.75))
 	if hits>0:
 		var strike=str(n)+("×%d"%hits if hits>1 else "")

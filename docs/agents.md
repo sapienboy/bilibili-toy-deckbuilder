@@ -18,7 +18,7 @@
 | 画面与动作 | [首领坐标](../game/scripts/boss_plates.gd)、[登场](../game/scripts/stagecraft.gd)、[动作](../game/scripts/battle_fx.gd) | 同一角色从待机到命中的实拍，含受损和第二幕 |
 | 界面与无障碍 | [战斗桌面](../game/scripts/battle_view.gd)、[输入](../game/scripts/main.gd)、[中文排版](typography.md) | 窄屏、点按、拖回、快捷键、读档后的状态 |
 | 音乐与音效 | [播放调度](../game/scripts/score.gd)、[两幕编排](../game/scripts/soundstage.gd) | 原曲与复用清单、静音和音量分轨、循环接缝与实听结果 |
-| 关卡测试员 | [固定航程](../game/tests/level_review.gd)、[分支对照](../game/tests/intercept_routes.gd)、[难度样本](../game/tests/pace_review.gd) | 种子、航图、手牌、顺序、结果及失败点 |
+| 关卡测试员 | [固定航程](../game/tests/level_review.gd)、[分支对照](../game/tests/intercept_routes.gd)、[五档回放](../game/tests/trial_campaign.gd)、[同档对照](difficulty-measurement.md) | 种子、航图、手牌、顺序、结果及失败点 |
 | 主代理 | 共享入口、构建和审阅 | 修改范围、可运行包、复验结果、已知局限 |
 
 ## 一次可操作的交接

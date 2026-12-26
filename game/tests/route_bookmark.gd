@@ -20,7 +20,7 @@ static func open(tag:String)->Dictionary:
 	var node=tag.substr(1)
 	var route=Review.ROUTES[key]
 	var v=Voyage.new()
-	v.start(route.start[0],route.start[1],route.start[2])
+	v._start_chart(route.start[0],route.start[1],route.start[2],route.start[1]==4)
 	for chapter in route.chart.size():
 		var stations=route.chart[chapter].split("/")
 		for i in stations.size():

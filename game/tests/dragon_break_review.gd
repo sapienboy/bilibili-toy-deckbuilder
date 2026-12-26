@@ -10,7 +10,7 @@ const Board=preload("res://scripts/battle_view.gd")
 const HAND=Route.Review.HAND
 const REPLY=Route.Review.REPLY
 const CONTROL=Route.Review.FORKS["K 3.8"]
-const SIZES={"wide":Vector2i(1600,900),"tall":Vector2i(900,1600),"phone":Vector2i(390,844)}
+const SIZES={"wide":Vector2i(1920,1080),"qhd":Vector2i(2560,1440)}
 # 轮次、阶段、锁定槽、天海龙 / 逆鳞 / 龙珠的生命。数字包含选目标、战技与停手。
 const STOPS={
 	0:[1,1,0,372,33,29],
@@ -43,10 +43,7 @@ const COASTS={
 class Battlefield extends "res://scripts/main.gd":
 	var checkpoint={}
 	var requested=[]
-	var rim=0
-	var sparks_seen=0
-	var scales_seen=0
-	var pearl_center=Vector2.ZERO
+	var drawn_parts={}
 	var caption_text=[]
 
 	func _read(path):
@@ -65,9 +62,7 @@ class Battlefield extends "res://scripts/main.gd":
 	func _draw():
 		requested.clear()
 		caption_text.clear()
-		rim=0
-		sparks_seen=0
-		scales_seen=0
+		drawn_parts.clear()
 		super._draw()
 
 	func wrap(r:Rect2,text:String,fs:float,color:Color,align:int=0,bold:bool=false):
@@ -78,17 +73,15 @@ class Battlefield extends "res://scripts/main.gd":
 		if key.begins_with("drake") or key=="head5":requested.append(key)
 		return super._tex(key)
 
-	# 跟踪实际战场和换幕中由 dragon_parts 送出的轮廓、高光及三片逆鳞。
-	func dot(at_point:Vector2,radius:float,col:Color):
-		if col==Color("4c210c"):
-			rim+=1
-			pearl_center=at_point
-		if col==Color("fff6e3") or col==Color("ffedb1"):sparks_seen+=1
-		super.dot(at_point,radius,col)
-
-	func poly(points:PackedVector2Array,col:Color):
-		if col==Color("991f1b") or col==Color("d13e20"):scales_seen+=1
-		super.poly(points,col)
+	# 记录实际发给画布的部件纹理和中心。两幕独立核对，同一部件每帧只画一次。
+	@warning_ignore("native_method_override")
+	func draw_texture_rect(texture:Texture2D,rect:Rect2,tile:bool,tint:Color=Color.WHITE,transpose:bool=false):
+		for key in ["@tide_pearl_1","@tide_pearl_2","@tide_scale_1","@tide_scale_2"]:
+			if texture!=null and textures.get(key)==texture:
+				if not drawn_parts.has(key):drawn_parts[key]=[]
+				drawn_parts[key].append(rect.get_center())
+				break
+		super.draw_texture_rect(texture,rect,tile,tint,transpose)
 
 # 同一帧同一底色。左边走正常首领分派，右边直接画同一个体图，跳过所有挂件。
 # 两幅画均不改战斗数据。用像素对照确认光晕、轨道、鳞片没有留在击碎位置。
@@ -205,8 +198,8 @@ func _install(voyage,oracle)->bool:
 	app.v=voyage
 	app.crew=app.v.d.hero
 	app.difficulty=app.v.d.difficulty
-	app._motion=mode!="tall"
-	app._touch_mode=mode in ["phone","tall"]
+	app._motion=mode!="qhd"
+	app._touch_mode=false
 	app.board=Board.new()
 	app.fight=Fight.new()
 	if not check(app.fight.load_data(JSON.parse_string(JSON.stringify(oracle.save_data(),"",false,true))),"初始战斗读档失败"):return false
@@ -388,7 +381,7 @@ func _notice(w:Dictionary):
 	var caption=" ".join(app.caption_text)
 	for font_size in [29,34]:
 		var lines=app.lines_for(caption,678, font_size)
-		check(not lines.is_empty() and lines.size()<=2 and lines[-1].length()>=4,"提示在横竖屏出现残行 "+str(lines))
+		check(not lines.is_empty() and lines.size()<=2 and lines[-1].length()>=4,"横屏换幕提示出现残行 "+str(lines))
 	var normal=app.book.enemy(w.enemy).phase2
 	var current=w.targets[0].trait
 	var label="%d-%d%d"%[w.enemy,int(first),int(second)]
@@ -421,12 +414,15 @@ func _notice(w:Dictionary):
 
 func _dispatch(w:Dictionary):
 	check(KEYS[w.phase] in app.requested and "head5" not in app.requested,"没有使用指定的独立龙身 "+str(app.requested))
-	var pearl=int(w.targets[2].alive)
-	var scale_count=3*int(w.targets[1].alive)
-	check([app.rim,app.sparks_seen,app.scales_seen]==[pearl,2*pearl,scale_count],"实际分派残留或漏画珠边、高光、鳞片 "+str([app.rim,app.sparks_seen,app.scales_seen]))
+	for i in [1,2]:
+		for phase in [1,2]:
+			var key=("@tide_scale_" if i==1 else "@tide_pearl_")+str(phase)
+			var expected=int(phase==w.phase and w.targets[i].alive)
+			check(app.drawn_parts.get(key,[]).size()==expected,"部件漏画、残留或重复 "+key+" "+str(app.drawn_parts))
 
 func _field_check(w:Dictionary):
 	_dispatch(w)
+	check(not app.portrait and app.w==1600 and app.h==900,"战场未使用横屏坐标")
 	var aim=app.board._aim
 	if not check(aim.parts and aim.slots.size()==3,"战场没有生成三处目标"):return
 	check(aim.locked==w.target,"战场锁定与战斗规则不符")
@@ -439,9 +435,11 @@ func _field_check(w:Dictionary):
 			var actual=app._aim_at(slot.aim*app.zoom+app.offset)
 			if live:check(actual==i,"挂件中心没有指向自身 "+str([i,actual,slot.aim]))
 			else:check(actual!=i,"挂件原位置还可点回已毁部位")
-	if w.targets[2].alive:
-		var center=app.board._actor_pose.target.root*app.pearl_center
-		check(center.distance_to(aim.slots[2].aim)<1.2,"龙珠呼吸位置与可选点分离")
+	for i in [1,2]:
+		var key=("@tide_scale_" if i==1 else "@tide_pearl_")+str(w.phase)
+		if w.targets[i].alive and app.drawn_parts.has(key):
+			var center=app.board._actor_pose.target.root*app.drawn_parts[key][0]
+			check(center.distance_to(aim.slots[i].aim)<1.2,"部件纹理中心与可选点分离 "+key)
 
 func _pixels(w:Dictionary,motion:bool):
 	pair.state=w
@@ -459,27 +457,34 @@ func _pixels(w:Dictionary,motion:bool):
 	var claw=Pair.BOX.position+marks[2]*unit
 	var point=Pair.BOX.position+marks[4]*unit
 	var pearl=Pair.BOX.position+(marks[5]+Plates.pearl_offset(pair.t,motion))*unit
-	var radius=(20.5 if w.phase==2 else 18.3)*unit
+	var radius=Plates.DragonParts.radius(w.phase)*unit
 	var talons=_diff(picture,claw,0.,unit*16.)
-	var skin=_diff(picture,point,0.,unit*16.)
-	var core=_diff(picture,pearl,0.,radius*.82)
-	var aura=_diff(picture,pearl,radius*1.55,radius*2.08)
-	check(skin.ink>skin.total*.40,"逆鳞位置没有足够的原画龙身")
-	check(skin.red<skin.total*.04,"底图的颈甲自带无法拆除的红色逆鳞")
-	# 爪尖是独立于龙珠的出招点。击碎后该区域必须和同幕原画一致。
+	var skin=_diff(picture,point,0.,unit*10.)
+	var border=_diff(picture,point,unit*10.,unit*18.)
+	var core=_diff(picture,pearl,0.,radius*.40)
+	var rim=_diff(picture,pearl,radius*.70,radius*.94)
+	var aura=_diff(picture,pearl,radius*1.45,radius*2.40)
+	check(skin.ink>skin.total*.72,"逆鳞未嵌入颈甲 "+str(skin))
+	check(skin.red<skin.total*.04,"原画自带不可拆下的红色逆鳞")
 	check(talons.ink>talons.total*.16,"爪尖出招点脱离龙爪")
+	# 珠心清楚，珠缘既要有可见的珠面，又要有被前景龙爪真实遮住的部分。
+	check(core.ink<core.total*.12,"龙珠中心被爪尖遮住")
 	if w.targets[2].alive:
-		var center=picture.get_pixel(floori(pearl.x),floori(pearl.y))
-		check(center.r>.50 and (center.g>center.r*.50)==(w.phase==2),"龙珠没有按初相赤红、觉醒金色变换")
+		var center=picture.get_pixelv(Vector2i(pearl))
+		var tex=pair.textures["@tide_pearl_"+str(w.phase)].get_image()
+		var sample=tex.get_pixelv(tex.get_size()/2)
+		check(_distance(center,sample)<.20,"龙珠核心与本幕贴图不符")
+		check(rim.covered>rim.total*.02 and rim.changed>rim.total*.45,"珠沿与爪尖未形成遮挡 "+str(rim))
+		check(aura.mean<.085 and aura.strong<aura.total*.05,"龙珠晕光太重 "+str(aura))
 	else:
 		check(talons.changed==0,"击碎龙珠后龙爪消失或残留挂件 "+str(talons))
-		var envelope=_diff(picture,pearl,radius*.82,radius*3.25)
-		check(envelope.changed==0,"击碎后轨道或余光残留 "+str(envelope))
-	check(core.ink<core.total*.03,"原画里已有不能移除的珠子或被爪子遮住")
-	check(_visible(skin,w.targets[1].alive,.21),"逆鳞未正确消失 "+str(skin))
-	check(_visible(core,w.targets[2].alive,.90),"龙珠实体未正确消失 "+str(core))
-	check(_visible(aura,w.targets[2].alive,.55),"龙珠光晕未正确消失 "+str(aura))
-	print("Pixels #",step,"  motion=",motion,"  scale/core/halo ",[skin.changed,core.changed,aura.changed],"  base ink ",[skin.ink,core.ink],"  claw ink / changes ",[talons.ink,talons.changed])
+		var envelope=_diff(picture,pearl,radius*.40,radius*3.25)
+		check(envelope.changed==0,"击碎后珠边或余光残留 "+str(envelope))
+	check(_visible(core,w.targets[2].alive,.82),"龙珠核心未正确消失 "+str(core))
+	check(_visible(skin,w.targets[1].alive,.18),"逆鳞未正确消失 "+str(skin))
+	if w.targets[1].alive:
+		check(skin.attached>skin.changed*.8 and border.strong<border.total*.08,"逆鳞越出原有颈甲或外圈过重 "+str([skin,border]))
+	else:check(border.changed==0,"逆鳞外沿残留")
 	if not motion:_capture(proof,"%02d_actor_and_body"%step)
 
 func _visible(stats:Dictionary,live:bool,threshold:float)->bool:
@@ -490,7 +495,7 @@ func _distance(a:Color,b:Color)->float:
 	return maxf(absf(a.r-b.r),maxf(absf(a.g-b.g),absf(a.b-b.b)))
 
 func _diff(picture:Image,center:Vector2,inner:float,outer:float)->Dictionary:
-	var counts={"changed":0,"ink":0,"total":0,"red":0}
+	var counts={"changed":0,"ink":0,"total":0,"red":0,"covered":0,"attached":0,"mean":0.,"strong":0}
 	var edge=floori(Pair.SHIFT.x)
 	for y in range(maxi(0,floori(center.y-outer)),mini(picture.get_height(),ceili(center.y+outer))):
 		for x in range(maxi(0,floori(center.x-outer)),mini(edge,ceili(center.x+outer))):
@@ -499,7 +504,15 @@ func _diff(picture:Image,center:Vector2,inner:float,outer:float)->Dictionary:
 			var actor=picture.get_pixel(x,y)
 			var base=picture.get_pixel(x+edge,y)
 			counts.total+=1
-			if _distance(actor,base)>3.5/255.:counts.changed+=1
-			if _distance(base,Pair.BG)>5.5/255.:counts.ink+=1
+			var delta=_distance(actor,base)
+			var ink=_distance(base,Pair.BG)
+			counts.mean+=delta
+			if delta>.18:counts.strong+=1
+			if delta>3.5/255.:
+				counts.changed+=1
+				if ink>5.5/255.:counts.attached+=1
+			elif ink>.12:counts.covered+=1
+			if ink>5.5/255.:counts.ink+=1
 			if base.r>.45 and base.r>base.g*1.55 and base.r>base.b*1.6:counts.red+=1
+	counts.mean/=maxi(1,counts.total)
 	return counts

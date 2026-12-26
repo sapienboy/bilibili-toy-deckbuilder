@@ -9,8 +9,8 @@ const DRAGON_KEYS=["drake16","drake110","drake111","drake16b"]
 const DragonParts=preload("res://scripts/dragon_parts.gd")
 const Wear=preload("res://scripts/keeper_damage.gd")
 const DRAGON_MARKS={
-	"drake16":[Vector2(47,85),Vector2(175,128),Vector2(53,122),Vector2(58,67),Vector2(171,100),Vector2(19,146)],
-	"drake16b":[Vector2(44,80),Vector2(170,126),Vector2(53,119),Vector2(53,60),Vector2(186,98),Vector2(12,142)],
+	"drake16":[Vector2(47,85),Vector2(175,128),Vector2(53,122),Vector2(58,67),Vector2(167,80),Vector2(49,135)],
+	"drake16b":[Vector2(44,80),Vector2(170,126),Vector2(53,119),Vector2(53,60),Vector2(180,78),Vector2(48,130)],
 	"drake110":[Vector2(39,103),Vector2(132,103),Vector2(122,129),Vector2(41,89)],
 	"drake111":[Vector2(46,82),Vector2(148,135),Vector2(111,207),Vector2(55,63)],
 }
@@ -109,8 +109,11 @@ static func square(r:Rect2)->Rect2:
 # The painter may tint and rim-light the body. The original CanvasItem
 # supplies the current rigid transform, and shades the loose pieces once.
 static func dragon(p,painter,r:Rect2,id:int,phase:int,s:Dictionary,pulse:float)->bool:
-	if not single(id,phase) or not paint(painter,r,id,phase):return false
-	DragonParts.paint(p,square(r),id,phase,marks(id,phase),s,pulse)
+	if not single(id,phase):return false
+	var guide=marks(id,phase)
+	if id==16:DragonParts.under(p,square(r),phase,guide,s,pulse)
+	if not paint(painter,r,id,phase):return false
+	if id==16:DragonParts.over(p,square(r),phase,guide,s)
 	return true
 
 static func damaged(p,painter,r:Rect2,id:int,phase:int,s:Dictionary)->bool:

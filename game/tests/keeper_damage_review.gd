@@ -25,11 +25,11 @@ func _changed(a:Image,b:Image,pos:Vector2i)->float:
 	return amount/49.
 
 class Outlines extends "res://scripts/targeting.gd":
-	var wires=[]
+	var focused=[]
 	var sparks=[]
-	func _wire(node:Dictionary,master:Rect2,id:int)->PackedVector2Array:
-		wires.append(node.i)
-		return super._wire(node,master,id)
+	func _part_focus(p,node:Dictionary,master:Rect2,ink:Color,strength:float,hero:int):
+		focused.append(node.i)
+		super._part_focus(p,node,master,ink,strength,hero)
 	func _spark(p,at:Vector2,d:float,c:Color,k:float):
 		sparks.append(at)
 		super._spark(p,at,d,c,k)
@@ -71,11 +71,16 @@ func _check_pose(id:int,phase:int,bits:int):
 		for beat in 3:
 			var fallback=expected_b if beat==1 or (beat==0 and kind!="claw") else expected_a
 			expect(Rig.socket(rig,kind,beat).distance_to(fallback)<.02,"detached attack "+kind+" "+str(beat))
+	_check_focus()
+
+func _check_focus():
+	var aim=app.board._aim
 	for i in [1,2]:
-		var aim=app.board._aim
 		var slot=aim.slots[i]
-		expect((i in aim.wires)==slot.live,"stale outline")
-		expect((slot.aim in aim.sparks)==slot.live,"stale anchor light")
+		var enabled=slot.live and i in [aim.focus,aim.locked]
+		var center=slot.rect.get_center() if slot.has("face") else slot.aim
+		expect(aim.focused.count(i)==int(enabled),"stale or missing part focus")
+		expect(aim.sparks.count(center)==int(enabled),"stale or missing anchor light")
 		if not slot.live:expect(aim.selected_strength(i)==0.,"invisible selection")
 
 func _states(id:int):
@@ -151,7 +156,7 @@ func _field(id:int,bits:int):
 			await _frame()
 			await _frame()
 		var checkpoint=f.save_data().duplicate(true)
-		app.board._aim.wires.clear()
+		app.board._aim.focused.clear()
 		app.board._aim.sparks.clear()
 		var posed=await _frame(true)
 		_save(posed,name+"_stage"+str(phase))
@@ -164,6 +169,14 @@ func _field(id:int,bits:int):
 			var result=app.at(target.aim*app.zoom+app.offset)
 			var picked=result and result[1]=="aim" and result[2]==i
 			expect(bool(picked)==(not bool(bits&(1<<(i-1)))),"stale part hit")
+			app.aim_hover=app._aim_at(target.plate.get_center()*app.zoom+app.offset)
+			expect((app.aim_hover==i)==target.live,"nameplate hit after damage")
+			app.board._aim.focused.clear()
+			app.board._aim.sparks.clear()
+			await _frame()
+			expect((app.board._aim.focus==i)==target.live,"incorrect part selected")
+			_check_focus()
+		app.aim_hover=-1
 		expect(checkpoint==f.save_data(),"drawing modified fight")
 
 func _start():
@@ -187,10 +200,11 @@ func _start():
 	app.set_process(false)
 	app.set_process_input(false)
 	for id in selected:await _states(id)
-	for portrait in [false,true]:
-		vp.size=Vector2i(390,844) if portrait else Vector2i(1600,900)
+	for format_name in ["wide","phone"]:
+		tag=format_name
+		vp.size=Vector2i(844,390) if tag=="phone" else Vector2i(1600,900)
 		app.size=vp.size
-		tag="phone" if portrait else "wide"
+		app._touch_mode=tag=="phone"
 		for id in selected:
 			for bits in 4:await _field(id,bits)
 	expect(captures==25*selected.size(),"incomplete visual matrix")

@@ -1,5 +1,7 @@
 extends RefCounted
 ## Headless turn engine. All mutable state lives in s, including a portable RNG.
+const Trial=preload("res://scripts/sea_trials.gd")
+const Master=preload("res://scripts/master_orders.gd")
 const Foes = preload("res://scripts/foes.gd")
 const Foundation = preload("res://scripts/foundation.gd")
 const Book = preload("res://scripts/book.gd")
@@ -26,6 +28,7 @@ func start(run_data:Dictionary, enemy:int, elite:bool, battle_seed:int):
 	s = {
 		"hero":int(run_data.hero), "hp":int(run_data.hp), "max_hp":int(run_data.max_hp),
 		"chapter":int(run_data.chapter), "difficulty":int(run_data.difficulty),
+		"old_course":run_data.get("old_course",false),
 		"enemy":enemy, "base_enemy":Menagerie.base(enemy),
 		"elite":not Menagerie.boss(enemy) and (elite or enemy in range(30,48)),
 		"seed":posmod(battle_seed,2147483646)+1,
@@ -172,6 +175,8 @@ func ability(index:int) -> bool:
 	return true
 
 func load_data(data: Dictionary) -> bool:
+	if not Trial.whole_number(data.get("difficulty")) or not Trial.whole_number(data.get("hero")):return false
+	if not data.get("old_course",false) is bool or (data.get("old_course",false) and int(data.difficulty) not in [0,1,4]):return false
 	var saved = _restore(data)
 	saved.merge({"sent":"","delivered":"","receipt":false,"reply_used":false})
 	Arts.setup(saved)
@@ -188,6 +193,7 @@ func load_data(data: Dictionary) -> bool:
 			return false
 	if not _valid(saved) or not Arts.valid(saved):
 		return false
+	if not Master.valid(saved):return false
 	if not saved.has("energy_capacity"):
 		# Old saves did not record peaks. Recover guaranteed opening bonuses
 		# without counting refunded cards twice or altering playable energy.
@@ -222,7 +228,7 @@ func _valid(d:Dictionary) -> bool:
 		if not (d.get(key) is String): return false
 	for key in ["relics","used","draw","discard","hand","spent","gone","stamps","seen","suits","plan","order"]:
 		if not (d.get(key) is Array): return false
-	if d.hero not in range(4) or not Menagerie.legal(d.enemy) or d.chapter not in range(1,4) or d.difficulty not in range(3):
+	if d.hero not in range(4) or not Menagerie.legal(d.enemy) or d.chapter not in range(1,4) or d.difficulty not in range(6):
 		return false
 	if d.get("outcome") not in ["","win","lose"] or d.turn<1 or d.pturn<1 or d.phase not in [1,2]:
 		return false
@@ -321,6 +327,7 @@ func _begin():
 	s.future = 0
 	s.cut = 0
 	s.temp = 0
+	Master.begin(s)
 	s.played = 0
 	s.last = -1
 	s.free = 0
@@ -395,10 +402,10 @@ func _damage(n:int,piercing:bool=false,against:int=-1):
 		Rel.win(self)
 		s.outcome = "win"
 
-func _injury(n:int,piercing:bool=false):
+func _injury(n:int,piercing:bool=false,through:int=0):
 	if n<=0 or s.outcome!="":
 		return
-	var absorbed = 0 if piercing else mini(n,s.block)
+	var absorbed = 0 if piercing else mini(maxi(0,n-through),s.block)
 	s.block -= absorbed
 	n -= absorbed
 	if n<=0:
@@ -504,6 +511,7 @@ func _stamp(suit: int):
 	if s.enemy==15:
 		s.stars = maxi(0,s.stars-1)
 	Orders.after_combo(s)
+	Master.stamped(s,pure,major<0)
 	Meter.marked(self)
 	if _has(18) and s.combos==1:
 		_draw(1)
@@ -642,6 +650,7 @@ func play(index:int,return_to_sender:bool=false) -> bool:
 	return true
 
 func _play(index:int,return_to_sender:bool=false):
+	var marks=s.impacts
 	_count_hits=true
 	s.last_break=""
 	var id = s.hand.pop_at(index)
@@ -710,6 +719,7 @@ func _play(index:int,return_to_sender:bool=false):
 	_stamp(color)
 	Rel.played(self,card,color)
 	_count_hits=false
+	Master.played(s,id,s.impacts>marks)
 	var surge=Foes.surge_guard(s) if s.played==4 and s.outcome=="" else 0
 	s.foe_block+=surge
 	var effects = ["回函 · "+Reply.label(card) if return_to_sender else card.name]
@@ -769,6 +779,7 @@ func _receive_hits(dmg:int,hits:int,index:int)->Dictionary:
 	var count=0
 	var counter=0
 	var hp_lost=false
+	var pierced=0
 	dmg=Intercept.strength(s,index,dmg)
 	hits=Intercept.segments(s,index,hits)
 	for i in hits:
@@ -777,7 +788,10 @@ func _receive_hits(dmg:int,hits:int,index:int)->Dictionary:
 		var sent=mini(s.cut,dmg)
 		s.cut-=sent
 		var old_taken=s.taken
-		_injury(dmg-sent)
+		var through=Trial.piercing(s) if index==0 and i==0 else 0
+		var bypass=mini(dmg-sent,maxi(0,through-sent))
+		pierced+=bypass
+		_injury(dmg-sent,false,bypass)
 		hp_lost=hp_lost or s.taken>old_taken
 		if s.outcome!="":break
 		var thorns=s.resource if s.hero==1 else 0
@@ -786,7 +800,7 @@ func _receive_hits(dmg:int,hits:int,index:int)->Dictionary:
 		# Reflections always go back to the attacker, never to the cursor.
 		_damage(reflected,false,index)
 		_shield(s.dock)
-	return {"count":count,"counter":counter,"hp_lost":hp_lost}
+	return {"count":count,"counter":counter,"hp_lost":hp_lost,"pierced":pierced}
 
 func _lead_status(hp_lost:bool):
 	match s.plan[3]:
@@ -802,7 +816,7 @@ func _lead_status(hp_lost:bool):
 				s.extra -= 2
 				s.log += " · 少抽2张"
 		"wipe":
-			if not s.stamps.is_empty():
+			if not s.stamps.is_empty() and not Master.keep_stamps(s):
 				s.stamps.clear()
 				s.log += " · 邮戳消散"
 		"venom":
@@ -835,6 +849,7 @@ func _enemy_action():
 		var entry={"index":0,"id":s.enemy,"kind":main_kind,"hits":stats.count,
 			"per_hit":dmg,"reflected":stats.counter,"interrupted":dmg==0 and s.plan[0]>0,
 			"intent":Foes.describe(s.plan,dmg)}
+		if stats.pierced>0:entry.pierced=stats.pierced
 		Intercept.describe(s,0,entry,true)
 		s.log=entry.intent
 		if s.outcome=="" and s.foe_hp>0:_lead_status(stats.hp_lost)
@@ -864,6 +879,7 @@ func _enemy_action():
 		"loss":maxi(0,initial_hp-s.hp),"reflected":counter,"ink":0,
 		"interrupted":first.interrupted,"ink_kill":false,"reflected_kill":reflected_kill or s.outcome=="win",
 		"actions":actions}
+	if first.has("pierced"):s.last_attack.pierced=first.pierced
 	if first.has("hit_values"):s.last_attack.hit_values=first.hit_values.duplicate()
 
 func _resolve_turn():
@@ -1105,6 +1121,9 @@ func view() -> Dictionary:
 		"sent":s.sent,"delivered":s.delivered,"can_mail":_can_mail(),"reply_used":s.reply_used}
 	result.intercept=intercept_info()
 	Intercept.describe(s,0,result)
+	var first_pierce=mini(Trial.piercing(s),result.per_hit)
+	if s.foe_hp>0 and first_pierce>0 and result.hits>0:
+		result.intent+=" · 首击穿盾%d"%first_pierce
 	result.targets=Formation.describe(s,book,result)
 	if not result.targets.is_empty():
 		if result.has("hit_values"):result.targets[0].hit_values=result.hit_values.duplicate()

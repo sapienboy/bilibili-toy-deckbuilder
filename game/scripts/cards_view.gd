@@ -315,8 +315,13 @@ func _print_text(p,raw:String,field:Rect2,fs:float)->void:
 		return
 	var leading=size*(1.12 if result[0].size()>=5 else 1.18)
 	var y=field.get_center().y-leading*result[0].size()*.5
+	# Preserve the printed line breaks. On the 220 × 258 phone stock the
+	# optical margin can carry a full-width punctuation mark at the edge.
+	var line_box=field
+	if p.get("pocket")==true and fs==28. and field.size.x>=194. and field.size.x<=198.:
+		line_box=field.grow_individual(4,0,4,0)
 	for line in result[0]:
-		p.txt(Rect2(field.position.x,y,field.size.x,leading),line,size,INK,1)
+		p.txt(Rect2(line_box.position.x,y,line_box.size.x,leading),line,size,INK,1)
 		y+=leading
 
 func _diamond(p, at: Vector2, radius: float, c: Color, stretch: float = 1.0) -> void:
@@ -421,7 +426,7 @@ func _die(p,center:Vector2,size:float,kind:String,tint:Color)->void:
 func _imprint(p,r:Rect2,hero:int,kind:String,unit:float)->void:
 	# The two binding shoulders carry the quality. One engraved seal and the
 	# card's use stay centred and have identical metrics on every stock.
-	var f=minf(r.size.y*.67,unit*.10)
+	var f=23. if p.get("pocket")==true and absf(r.size.x-220.)<.1 else minf(r.size.y*.67,unit*.10)
 	var mid=r.get_center()-Vector2(0,r.size.y*.033)
 	var gold=Color(PLATES[hero][2]).lerp(CREAM,.42)
 	var dye=Color("b8f5eb") if kind=="回函" else (Color("ffe5aa") if kind=="能力" else gold)
@@ -499,10 +504,11 @@ func paint(p, id: String, r: Rect2, selected: bool = false, dimmed: bool = false
 	var moving = p.get("_motion") != false
 	var aw = w - 2.0 * inset
 	var compact = w > h * 0.81
-	var ribbon_top = y + h * (0.380 if compact else 0.422)
+	var small=p.get("pocket")==true and absf(w-220.)<.1 and absf(h-258.)<.1
+	var ribbon_top = y + h * (.306 if small else (0.380 if compact else 0.422))
 	var ribbon_h = minf(h * 0.159, w * 0.208)
 	var body_top = ribbon_top + ribbon_h
-	var foot_h = minf(unit * 0.153, h * 0.108)
+	var foot_h = 28. if small else minf(unit * 0.153, h * 0.108)
 	var foot_top = r.end.y - foot_h
 	var art_box = Rect2(x + inset, y + inset, aw, ribbon_top - y - inset)
 	p.box(Rect2(r.position + Vector2(0, unit * 0.026), r.size), Color(0, 0.012, 0.032, .09 if hero==2 else .50), Color.TRANSPARENT, corner)
@@ -532,11 +538,14 @@ func paint(p, id: String, r: Rect2, selected: bool = false, dimmed: bool = false
 	p.line(field.position + Vector2(0, 1), field.position + Vector2(aw, 1), Color(ink, 0.35), trim)
 	_impression(p,r.grow_individual(w*8/328,h*18/474,w*8/328,h*8/474),"binding",rank)
 	_stock.apply(p,Rect2(x-inset*.32,ribbon_top-ribbon_h*.20,w+inset*.64,ribbon_h*1.57),hero,"ribbon")
-	p.txt(Rect2(x + w * 0.186, ribbon_top, w * 0.628, ribbon_h), card.name, minf(ribbon_h * 0.65, w * 0.124), JADE if id.ends_with("+") else CREAM, 1, true)
+	p.txt(Rect2(x + w * 0.186, ribbon_top, w * 0.628, ribbon_h), card.name, 30. if small else minf(ribbon_h * 0.65, w * 0.124), JADE if id.ends_with("+") else CREAM, 1, true)
 	var body_font = minf(w * 0.104, h * (0.095 if compact else 0.08))
 	if card.text.length() < 12:
 		body_font = minf(w * 0.12, h * (0.115 if compact else 0.086))
-	_print_text(p,card.text,field.grow_individual(-inset*1.43,-unit*.034,-inset*1.43,-unit*.041),body_font)
+	if small:
+		_print_text(p,card.text,field.grow_individual(-4,-2,-4,-3),28.)
+	else:
+		_print_text(p,card.text,field.grow_individual(-inset*1.43,-unit*.034,-inset*1.43,-unit*.041),body_font)
 	var footer=Rect2(x,foot_top-1,w,foot_h)
 	_imprint(p,footer,hero,kind,unit)
 	var cost_r = minf(w * 0.124, h * 0.108)

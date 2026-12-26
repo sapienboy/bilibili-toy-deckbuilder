@@ -16,16 +16,22 @@ static func path(d:String,ink:String,width:float=0.,opacity:float=1.)->String:
 static func seam(coords:Array,dark:String="#2f181d",middle:String="#95593a",light:String="#efca8c",width:float=1.)->String:
 	var d="M"
 	for i in range(0,coords.size(),2):d+="%s %s "%[coords[i],coords[i+1]]
-	var result=path(d,dark,2.25*width)+path(d,middle,1.46*width)
-	result+='<g transform="translate(0 -.39)">'+path(d,light,.58*width)+'</g>'
+	var result=path(d,dark,1.76*width,.71)+path(d,middle,.88*width,.89)
 	var points=cut(coords)
-	for j in range(0,points.size()-1,2):
+	# A change of plane catches light only on the upward-facing lip.
+	for j in points.size()-1:
 		var a=points[j]
 		var b=points[j+1]
-		var tip=a.lerp(b,.61)-a.direction_to(b).orthogonal()*width*(1.17+j%3*.65)
-		result+=path("M%s %sL%s %s %s %sZ"%[a.x,a.y,tip.x,tip.y,b.x,b.y],middle)
+		var n=a.direction_to(b).orthogonal()
+		var tip=a.lerp(b,.56)-n*width*(.56+j%3*.34)
+		result+=path("M%s %sL%s %s %s %sZ"%[a.x,a.y,tip.x,tip.y,b.x,b.y],middle,0.,.74)
+		if j%4!=2:
+			var start=a.lerp(b,.09)-Vector2(0,.35*width)
+			var end=a.lerp(b,.57+.13*(j%3))-Vector2(0,.35*width)
+			var mid=start.lerp(end,.31)+n*width*.52
+			result+=path("M%s %sL%s %s %s %sZ"%[start.x,start.y,mid.x,mid.y,end.x,end.y],light,0.,.81)
 	return result
 
 static func fissure(d:String,crack:String="#2b1c21",rim:String="#fed093",width:float=1.)->String:
-	var bright='<g transform="translate(-.53 -.32)">'+path(d,rim,1.22*width,.78)+'</g>'
-	return bright+path(d,crack,1.15*width)
+	var bright='<g transform="translate(-.39 -.27)">'+path(d,rim,.81*width,.55)+'</g>'
+	return path(d,crack,1.8*width,.15)+bright+path(d,crack,.74*width,.82)

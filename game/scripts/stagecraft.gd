@@ -75,9 +75,9 @@ func skip(now:float)->bool:
 func prior_form(now:float)->bool:
 	return _changing and _starts>=0 and now<_starts
 
-func backdrop(p,r:Rect2,s:Dictionary,map_id:int)->bool:
+func backdrop(p,r:Rect2,s:Dictionary,map_id:int,lit_stage:bool=false)->bool:
 	if Sanctum.INKS.has(int(s.enemy)):
-		_sanctum.paint(p,r,s)
+		_sanctum.paint(p,r,s,lit_stage)
 		return true
 	p.scene_art(r,map_id)
 	return false

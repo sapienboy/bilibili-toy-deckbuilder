@@ -1,7 +1,8 @@
 extends SceneTree
-## 以真实按钮浏览玩法手册。横屏鼠标、手机触屏，手书和印本各一遍。
+## 以真实按钮浏览玩法手册。桌面鼠标、平板与手机横屏触控，手书和印本各一遍。
 ## Godot --path game --audio-driver Dummy --script res://tests/manual_review.gd -- "截图绝对目录"
 const Archive=preload("res://scripts/archive.gd")
+const SIZES={"wide":Vector2i(1600,900),"tablet":Vector2i(1280,800),"phone":Vector2i(844,390)}
 const MIN_TYPE=15 # 与 screen_test.gd 的小字提示一致，单位为画布字号。
 
 class Reader extends "res://scripts/main.gd":
@@ -69,6 +70,7 @@ var output=""
 var errors=0
 var checks=0
 var prefix=""
+var device="wide"
 var location=""
 var summary=[]
 var visited=0
@@ -100,7 +102,7 @@ func press(cmd:String,arg:int=-1)->bool:
 	if not check(pos.x>=0,"没有按钮 %s %d"%[cmd,arg]):return false
 	for down in [true,false]:
 		var e
-		if p.portrait:
+		if device!="wide":
 			e=InputEventScreenTouch.new()
 			e.index=1
 		else:
@@ -197,7 +199,7 @@ func directory():
 	check(p.overlay_page==11,"右键未返回第 12 节")
 
 func read_book(printed:bool):
-	prefix=("phone" if p.portrait else "wide")+("_print" if printed else "_hand")
+	prefix=device+("_print" if printed else "_hand")
 	location="打开手册"
 	min_body=999
 	min_pixels=999.
@@ -247,13 +249,15 @@ func run():
 	vp.add_child(p)
 	p.set_process(false)
 	p.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	for dim in [Vector2i(1600,900),Vector2i(390,844)]:
+	for label in SIZES:
+		device=label
+		var dim=SIZES[label]
 		vp.size=dim
 		p.size=dim
 		await frame()
-		check(p.portrait==(dim.x<dim.y),"屏幕方向错误")
+		check(not p.portrait and p.w==1600 and p.h==900 and p.size==Vector2(dim),"横屏画布错误 "+device)
 		for printed in [false,true]:await read_book(printed)
-	check(visited==4*Archive.MANUAL.size(),"未遍历全部页面")
+	check(visited==SIZES.size()*2*Archive.MANUAL.size(),"未遍历全部页面")
 	if output!="":
 		var report=FileAccess.open(output.path_join("manual.json"),FileAccess.WRITE)
 		if check(report!=null,"无法写入字号记录"):

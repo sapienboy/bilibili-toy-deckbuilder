@@ -112,7 +112,8 @@ func _hud_button(p, r: Rect2, title: String, action: String) -> void:
 func _header(p, s: Dictionary, map_id: int, boss: bool) -> void:
 	var tall = p.portrait
 	var bar = 92.0 if tall else 68.0
-	var base = Rect2(0, 0, p.w, bar)
+	var wing=preload("res://scripts/foundation.gd").gutter(p)
+	var base = Rect2(-wing, 0, p.w+wing*2., bar)
 	var hero=int(s.get("hero",p.v.d.hero))
 	var case_ink=Color(Case.PALETTE[hero][1])
 	p.shade(base.grow_individual(0,0,0,45),Color(case_ink,.99),Color(case_ink,0))
@@ -176,8 +177,18 @@ func _header(p, s: Dictionary, map_id: int, boss: bool) -> void:
 		var middle = p.w * 0.5
 		var width=middle-170-left
 		if has_quest:
-			p.txt(Rect2(left,0,width,33),chapter+"  ·  "+region,23,PARCHMENT,0)
-			p.txt(Rect2(left,31,width,32),badge+" · "+progress,21,tint,0,true)
+			if p.get("pocket")==true and not is_route:
+				# The goal and the counter have separate columns on a phone.
+				# Drop only a repeated quantity or unit, never the condition.
+				var goal=int(quest.goal)
+				var counter="%d/%d"%[mini(goal,int(s.get(quest.field,0))),goal]
+				var task=str(quest.objective).trim_suffix("%d次"%goal).trim_suffix("满%d轮"%goal)
+				p.txt(Rect2(left,0,width-61,32),chapter+" · "+region,25,PARCHMENT,0)
+				p.txt(Rect2(left+width-61,0,61,32),counter,26,tint,2,true)
+				p.txt(Rect2(left,31,width,33),task,25,tint,0,true)
+			else:
+				p.txt(Rect2(left,0,width,33),chapter+"  ·  "+region,23,PARCHMENT,0)
+				p.txt(Rect2(left,31,width,32),badge+" · "+progress,21,tint,0,true)
 		else:
 			Case.print_plate(p,"mark",hero,Rect2(left,5,57,57))
 			p.txt(Rect2(left+65,0,width-65,bar),chapter+"  ·  "+region,25,PARCHMENT,0)
@@ -277,7 +288,7 @@ func _vitals(p, s: Dictionary, r: Rect2, hero: int, enemy: bool, boss: bool) -> 
 		aux = "首领 · "+("觉醒" if int(s.phase)>=2 else "初相")
 		if s.get("phase_warning",false):aux="下轮觉醒"
 	var height = 107.0 if tall else 94.0
-	if boss:height=84.0 if tall else 79.0
+	if boss:height=79.0
 	var panel = Rect2(r.position,Vector2(r.size.x,height))
 	var tint=Color("#fff4ce") if p.hover(panel) else Color.WHITE
 	if enemy:_fixture(p,"gauge",panel,1,tint)
@@ -299,7 +310,7 @@ func _vitals(p, s: Dictionary, r: Rect2, hero: int, enemy: bool, boss: bool) -> 
 	p.txt(Rect2(left,y,title_width,top_h),name,30 if tall else 27,PARCHMENT,0,true)
 	p.txt(Rect2(left+title_width,y,content_width-title_width,top_h),aux,24,color,2,true)
 	var hp_text="%d / %d"%[health,cap]
-	var hp_w = clampf(hp_text.length()*14.5,92,126)
+	var hp_w = clampf(hp_text.length()*16.2,112,155) if p.get("pocket")==true else clampf(hp_text.length()*14.5,92,126)
 	var bar_x = left if enemy else left+hp_w+3
 	var gauge = Rect2(bar_x,panel.position.y+height*.515,content_width-hp_w-3,height*.22)
 	p.box(gauge,COAL,Color.TRANSPARENT,0)
@@ -545,15 +556,23 @@ func _stage(p, s: Dictionary, hero: int, boss: bool, y: float, map_id: int, a: R
 	var scene=Rect2(0,0,p.w,h)
 	var private_stage=false
 	var hd=p.get("hd")
-	if boss:private_stage=_curtain.backdrop(p,scene,s,map_id)
+	if hd!=null:
+		hd.impact(p,scene,_events,a,b,_aim.slots)
+		hd.paint(p,scene,s,map_id)
+	if boss:
+		var visible=scene
+		if hd!=null and not hd.composited:
+			var surround=preload("res://scripts/foundation.gd").gutter(p)
+			visible=scene.grow_individual(surround,0,surround,0)
+		private_stage=_curtain.backdrop(p,visible,s,map_id,hd!=null and hd.composited)
 	elif hd==null:
 		var sea="sea"+str(map_id)
 		if p._tex(sea)!=null:p.picture(scene,sea)
 		else:p.scene_art(scene,map_id)
-	if hd!=null:hd.paint(p,scene,s,map_id)
-	p.shade(Rect2(0,36,p.w,h*.34),Color(NIGHT,.36),Color(NIGHT,0.0))
-	var falloff=.24 if hd!=null else (.29 if private_stage else .34)
-	p.shade(Rect2(0,y-h*.37,p.w,h*.37),Color(DEEP,0.0),Color(DEEP,falloff))
+	var wing=preload("res://scripts/foundation.gd").gutter(p)
+	p.shade(Rect2(-wing,36,p.w+wing*2.,h*.34),Color(NIGHT,.36),Color(NIGHT,0.0))
+	var falloff=.145 if hd!=null else (.29 if private_stage else .34)
+	p.shade(Rect2(-wing,y-h*.37,p.w+wing*2.,h*.37),Color(DEEP,0.0),Color(DEEP,falloff))
 	if _mot(p) and not private_stage and hd==null:p.sparks(scene,.72)
 	var elapsed=p.t-_enter_time
 	var delay=pow(1.0-clampf(elapsed/.41,0,1),3) if _mot(p) else 0.0
@@ -596,7 +615,7 @@ func _stage(p, s: Dictionary, hero: int, boss: bool, y: float, map_id: int, a: R
 			var event=_events[i]
 			_fx.paint_targeted(p,event,float(p.t)-float(event.time),a.get_center(),b.get_center(),_aim,poses)
 	_header(p,s,map_id,boss)
-	var badge_w=431.0 if tall else 459.0
+	var badge_w=510.0 if p.get("pocket")==true else 459.0
 	var pad=11.0 if tall else 21.0
 	var badge_y=95.0 if tall else 65.0
 	_vitals(p,s,Rect2(pad,badge_y,badge_w,160),hero,false,boss)
@@ -739,7 +758,8 @@ func _ability(p,s:Dictionary,info:Dictionary,r:Rect2) -> void:
 	var arrow = Vector2(r.end.x-r.size.x*.184,at.y)
 	p.line(arrow+Vector2(-4,-5),arrow+Vector2(3,0),SAND,2.7)
 	p.line(arrow+Vector2(-4,5),arrow+Vector2(3,0),SAND,2.7)
-	p.txt(Rect2(at.x+12,r.position.y+r.size.y*.12,arrow.x-at.x-23,r.size.y*.38),title,29 if p.portrait else 25,PARCHMENT,1,true)
+	var gap=7. if p.get("pocket")==true else 12.
+	p.txt(Rect2(at.x+gap,r.position.y+r.size.y*.12,arrow.x-at.x-2*gap+1.,r.size.y*.38),title,27 if p.get("pocket")==true else 25,PARCHMENT,1,true)
 	p.txt(Rect2(r.position.x+16,r.get_center().y,r.size.x-32,r.size.y*.345),summary,23 if p.portrait else 21,metal)
 	p.hit(r,"ability",-1,str(s.outcome).is_empty())
 
@@ -795,9 +815,9 @@ func _mail(p, s: Dictionary, pick: int) -> void:
 	elif pick<0 and not arrived.is_empty() and not permitted:
 		label="收到 "+str(p.book.card(arrived).name)
 	if not permitted:
-		var paper=Color(COPPER,.71 if not sent.is_empty() else .59)
+		var paper=Color("dbc5a3") if p.get("pocket")==true else Color(COPPER,.71 if not sent.is_empty() else .59)
 		var mid=r.get_center()
-		var font=25 if p.portrait else 21
+		var font=27 if p.get("pocket")==true else 21
 		var label_width=minf(p._width(label,font),r.size.x-51.)
 		p.icon_mail(mid-Vector2(label_width*.5+7.,0.),25. if p.portrait else 22.,paper)
 		p.txt(Rect2(mid.x-label_width*.5+15,mid.y-r.size.y*.5,label_width+1,r.size.y),label,font,paper,1)
@@ -899,7 +919,7 @@ func _slot(p,s:Dictionary,slot:Dictionary,pick:int,focus:int)->void:
 	var angle=slot.angle
 	var center=visible.get_center()
 	var shift=center-center.rotated(angle)
-	p.draw_set_transform(p.offset+shift*p.zoom,angle,Vector2.ONE*p.zoom)
+	p.set_print_transform(p.offset+shift*p.zoom,angle,Vector2.ONE*p.zoom)
 	if selected and p.get("lifting")==true and p.get("scrub_index")==i:
 		# Main draws the actual card at the pointer. A blind stamp on the desk
 		# marks the empty position without exposing another card underneath it.
@@ -917,12 +937,12 @@ func _slot(p,s:Dictionary,slot:Dictionary,pick:int,focus:int)->void:
 			p.diamond(at,5,tone)
 	else:
 		p.cards.paint(p,card,visible,selected,overdraw and not selected and not hover,hover)
-	p.draw_set_transform(p.offset,0,Vector2.ONE*p.zoom)
+	p.set_print_transform(p.offset,0,Vector2.ONE*p.zoom)
 
 # Cards are always printed at the same dimensions, including while dragged.
 # The flat seat remains an input target even while its card is in the air.
 func hand_size(p)->Vector2:
-	return Vector2(209,218) if p.portrait else Vector2(186,249)
+	return Vector2(220,258) if p.get("pocket")==true else Vector2(186,249)
 
 func _seats(p,s:Dictionary)->Array:
 	var tall=p.portrait
@@ -935,12 +955,12 @@ func _seats(p,s:Dictionary)->Array:
 	for j in rows:
 		var first=j*columns
 		var n=mini(columns,count-first)
-		var spread=minf(width,size.x*n+(16. if tall else 17.)*(n-1))
+		var spread=minf(width,size.x*n+(10. if p.get("pocket")==true else 17.)*(n-1))
 		var start=(p.w-spread)*.5
 		var pitch=(spread-size.x)/maxi(1,n-1)
 		var overlap=n>1 and pitch<size.x
 		var rail_y=(961.+251.*j if rows==2 else 1086.) if tall else 637.
-		var y=(993.+246.*j if rows==2 else 1097.) if tall else 644.
+		var y=635. if p.get("pocket")==true else 644.
 		var rise=(30. if rows==2 else 78.) if tall else 57.
 		for k in n:
 			var x=roundf(start+pitch*k)
@@ -950,7 +970,7 @@ func _seats(p,s:Dictionary)->Array:
 			var body=Rect2(Vector2(x,y),size)
 			var edge=(k-(n-1)*.5)/maxf(.5,(n-1)*.5)
 			seats.append({"index":first+k,"hit":basis,"home":body,"face":body,
-				"tilt":edge*(.026 if tall else .037),"rise":rise,"edge":edge})
+				"tilt":0. if p.get("pocket")==true else edge*.037,"rise":rise,"edge":edge})
 	return seats
 
 func dismiss_hover(p)->bool:

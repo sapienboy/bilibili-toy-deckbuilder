@@ -99,7 +99,7 @@ func _same(world:Dictionary,n:int,label:String):
 
 func _live(n:int,label:String):
 	if not check(app.screen=="run" and app.v.d.get("stage")=="battle",label+" not in battle"):return
-	check(app.crew==3 and app.difficulty==2,label+" crew or difficulty")
+	check(app.crew==3 and app.difficulty==4,label+" crew or difficulty")
 	_same({"voyage":app.v,"fight":app.fight,"seconds":app.sailing_seconds},n,label)
 
 func _slot(index:int,n:int,backup:bool=false):
@@ -147,6 +147,7 @@ func _load(index:int,n:int):
 func _writer():
 	_restart()
 	check(not app._can_continue,"clean start")
+	app._record.rank_clears={"3":3} # A fourth-rank profile for the K archive.
 	app.save_settings()
 	var scene=Bookmark.open("K3.8")
 	app.screen="run"

@@ -82,9 +82,10 @@ func _run():
 
 func one_run(hero,k):
 	seed(9713+hero*17+k)
+	var pilot=preload("res://tests/voyage_pilot.gd").new(hero,"024" if k==0 else "135","plan")
 	go("new")
 	go("crew",hero)
-	go("difficulty",0)
+	go("difficulty",1)
 	go("start")
 	if app.modal=="replace":go("confirm_start")
 	check(app.screen=="run" and app.v.d.hero==hero,"chosen courier")
@@ -109,30 +110,10 @@ func one_run(hero,k):
 		if d.stage=="battle":
 			battle()
 			continue
-		var pick=-1
-		var best=-200.0
-		for i in info.options.size():
-			var o=info.options[i]
-			if not o.enabled or o.action=="voy_cancel":continue
-			# Two deliberate paths per courier, ties go to the first offer.
-			var score=0.0
-			match o.action:
-				"voy_region":score=100 if o.map_id%2==k else -1
-				"voy_card","voy_deck":score+=app.book.card(o.card).rank*(4 if kind!="erase" else -4)
-				"voy_node":
-					if o.kind=="camp" and d.hp<d.max_hp-10:score+=10
-					if o.kind=="elite" and d.hp>d.max_hp*.75:score+=1
-					if o.kind=="shop" and d.gold>60:score+=2
-				"voy_challenge":score+=8 if o.arg==2 else 0
-				"voy_stamp":score=10 if i==(d.chapter+k-1)%3 else 0
-				"voy_talent":score=9 if i==k else 0
-				"voy_camp":
-					if d.hp<d.max_hp*.7 and o.arg==0:score+=12
-				"voy_skip","voy_leave": score-=8
-				"voy_buy":score+=4 if o.kind=="relic" else 0
-			if score>best:
-				best=score
-				pick=i
+		# The same two sea itineraries for each courier, with a pilot that
+		# understands their cards, the public shop and the actual price of a choice.
+		var chosen=pilot.pick(d,info)
+		var pick=info.options.find(chosen)
 		if pick<0:
 			check(false,"stuck in "+kind)
 			return
@@ -153,6 +134,18 @@ func battle():
 		if app.v.d.stage!="battle":return
 		var s=app.fight.view()
 		if step==1:persist()
+		# A courier still uses the once-per-round art even when the card
+		# picker is greedy. The retired introductory bonus no longer exists.
+		if not s.art_used and step>0:
+			var opts=app.fight.ability_info().options
+			var order=[[0,1,2],[1,0,2],[1,0,2],[2,1,0]][app.crew]
+			for slot in order:
+				if opts[slot].enabled:
+					go("ability")
+					go("art",slot)
+					break
+			if app.v.d.stage!="battle":return
+			s=app.fight.view()
 		var idx=-1
 		var best=-20.0
 		for i in s.hand.size():

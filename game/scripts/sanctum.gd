@@ -145,7 +145,7 @@ func _painted_room(p,r:Rect2,id:int,tint:Color,breeze:float,height:float,light:D
 		_light(p,r,Vector2(.77,.45),Vector2(.93,1.77),Color(light.glow,.22*fury))
 		_light(p,r,Vector2(.2,.64),Vector2(.75,.98),Color(light.rim,.12*fury))
 
-func paint(p,r:Rect2,s:Dictionary):
+func paint(p,r:Rect2,s:Dictionary,lit_stage:bool=false):
 	var id=int(s.get("enemy",-1))
 	if not INKS.has(id) or minf(r.size.x,r.size.y)<1:return
 	var tall=r.size.x/r.size.y<1.85
@@ -174,7 +174,10 @@ func paint(p,r:Rect2,s:Dictionary):
 	# the nearer carved frame across it while both feet remain on the same line.
 	var light=lights(s,t,motion)
 	if _painting:
-		_painted_room(p,r,id,tint,breeze,height,light,fury)
+		if not lit_stage:_painted_room(p,r,id,tint,breeze,height,light,fury)
+		else:
+			_light(p,r,light.source,Vector2(.73,1.18),Color(light.glow,.095*light.power))
+			if fury>0:_light(p,r,Vector2(.77,.45),Vector2(.87,1.12),Color(light.glow,.21*fury))
 	else:
 		var sky_size=_art.far.get_size()
 		var sky_cut=Rect2(sky_size*Vector2(.018+.012*breeze,.013+.008*height),sky_size*Vector2(.964,.974))

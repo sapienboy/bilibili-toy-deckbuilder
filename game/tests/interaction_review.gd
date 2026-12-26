@@ -40,6 +40,23 @@ var out=""
 var prefix=""
 var spot=""
 var permits=[]
+# Delivery uses one landscape board. Pointer type is independent of aspect ratio.
+const SCREENS={"wide":Vector2i(1600,900),"tablet":Vector2i(1280,800),"phone":Vector2i(844,390)}
+
+func touch_input()->bool:
+	return prefix!="wide"
+
+func display_case(device:String):
+	prefix=device
+	vp.size=SCREENS[device]
+	p.size=vp.size
+	await process_frame
+	await process_frame
+	check(p.size==Vector2(vp.size) and not p.portrait,"landscape viewport "+device)
+	check(p.w==1600 and p.h==900,"wrong logical canvas")
+	var board_rect=Rect2(p.offset,Vector2(p.w,p.h)*p.zoom)
+	check(Rect2(Vector2.ZERO,Vector2(vp.size)).grow(.01).encloses(board_rect),"cropped board after resize")
+
 func _initialize():
 	call_deferred("_run")
 
@@ -173,7 +190,7 @@ func details(hero,enemy):
 	for i in n:
 		var where=pos("power",i)
 		check(where.x>=0,"missing power "+str(i))
-		if p.portrait:
+		if touch_input():
 			click("power",i,true)
 			await frame(("power_"+str(n)+"_"+str(i)) if hero==1 and i==n-1 else "")
 		else:
@@ -183,10 +200,10 @@ func details(hero,enemy):
 		var mark=s.powers[i]
 		var title=mark.name+("+" if mark.upgraded==mark.stacks else "")
 		check(p.words.has(title),"unreadable "+str([i,title,p.mouse,where,p.words.slice(-4)]))
-		if p.portrait:
+		if touch_input():
 			check(p.intel.pin_slot==i and p.intel.pinned=="power","wrong touch pin "+str(i))
 	check(p.fight.save_data()==first_state,"inspection changed battle")
-	if not p.portrait:
+	if not touch_input():
 		key(KEY_P)
 		await frame()
 		check(p.intel.pinned=="power" and p.intel.pin_slot==0,"P opens first")
@@ -216,7 +233,7 @@ func replies(hero,enemy,route):
 	spot+="-"+route
 	var initial=p.fight.view()
 	var state=p.fight.save_data().duplicate(true)
-	var touch=p.portrait
+	var touch=touch_input()
 	var idx=9 if hero%2==1 else 0
 	var code=KEY_0 if idx==9 else KEY_1
 	if route=="key":key(code)
@@ -250,7 +267,7 @@ func replies(hero,enemy,route):
 			check(p.selected==idx and p.fight.save_data()==state,"cancel committed a card")
 			return
 		if route=="front":
-			release=Vector2(473,605 if not touch else 921)*p.zoom+p.offset
+			release=Vector2(473,605)*p.zoom+p.offset
 			move(release,touch)
 		button(release,false,touch)
 	await frame("after_reply" if save else "")
@@ -276,7 +293,7 @@ func mail_drag():
 	var world=preload("res://tests/route_bookmark.gd").open("G3.7")
 	world.seconds=42.
 	check(p._resume_world(world),"could not open mail route")
-	var touch=p.portrait
+	var touch=touch_input()
 	var original=p.fight.save_data()
 	var expected=p.fight.view()
 	move(Vector2(2,3))
@@ -325,18 +342,22 @@ func scrub():
 	await setup(1,30,true)
 	var stable=[]
 	for i in 10:stable.append(pos("hand",i))
-	for row in (2 if p.portrait else 1):
-		var left=row*5
-		var end=left+5 if p.portrait else 10
-		button(stable[left],true,p.portrait)
-		for i in range(left,end):
-			move(stable[i],p.portrait)
+	var touch=touch_input()
+	for i in 10:
+		check(is_equal_approx(stable[i].y,stable[0].y) and (i==0 or stable[i].x>stable[i-1].x),"ten seats must share a row")
+	# Both ways cross the middle seam and reach the opposite outer card.
+	for path in [range(10),range(9,-1,-1)]:
+		button(stable[path.front()],true,touch)
+		for i in path:
+			move(stable[i],touch)
 			await frame("",.07)
 			check(not p.lifting and p.scrub_index==i,"slide selected wrong card")
 			for j in 10:check(pos("hand",j)==stable[j],"unstable hand seat")
-		button(stable[end-1],false,p.portrait)
+		button(stable[path.back()],false,touch)
 		await frame()
-		check(p.selected==end-1 and p.fight.s.total_played==0,"slide committed card")
+		check(p.selected==path.back() and p.fight.s.total_played==0,"slide committed card")
+		key(KEY_ESCAPE)
+		await frame()
 
 func disabled_and_mixed_input():
 	await setup(1,11)
@@ -386,12 +407,8 @@ func install(hero):
 	print(prefix," installed ",list.size()," powers using 1 and Enter")
 
 func _cases():
-	for dim in [Vector2i(1600,900),Vector2i(900,1600),Vector2i(390,844)]:
-		prefix="wide" if dim.x==1600 else ("tall" if dim.x==900 else "phone")
-		vp.size=dim
-		p.size=dim
-		await process_frame
-		await process_frame
+	for device in SCREENS:
+		await display_case(device)
 		await mail_drag()
 		await details(1,11)
 		await scrub()
@@ -401,7 +418,7 @@ func _cases():
 				await replies(hero,enemy,"drag")
 		for route in ["tap","cancel","front","key"]:
 			await replies(1,11,route)
-		if not p.portrait:
+		if not touch_input():
 			for hero in 4:await install(hero)
 		print(prefix," modes complete, errors ",errors.size())
 
@@ -420,7 +437,8 @@ func _run():
 	p=Desk.new()
 	vp.add_child(p)
 	p.set_process(false)
-	p.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	p.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	p.size=vp.size
 	p.t=13
 	for h in 4:
 		var pool=[]
