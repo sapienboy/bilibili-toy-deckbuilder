@@ -125,14 +125,18 @@ func _fit(c:Dictionary,deck:Array)->float:
 	return clampf(value,-2.,5.)
 
 func _build(c:Dictionary,deck:Array)->float:
-	var value=c.rank*2.+float(c.cost==0)*1.5+float("抽" in c.text)+float("能" in c.text)
+	# Judge the printed effects. A word like “只能” does not grant energy.
+	var tags=_profile(c)
+	var draws=_has_any(tags,["draw","fresh","inkling","returnhand"])
+	var energy=_has_any(tags,["e","future","swing","steam","kindle","stitch","clock_turn","hedge","bank_chip"])
+	var value=c.rank*2.+float(c.cost==0)*1.5+float(draws)+float(energy)
 	if not plan and comparison!="cards":return value
 	var i=int(c.id.trim_suffix("+").get_slice("_",1))
 	value+=_fit(c,deck)
 	if c.id.ends_with("+"):value+=2.
 	if c.cost>=2:value-=1.8
 	if c.kind=="power":value+=1.2
-	if "虚弱" in c.text or "回复" in c.text or "回" in c.text and "血" in c.text:value+=2.
+	if _has_any(tags,["weak","heal"]):value+=2.
 	if hero==3 and c.cost==0:value+=3.
 	if i<4:value+=[[0,3,2,1],[1,2,3,0],[2,3,3,0],[3,3,2,0]][hero][i]
 	# Keep a two-cost finisher for a long cat turn. Removing both starter
@@ -179,8 +183,8 @@ func _gift_value(id:int,d:Dictionary)->float:
 	if "三色" in line or "异色" in line:
 		value+=clampf(10.*sizes.min()/total-1.7,-2.,1.6)
 	if "同色" in line:value+=clampf(7.*sizes.max()/total-2.5,0.,1.6)
-	if "回复" in line or "回血" in line:value+=1. if d.hp*2<d.max_hp else .35
-	if "留盾" in line or "保留护盾" in line:value+=1.5 if hero==1 else .35
+	if ("回复" in line and "生命" in line) or "回血" in line:value+=1. if d.hp*2<d.max_hp else .35
+	if "留盾" in line or "保留" in line and "护盾" in line:value+=1.5 if hero==1 else .35
 	if "零费" in line and not ("没有零费" in line or "未用过零费" in line):value+=minf(2.,cheap*.55)-1.
 	if not plan and comparison!="relics":return value
 	if "至少2费" in line or "至少2能" in line or "花2能" in line:
@@ -233,6 +237,9 @@ func _port(d,p,o)->float:
 		"voy_card","voy_deck":
 			var c=book.card(o.card)
 			var value=_build(c,d.deck)
+			# Spending a feather or ash on healing competes with attacks.
+			# Prioritize it when wounded, not merely on seeing the verb.
+			if plan and ratio<.5 and _has_any(_profile(c),["lotus","plume_heal"]):value+=2.
 			if p.kind=="erase":
 				# Keep a way to play each color. A lean deck with no tide
 				# cannot even start a three-suit cut against a counterattack.
@@ -268,14 +275,28 @@ func _port(d,p,o)->float:
 				return float(o.arg==int(other))
 			return float(o.arg==build[d.chapter-1]) if plan else float(o.arg==0)
 		"voy_event":
-			# 同价同序。没进过的奇遇不拿效果表当攻略。
+			# Only weigh what the current choice discloses. No hidden id or follow-up lookup.
 			if letter and "船票" in o.label and "带它走" in o.label:return 7.
 			if letter and "心灯的油" in o.label:return 6.
-			if "失去" in o.desc:return 1. if ratio<.8 else 2.
-			if "邮贝" in o.desc:return 3. if d.gold>=70 else 1.5
-			return 4.
+			var loss=o.desc.begins_with("失去")
+			var paid=o.desc.begins_with("付")
+			if not plan:
+				if loss:return 1. if ratio<.8 else 2.
+				if paid:return 3. if d.gold>=70 else 1.5
+				return 4.
+			var benefit=4.
+			if "回复" in o.desc and "生命" in o.desc:benefit=9. if ratio<.65 else (5. if ratio<.85 else 1.)
+			elif "生命上限" in o.desc:benefit=6.
+			elif "升级" in o.desc:benefit=6.
+			elif "移除" in o.desc:benefit=5. if d.deck.size()>10 else 3.
+			elif "信物" in o.desc or "传说" in o.desc:benefit=8.
+			elif "史诗" in o.desc:benefit=7.
+			elif "获得" in o.desc and "邮贝" in o.desc:benefit=5. if d.gold<35 else 3.
+			if loss:benefit-=5. if ratio<.7 else 2.
+			if paid:benefit-=3. if d.gold<45 else 1.
+			return benefit
 		"voy_bounty":
-			if ratio<.82 and "包扎" in o.label:return 10.
+			if ratio<.82 and p.get("payout",-1)==1 and o.arg==1:return 10.
 			if "信物" in o.desc:return 9.
 			if "升级" in o.desc:return 7.
 			return 3.
@@ -627,7 +648,7 @@ func _rule(w,c,color:int,hits:int,block:int)->float:
 			var start=0 if cue=="结霜" else 2
 			if start not in colors:value=6. if color==start else 0.
 			elif color==1:value=6.
-	if w.played>=5 and "留戳" in detail and w.stamps.is_empty() and w.energy<=c.cost:value-=7.
+	if w.played>=5 and ("留戳" in detail or "不留残戳" in detail) and w.stamps.is_empty() and w.energy<=c.cost:value-=7.
 	return value
 
 func _charge_fit(w,c,x:Dictionary)->float:
@@ -646,7 +667,7 @@ func _charge_fit(w,c,x:Dictionary)->float:
 func _wind_fit(w,c,x:Dictionary,color:int)->float:
 	var goal=-1
 	for i in 3:
-		if "以"+SUITS[i]+"收尾" in detail:
+		if "以"+SUITS[i]+"牌收尾" in detail or "以"+SUITS[i]+"收尾" in detail:
 			goal=i
 			break
 	if goal<0:return 0.

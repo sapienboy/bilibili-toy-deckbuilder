@@ -360,60 +360,60 @@ static func counter_text(s:Dictionary)->String:
 	var tag=s.plan[3]
 	match tag:
 		"salt":return "盐甲已破，抵消4攻。" if s.foe_block==0 else "击破剩余%d点盾或命中2次，抵消4攻。已命中%d次。"%[s.foe_block,s.impacts]
-		"steal":return "用完能量可减轻窃资，免去下轮少1能。" if s.get("hazards",false) else "用完本轮能量，否则下轮少1能。"
-		"gust":return "首张出星可打断纸燕齐射。"
-		"mirror":return "相邻同色每对加4攻，至多12。已有%d对。"%repeats(s)
-		"spring":return "保留1能。用尽能量会追加6攻。"
-		"ratchet":return "恰好出3张会加7攻。已出%d张。"%s.played
+		"steal":return "用完能量可削弱窃资，下轮不少能。" if s.get("hazards",false) else "用完本轮能量，否则下轮少1能。"
+		"gust":return "第一张出星牌可打断纸燕齐射。"
+		"mirror":return "每连出两张同色牌，敌攻+4，最多+12。已有%d对。"%repeats(s)
+		"spring":return "留至少1能，否则敌攻+6。"
+		"ratchet":return "恰好出3张，敌攻+7。已出%d张。"%s.played
 		"hollow":return "护盾已破，沉击已打断。" if s.foe_block==0 else "击破剩余%d点盾可打断沉击。"%s.foe_block
 		"frost":return "打出2种花色减3攻，否则下轮少1能。已有%d种。"%s.seen.size()
 		"crumb":return "每枚残戳加3攻，敌人行动后残戳清空。"
 		"arrow":return "手牌超2张时敌攻+6，现有%d张。"%s.hand.size()
-		"snow":return "先刃后潮可减7攻，中间允许插入别色。"
-		"cinder":return "首张出星，削弱引火并解除反击。否则每段牌击反2伤。" if s.get("hazards",false) else "首张出星可解除反击，否则每段牌击反2伤。"
+		"snow":return "先出刃牌再出潮牌，敌攻减7。中间可出别的牌。"
+		"cinder":return "首张出星牌可削弱引火并解除反击。否则每段牌伤反弹2点。" if s.get("hazards",false) else "首张出星牌可解除反击，否则每段牌伤反弹2点。"
 		"flame":return "打出一张至少2费的牌，敌攻减6。"
-		"reef":return "敌甲比你的盾多%d，每多2加1攻，向上取整至多7。"%maxi(0,s.foe_block-s.block)
+		"reef":return "敌甲多%d点，每多2点加1攻，不足2点也算，最多加7攻。"%maxi(0,s.foe_block-s.block)
 		"tax":
-			if current(s):return "本轮集戳，不留余戳。否则敌攻永久+1，若被追邮打伤，下轮少1能。"
+			if current(s):return "本轮集戳且不留余戳。否则敌攻永久+1，追邮若使你失血，下轮再少1能。"
 			return "本轮未集戳，敌攻永久+1。此时追邮若使你失血，下轮再少1能。"
-		"steel":return "保留1点能量，每段攻击少2伤。"
+		"steel":return "留至少1能，敌人每段少打2伤。"
 		"plunder":return "第3张起每张加3攻，最多加12。已出%d张。"%s.played
 		"jaw":return "本轮累计命中3次减8攻。已命中%d次。"%s.impacts
 		"pray":return "以%s收尾，风祷减7攻。"%SUITS[thread(s)]
 		"redthread":return "连出2张同色牌减4攻，否则下轮少抽2张。"
 		"lantern":return "打出3种花色可打断灯阵，已有%d种。"%s.seen.size()
-		"stage":return "出潮牌可停止反击，此前每段牌击反2伤。"
+		"stage":return "打出潮牌可停止反击，此前每段牌伤反弹2点。"
 		"parity":return "出%s张牌减7攻，不出牌无效。已出%d张。"%["奇数" if s.turn%2 else "偶数",s.played]
 		"dirge":return "本轮发动战技减5攻，否则敌攻永久+1。"
 		"inspect":return "保留至少2张手牌减6攻，现有%d张。"%s.hand.size()
 		"siphon":return "敌人将吞掉残戳，每枚令敌攻永久+1。"
-		"veil":return "先星后潮减5攻，否则下轮少抽1张。"
+		"veil":return "先星后潮（可隔牌）减5攻，否则下轮少抽1张。"
 		"lure":return "集戳后再命中1次，切断钓线减8攻。"
 		"horn":return "若以%s收尾，将另受4点穿盾毒伤。"%SUITS[ban(s)]
 		"rime":
 			var forbidden="下张避开%s。"%SUITS[s.played_colors[-2]] if s.played_colors.size()>=2 else ""
-			return "隔一张同色每段加2攻，至多6。"+forbidden
+			return "隔一张又出同色牌，每次每段加2攻，最多加6攻。"+forbidden
 		"lamp":return "以星色收尾可打断宫火。"
 		"hymn":
 			if current(s):return "恰好命中%d次可打断。已命中%d次，打盾也算。"%[s.phase+1,s.impacts]
 			return "已命中%d/%d次，达标可打断三叠钟。"%[s.impacts,s.phase+1]
 		"hush":
-			if current(s):return "护盾和截击共%d/%d。第3张起，每张多需4点。"%[s.block+s.cut,guard_target(s)]
+			if current(s):return "护盾与截击合计%d/%d，达标打断。第3张起，每出1张多需4点。"%[s.block+s.cut,guard_target(s)]
 			return "护盾与截击合计%d/%d，达标可打断禁声潮。"%[s.block+s.cut,guard_target(s)]
 		"sunwing":
 			if current(s):
 				var unused=""
 				for i in 3:
 					if i not in s.played_colors:unused+=SUITS[i]
-				return "至少%d张，末张用本轮新色。"%[s.phase+1]+("还可用"+unused+"。" if unused!="" else "三色都用过了。")
+				return "至少出%d张，最后一张用本轮没出过的花色。"%[s.phase+1]+("还可用"+unused+"。" if unused!="" else "三色都用过了。")
 			return "至少出%d张且首尾异色可打断裂日。首张%s。"%[s.phase+1,SUITS[prior(s)] if prior(s)>=0 else "未出"]
 		"shear":return "最后2张同色可打断剪风。" if s.phase==2 else "连出2张同色牌可打断剪风。"
 		"twins":
 			var colors="按出牌时的颜色算。" if prior(s)<0 else "首张%s，末张%s。"%[SUITS[prior(s)],SUITS[s.last]]
 			return "首尾%s色，至少%d张。"%["同" if s.turn%2 else "异",s.phase+1]+colors+"失手加6攻，下轮少抽1张。"
 		"stitch":return "先用%s牌引线再集戳，同张也算。否则加6攻，下轮少1能。"%SUITS[thread(s)] if s.phase==2 else "打出%s牌，否则加6攻，下轮少1能。"%SUITS[thread(s)]
-		"sand":return "当前%d费，恰好%d费减10攻。每差1费加3攻，最多加10。回能不抵扣。"%[s.paid_sum,s.ticks]
-		"trial":return "出牌后余%d能减10攻，当前余%d。每差1能加3攻，最多加9。"%[s.ticks,s.energy]
+		"sand":return "已花%d能，恰好花%d能减10攻。每差1能加3攻，最多加10。回能不抵扣。"%[s.paid_sum,s.ticks]
+		"trial":return "出牌后恰好留%d能减10攻，现有%d能。每差1能加3攻，最多加9。"%[s.ticks,s.energy]
 		"eclipse":return "胃中%d星，每满2费放出1星，清空打断吞日。"%s.stars
 		"lullaby":return "胃中%d星，每张%s牌放出1星，清空打断吞梦。"%[s.stars,SUITS[beacon(s)]]
 		"blizzard":

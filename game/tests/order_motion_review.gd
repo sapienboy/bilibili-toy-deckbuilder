@@ -95,7 +95,7 @@ func seals(words:Array):
 			check(word==p.fight.view().threat.label,"本轮危招未优先显示")
 		check(node.get("order_word","")==word,"第%d个印章应为%s，实为%s"%[i,word,node.get("order_word","")])
 		check(p.lines.any(func(a):return a[0]==word and r.encloses(a[1]) and a[2]>=18.),"印章过小或未绘制 "+word)
-		check(not visible(node.record.intent),"直接泄露招式详值 "+word)
+		check(not visible(node.record.intent) and not visible(p.intel.strike_label(node.record)),"直接泄露招式详值 "+word)
 		check(p.hits.any(func(a):return a[1]=="intent" and a[2]==i and a[0]==r),"印章热区不符")
 		for row in p.lines:
 			if "/" in row[0] and row[1].intersects(r):check(false,"血量被印章遮挡 "+row[0])
@@ -105,6 +105,16 @@ func inspect(i:int,name:String):
 	var before=p.fight.save_data()
 	var unit=p.board._aim.slots[i].record
 	var order=unit.intent
+	if unit.hits>0 and unit.per_hit>0:
+		var raw=str(unit.per_hit)+("×"+str(unit.hits) if unit.hits>1 else "")
+		var at=order.find(" "+raw)
+		if not check(at>=0,"原始招式缺少实战伤害 "+order):return
+		var detail="%d点伤害"%unit.per_hit
+		if unit.hits>1:detail="攻击%d次，每次"%unit.hits+detail
+		order=order.left(at+1)+detail+order.substr(at+1+raw.length())
+		if " · 首击穿盾" in order:
+			var through=order.get_slice(" · 首击穿盾",1)
+			order=order.get_slice(" · 首击穿盾",0)+(" · 首击有" if unit.hits>1 else " · 其中")+through+"点无视护盾"
 	p.act("intent",i)
 	await frame(p.t+.09,name)
 	check(visible(order),"没有当前招式详值 "+order)
@@ -115,12 +125,14 @@ func inspect(i:int,name:String):
 	var danger=state.get("threat",{}) if i==0 else {}
 	if not danger.is_empty():
 		title+=" · "+danger.label
-		var rule=danger.counter
-		var extra=("" if rule.is_empty() or rule in copy else rule+"可解。")+danger.effect
+		var extra=danger.effect
 		if danger.answered:
-			extra=("标记牌已离手。" if danger.kind=="burn" and state.kindled<0 else "附效已解。")+extra
+			extra="标记牌已离手，本轮不会烧牌。" if danger.kind=="burn" and state.kindled<0 else "本轮已避开「"+danger.label+"」的附加效果。"
+			check(danger.effect not in "".join(p.lines.map(func(line):return line[0])),"已解除仍显示中招后果")
+		elif not danger.counter.is_empty() and danger.counter not in copy:
+			extra+=danger.counter+"可避免。"
 		copy+="\n"+extra
-	if state.get("fragile",0)>0 and unit.get("hits",state.hits)>0:copy+="\n伤害已计入易伤。"
+	if state.get("fragile",0)>0 and unit.hits>0 and unit.per_hit>0:copy+="\n上方伤害已计入易伤。"
 	check(visible(title),"招式说明标题不全 "+title)
 	var layout=p.intel._intent_layout(p,[],title,order,copy)
 	if check(not layout.is_empty(),"招式说明缺少空间"):
@@ -362,6 +374,8 @@ func run():
 	await inspect(1,"stitch")
 	await play(0,"blade")
 	seals(["缠线","断线"])
+	check(p.fight.view().threat.answered,"破盾后缠线未解除")
+	await inspect(0,"untied")
 	await frame(p.t+.1,"cut_thread")
 	await scene(0,19,1,true)
 	await play(2,"blade")

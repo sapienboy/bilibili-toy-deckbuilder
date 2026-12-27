@@ -232,7 +232,7 @@ func _top(p,info,merchant:bool=false):
 		kit._brush(p,r.grow(-5),title,55 if tall else 48,CREAM)
 	var note=info.text
 	if merchant:
-		note=("本区八折    " if p.v.legacy_perk(1) else "")+"每样只此一件。点图案细看。"
+		note=("本区八折    " if p.v.legacy_perk(1) else "")+"点击查看效果，每件商品只能购买一次。"
 	var box=Rect2(47,192 if not merchant else 209,p.w-94,97 if not merchant else 64) if tall else Rect2(183,96 if not merchant else 155,p.w-366,81 if not merchant else 48)
 	if tall:
 		# Keep both wrapped lines inside the paired crests at the sides.
@@ -326,7 +326,7 @@ func _footer(p,info,secondary:Array):
 	var center=p.w*.5
 	var is_card=info.kind=="card"
 	if info.kind=="relic":
-		p.txt(Rect2(60,y,p.w-120,75),"点开看看旧字迹，挑一件信物带上船。",24,MUTED)
+		p.txt(Rect2(60,y,p.w-120,75),"点击图标查看效果，再选一件信物。",24,MUTED)
 		return
 	var scout=is_card and p.v.d.get("scouted_chapter",0)!=p.v.d.chapter
 	var width=344 if tall else 342
@@ -334,14 +334,14 @@ func _footer(p,info,secondary:Array):
 	var start=center-(n*width+(n-1)*39)*.5
 	var step=width+39
 	if scout:
-		_firm(p,Rect2(start,y,width,78 if tall else 64),"退回重寄","scout",-1,true,Color("953a29"))
+		_firm(p,Rect2(start,y,width,78 if tall else 64),"换一张","scout",-1,true,Color("953a29"))
 		start+=step
 	for i in secondary.size():
 		var opt=info.options[secondary[i]]
 		_firm(p,Rect2(start+i*step,y,width,78 if tall else 64),opt.label,"choose",secondary[i],opt.enabled,Color("373b3d"))
 	if is_card and not tall:
 		p.txt(Rect2(42,y,355,63),"点选卡面可查看升级效果",21,CREAM)
-		p.txt(Rect2(p.w-395,y,354,63),"每章可退回重寄一次" if scout else "本章已重寄",21,CREAM)
+		p.txt(Rect2(p.w-395,y,354,63),"每章可换一次牌" if scout else "本章已换过牌",21,CREAM)
 
 func _cards(p,info,ids:Array):
 	var tall=p.portrait
@@ -417,7 +417,7 @@ func _shop_name(p,opt:Dictionary)->String:
 		return p.book.card(opt.card).name
 	if opt.has("relic"):
 		return p.book.relic(opt.relic).name
-	return "重写信笺" if opt.kind=="upgrade" else "洗去墨迹"
+	return "升级卡牌" if opt.kind=="upgrade" else "移除卡牌"
 
 func _sold(p,c:Vector2):
 	kit._tilt(p,c,-.17)
@@ -645,9 +645,9 @@ func _proof(p,info,index:int,chosen:int):
 	else:_erase(p,opt,index,after)
 	var before=Fight.parcel_card(d.deck,d.mail_id,d.mail_stars)
 	var arriving=Fight.parcel_card(after,d.mail_id,d.mail_stars)
-	var note="点选左侧卡牌，再确认" if chosen<0 else "点右侧卡面或按 I 看详情"
+	var note="先选一张牌，确认后生效" if chosen<0 else "点右侧卡面或按 I 看详情"
 	if before!=arriving:
-		note="下战只收回执，首轮仍多 1 能" if arriving.is_empty() else "下一战起手改收「"+p.book.card(arriving).name+"」"
+		note="下战收不到牌，首轮仍多 1 能" if arriving.is_empty() else "下一战起手改收「"+p.book.card(arriving).name+"」"
 	elif not arriving.is_empty() and arriving.trim_suffix("+")==opt.card.trim_suffix("+"):
 		note="下一战仍会收到「"+p.book.card(arriving).name+"」"
 	p.line(Vector2(1015,680),Vector2(1532,680),Color("d19d675e"),1.4)
@@ -672,7 +672,7 @@ func deckpick(p,info):
 	var start=page*LEAF
 	var chosen=p.overlay_index if p.overlay_index in ids.slice(start,start+LEAF) else -1
 	_back(p,"deck")
-	kit._header(p,info.title,"装订簿   /   %d 张可选"%ids.size())
+	kit._header(p,info.title,"牌组   /   %d 张可选"%ids.size())
 	var index=_gallery(p,info,ids,start,chosen)
 	_proof(p,info,index,chosen)
 	if back>=0:_firm(p,Rect2(43,784,180,70),"返回","choose",back,true,Color("443527"))

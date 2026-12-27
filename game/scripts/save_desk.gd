@@ -4,7 +4,7 @@ extends RefCounted
 const Foundation=preload("res://scripts/foundation.gd")
 const Folio=preload("res://scripts/archive.gd")
 const WHALE=preload("res://assets/whale_seal.png")
-const NAMES=["自动续航","快速存档","手动档一","手动档二","手动档三"]
+const NAMES=["自动存档","快速存档","手动档一","手动档二","手动档三"]
 const INKS=[Color("922c20"),Color("104d4e"),Color("5a3763"),Color("893c12")]
 # Centre and width of each bust on the 1254 px heroes plate.
 const BUSTS=[Vector3(339,156,297),Vector3(943,153,327),Vector3(320,760,286),Vector3(941,834,366)]
@@ -147,7 +147,7 @@ func _confirm(p,save:bool,e:Dictionary,i:int):
 	var x=face.end.x+30
 	var top=sheet.position.y+20
 	var width=sheet.end.x-x-36
-	var warning="确认后，这格就改存当前航程。" if save else "读取后，自动续航会更新到这里。"
+	var warning="此存档将被当前进度覆盖，无法撤销。" if save else "读取后将覆盖自动存档，未保存的进度会丢失。"
 	if i==0:warning="将回到上次自动保存的位置。"
 	if e.empty:
 		p.library._print(p,"letter",face)
@@ -159,7 +159,7 @@ func _confirm(p,save:bool,e:Dictionary,i:int):
 		var where=_place(e)+(" · 第%d回合"%e.turn if e.turn>0 else "")
 		p.txt(Rect2(x,top+130,width,48),where,33 if tall else 29,Folio.DARK,0)
 		p.txt(Rect2(x,top+184,width,48),"生命 %d/%d   航行 %s"%[e.hp,e.max_hp,e.clock],32 if tall else 28,Folio.PENCIL,0)
-		if e.previous:warning="这格用的是备份。确认后存入当前进度。" if save else "将从上次备份继续，并更新自动续航。"
+		if e.previous:warning="当前显示的是备份。确认后将覆盖此存档。" if save else "将从上次备份继续，并更新自动存档。"
 	if tall and not e.empty:
 		p.library._rule(p,Rect2(cx-323,top+238,646,12),Color("9d6b41"))
 		p.txt(Rect2(cx-324,top+260,648,62),e.stamp,40,Folio.DARK)

@@ -678,7 +678,7 @@ func chart(p,info):
 	_ribbon(p,hmeta,LACQUER[d.hero],METAL[d.hero])
 	_brush(p,hmeta.grow(-7),info.title,40,CREAM)
 	var details=Rect2(321,hmeta.position.y,373 if tall else 944,62)
-	var hint="点守门人应战" if d.floor+1==info.rows.size() else "点亮起的印记出发"
+	var hint="点击首领查看战前选项" if d.floor+1==info.rows.size() else "点击亮起的图标直接前往"
 	if not tall:hint+="，数字键预览"
 	if not d.mail_id.is_empty():
 		var next=Fight.parcel_card(d.deck,d.mail_id,d.mail_stars)
@@ -688,7 +688,7 @@ func chart(p,info):
 			p.icon_mail(Vector2(967,133),25,SEAL)
 			p.txt(Rect2(1000,107,273,53),parcel_name,25,SEAL,0,true)
 	elif not tall:
-		p.txt(Rect2(939,107,308,53),"点印记认路",23,SEPIA,2)
+		p.txt(Rect2(939,107,308,53),"点击远处图标预览",23,SEPIA,2)
 	p.txt(details,"第 %d / %d 站    ·    %s"%[d.floor+1,info.rows.size(),hint],24,INK,0,true)
 	var rows=info.rows
 	var route=info.path
@@ -941,12 +941,13 @@ func _choice_order(p,r:Rect2,opt:Dictionary,index:int,seq:int,letter:bool):
 	if opt.action=="voy_talent":
 		_talent_order(p,r,opt)
 	elif opt.action=="voy_event":
-		var paid=not opt.desc.is_empty()
-		var detail=opt.desc if opt.enabled else (opt.desc+" · 暂不可选" if paid else "眼下办不到")
+		var paid=opt.desc.begins_with("付") or opt.desc.begins_with("失去")
+		var detail=opt.desc
+		if not opt.enabled and paid:detail+=(" · 邮贝不足" if detail.begins_with("付") else " · 生命不足")
 		var quiet=detail.is_empty()
 		p.txt(Rect2(x,y+(0 if quiet else 12),width,r.size.y*(1. if quiet else .52)),opt.label,36 if quiet else 34,ink,0,true)
 		if not quiet:
-			var price_ink=Color("8f2a22") if paid and opt.enabled else Color("675546")
+			var price_ink=(Color("8f2a22") if paid else Color("235552")) if opt.enabled else Color("675546")
 			p.txt(Rect2(x,y+r.size.y*.56,width,r.size.y*.34),detail,26,price_ink,0)
 	else:
 		p.txt(Rect2(x,y+14,width,r.size.y*.37),opt.label+cost,32,ink,0,true)

@@ -84,9 +84,9 @@ const ROWS={
 
 const EFFECTS={
 	"vigil":"留盾1轮，本轮用过船技则改为#轮",
-	"steam":"花4舱回#能","kindle":"花3烬回#能",
-	"tines":"花1舱再打#伤×2","maw":"敌有盾则打等量伤，否则清棘，每棘#伤",
-	"lotus":"花3烬回血#，不足则施6墨"
+	"steam":"花4舱恢复#点能量","kindle":"花3烬恢复#点能量",
+	"tines":"花1舱再攻击2次，每次#点伤害","maw":"造成等同目标护盾值的伤害。目标无盾则耗尽棘，每点造成#点伤害",
+	"lotus":"花3烬回复#点生命，不足则施加6墨"
 }
 const CONDITIONS={"before_art":"本轮未用战技","no_dream":"无梦种"}
 const TERMS={}

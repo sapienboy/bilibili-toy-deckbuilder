@@ -55,11 +55,11 @@ static func hint(s:Dictionary,normal:String)->String:
 	if not enabled(s):return normal
 	if sweep(s):
 		if Form.broken(s,2):return "金翎冠已破，刃羽只扫一次。"
-		return "刃羽连扫三次。击破金翎冠只扫一次，每段少3伤。"
+		return "刃羽连扫三次。击破金翎冠后只扫一次，少3伤。"
 	if s.enemy==101 and s.phase==2 and s.plan[3]=="claw":
-		return "手里至少留3张，连击从三次减为一次。现有%d张。"%s.hand.size()
+		return "收手时至少留3张牌，三击减为一击。手里有%d张。"%s.hand.size()
 	if s.enemy==14 and not Form.broken(s,2):
-		if owed(s):return "补摆两次。恰好出3张减10攻并免第二击。折断时针也免第二击。已出%d张。"%s.played
+		if owed(s):return "补摆两次。恰好出3张减10攻，免第二击。折断时针也免第二击。已出%d张。"%s.played
 		if Form.broken(s,1):return normal+"错过刻度，下轮补摆。"
 	if s.enemy==12 and s.phase==1 and Form.broken(s,1) and not Form.broken(s,2):
 		return normal+"金翎冠还在，换幕后先扫三次。"
@@ -67,7 +67,7 @@ static func hint(s:Dictionary,normal:String)->String:
 
 static func forecast(s:Dictionary,phase:int,step:int,move:Array,normal:String)->String:
 	if not enabled(s):return normal
-	if winds(s):return "补摆，出3张或折断时针可免第二击"
+	if winds(s):return "补摆，恰好出3张或折断时针可免第二击"
 	if phase==2:
 		if s.enemy==12 and step%2==1 and move[3]=="flap":return "连扫三次，破冠只扫一次"
 		if s.enemy==101 and move[3]=="claw":return "留3张只受一击"

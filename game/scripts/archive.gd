@@ -693,7 +693,7 @@ func _overlay_header(p,r:Rect2,title:String,hero:int=-1):
 		_rule(p,Rect2(cx-433,r.position.y+49,273,10),Color(BRASS,.65))
 		_rule(p,Rect2(cx+160,r.position.y+49,271,10),Color(BRASS,.65))
 
-const NOTE_PICTURES=["鲸落邮局 · 夜航","阿翎的燕尾斩","刃、潮、星","阿翎、钟伯、砚璃、橘九","钟伯的破晓铁舟","折帆集","无昼钟庭","鲸骨星海 · 星骨鲸","柜台上的鲸印","碎镜伶人、白面武生、灯水母","阿翎的出征鼓","钟伯的撞角"]
+const NOTE_PICTURES=["鲸落邮局 · 夜航","阿翎的燕尾斩","刃、潮、星","阿翎、钟伯、砚璃、橘九","钟伯的破晓铁舟","折帆集","无昼钟庭","鲸骨星海 · 星骨鲸","柜台上的鲸印","碎镜伶人、白面武生、灯水母","阿翎的出征鼓","阿翎的一声笛"]
 const NOTE_TOPICS=["出海","出牌","集戳","战技","寄信","选牌","海图","来信","存档","瞄准","能力","留手"]
 
 func _notes_index(p,r:Rect2):
@@ -756,7 +756,7 @@ func _help(p,r:Rect2):
 		p.draw_rect(art,Color("0a163ab5"))
 		var cx=art.get_center()
 		var size=minf(215,art.size.y*.57)
-		p.cards.paint(p,"0_27" if j==10 else "1_03",Rect2(cx.x-size*.5,cx.y-size*.71,size,size*1.42))
+		p.cards.paint(p,"0_27" if j==10 else "0_20",Rect2(cx.x-size*.5,cx.y-size*.71,size,size*1.42))
 	elif j==9:
 		p.scene_art(art,2)
 		p.draw_rect(art,Color("0c153780"))
@@ -1021,11 +1021,11 @@ func _enclosed_card(p,sheet:Rect2):
 func _confirm(p,name:String,r:Rect2):
 	var sheet=r.grow_individual(-38,-113,-38,-163)
 	_paper(p,sheet)
-	var description="开启新航程会替换自动续航。快速档、手动档和收集的邮戳都会保留。"
+	var description="开始新航程会覆盖自动存档。\n快速存档、手动存档和已收集的邮戳不会丢失。"
 	if name=="retry":
 		var enemy=p.book.enemy(int(p._checkpoint.fight.enemy)).name
-		description="再战"+enemy+"，回到开打前的血量和手牌。\n本场打到一半的进度会被替换，快速档和手动档保留。"
-	if name=="abandon":description="放弃本局会清除自动续航。快速档、手动档和收集的邮戳都会保留。"
+		description="重新挑战「"+enemy+"」，恢复到开战时的生命和手牌。\n本场进度将被覆盖。快速存档和手动存档不变。"
+	if name=="abandon":description="放弃本局将删除自动存档。\n快速存档、手动存档和已收集的邮戳保留。"
 	if name=="send" and p.selected in range(p.fight.s.hand.size()):
 		_enclosed_card(p,sheet)
 	else:
@@ -1033,7 +1033,7 @@ func _confirm(p,name:String,r:Rect2):
 	var label={"retry":"从头再战","send":"确认寄信","replace":"开启新航程","abandon":"确认放弃"}[name]
 	var action={"retry":"confirm_retry","send":"confirm_mail","replace":"confirm_start","abandon":"retire"}[name]
 	var cx=r.get_center().x
-	_tool(p,Rect2(cx-308,r.end.y-129,288,82),"再想想","back")
+	_tool(p,Rect2(cx-308,r.end.y-129,288,82),"取消","back")
 	_tool(p,Rect2(cx+20,r.end.y-129,288,82),label,action,-1,"red" if name=="abandon" else "gold")
 
 func folio_bounds(p)->Rect2:
@@ -1047,8 +1047,8 @@ func overlay(p,name:String):
 		var wh=Vector2(760,783 if name in ["pause","options","video"] else 481)
 		bounds=Rect2((Vector2(p.w,p.h)-wh)*.5,wh)
 	var title={
-		"video":"分辨率","pause":"暂停航行","help":"随船手记" if p.overlay_index!=-2 else "手记目录","options":"设置","replace":"重新启程？","licenses":"制作与许可",
-		"retry":"重打这一场？","abandon":"放弃本次投递？","card":"信笺详情","deck":"本局牌组","journal":"航行日志",
+		"video":"分辨率","pause":"暂停航行","help":"玩法手册" if p.overlay_index!=-2 else "手册目录","options":"设置","replace":"重新启程？","licenses":"制作与许可",
+		"retry":"重打这一场？","abandon":"放弃本次投递？","card":"卡牌详情","deck":"本局牌组","journal":"航行日志",
 		"owned":"随身信物","relic_detail":"信物详情","send":"寄给下一场战斗","buffs":"本战状态","port":"航线预览"
 	}.get(name,"鲸落邮局")
 	var hero=-1

@@ -658,6 +658,10 @@ func _pointer_up(id:int,location:Vector2):
 		elif slide:
 			selected=i
 			sound("card",-5)
+		elif id==-1 and selected==i and target and target[1]=="hand" and target[2]!=i and cards.keeps_word(self,i,board.lift_rect):
+			# A term over another card can be inspected again without
+			# accidentally playing the selected card underneath the pointer.
+			selected=i
 		else:act("hand",i)
 	elif target and original[1]==target[1] and original[2]==target[2]:
 		act(target[1],target[2])
@@ -868,7 +872,7 @@ func restore():
 	if not _can_continue:return
 	var world=SaveSlots.decode(self,_checkpoint)
 	if not _resume_world(world):
-		note("续航记录异常，请尝试其他存档")
+		note("无法读取自动存档，请选择其他存档")
 
 func _restart_encounter():
 	if screen!="home" or modal!="retry" or not _can_continue:return
@@ -877,7 +881,7 @@ func _restart_encounter():
 	var world=SaveSlots.decode(self,_checkpoint)
 	if world.is_empty() or world.voyage.d.stage!="battle":
 		close_overlay()
-		note("这一场的记录有损，请查看其他存档")
+		note("战斗存档损坏，请读取其他存档")
 		return
 	var d=world.voyage.d
 	var opening=make_fight()
@@ -1118,7 +1122,7 @@ func act(action:String,arg:int=-1):
 				close_overlay()
 				sound("bell",0)
 				save_run()
-				note("收到回信 · "+v.info().options[scout_slot].label)
+				note("已换成「"+v.info().options[scout_slot].label+"」")
 		"art":
 			if modal=="ability":
 				close_overlay()

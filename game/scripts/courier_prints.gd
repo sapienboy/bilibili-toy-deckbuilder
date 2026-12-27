@@ -85,13 +85,13 @@ const CONDITIONS={
 }
 const EFFECTS={
 	"plume_guard":"花2羽得#盾","plume_gap":"花1羽让敌人露出#轮破绽",
-	"plume_draw":"花1羽下轮多抽#张","plume_heal":"花1羽回血#",
-	"bank_chip":"花1筹换下轮#能量","cover_chip":"花1筹换下轮#盾",
-	"show_top":"亮出牌顶","read_coin":"掷钱，打#伤或得#盾",
-	"bridge_toll":"失去#血，已有两戳时改撕末戳",
+	"plume_draw":"花1羽下轮多抽#张","plume_heal":"花1羽回复#点生命",
+	"bank_chip":"花1筹，下轮多#点能量","cover_chip":"花1筹，下轮获得#点护盾",
+	"show_top":"亮出牌顶","read_coin":"掷钱，造成#点伤害或获得#点护盾",
+	"bridge_toll":"有2枚邮戳就移除末戳，否则失去#点生命",
 	"uncage":"本轮已追斩则得#羽并追斩1次，否则敌人虚弱1轮",
-	"loose_silver":"本轮已响铃得#盾，否则打#伤",
-	"clock_turn":"牌顶已亮则沉底并回1能，否则下轮加#能"
+	"loose_silver":"本轮已响铃则获得#点护盾，否则造成#点伤害",
+	"clock_turn":"牌顶已亮则沉底并回1能量，否则下轮多#能量"
 }
 const TERMS={
 	"亮出牌顶":"看看抽牌堆最上面那张，不抽走。空堆不翻。",

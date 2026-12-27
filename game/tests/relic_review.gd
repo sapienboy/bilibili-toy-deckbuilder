@@ -117,7 +117,7 @@ func _exercise_battle(touch:bool):
 	await frame("",.02)
 	await frame("hover",.22)
 	check(p.words.has(item.name) and item.text in "".join(p.words) and item.rarity in "".join(p.words),"hover reveals strength and effect")
-	check(not p.words.has(p.fight.view().intent),"no unsolicited intent")
+	check(not p.words.has(p.fight.view().intent) and not p.words.has(p.intel.strike_label(p.fight.view())),"no unsolicited intent")
 	if not p.portrait:
 		var tip=p.intel._area(p,p.fight.view(),[],0,false,true)
 		check(tip.position.x<60. and tip.end.y<=315.,"clasp tooltip obscures courier")
@@ -135,7 +135,7 @@ func _exercise_battle(touch:bool):
 	check(p.words.has(item.name),"returning to the same seal after Esc")
 	key(KEY_I)
 	await frame()
-	var order=p.fight.view().intent
+	var order=p.intel.strike_label(p.fight.view())
 	check(p.words.has(order) and not p.words.has(item.name),"keyboard overrides a stationary pointer")
 	move(pos("owned"))
 	await frame("",.02)

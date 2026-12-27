@@ -621,7 +621,7 @@ func _seal_choices(state:Dictionary,page:Dictionary):
 	for option in page.options:
 		if option.action=="voy_event":
 			option.label=entries[option.arg][0]
-			option.desc=_price_on_slip(entries[option.arg][3])
+			option.desc=_shore_desc(state,id,option.arg)
 	page.text=event[1]
 	if id in [16,17,18] and page.options.size()>=3:
 		var parcel=CourierFight.parcel_card(state.deck,state.mail_id,state.mail_stars)
@@ -978,22 +978,22 @@ func _boss_page():
 	var z = region(d.map_id)
 	var boss = book.enemy(z.boss)
 	d.report = ""
-	var opts = [_opt("上前应战","不消耗邮贝","challenge",0)]
+	var opts = [_opt("直接开战","不花邮贝","challenge",0)]
 	var price = _price(Trial.LAMP[d.difficulty])
 	var can_heal = d.hp < d.max_hp and d.gold >= price
 	var heal_label="回复12点生命后应战"
 	if not can_heal:
 		heal_label="生命已满" if d.hp==d.max_hp else "邮贝不足，无法回复生命"
-	opts.append(_opt("点一盏灯",heal_label,"challenge",1,can_heal,{"price":price}))
+	opts.append(_opt("回血后开战",heal_label,"challenge",1,can_heal,{"price":price}))
 	var quest = _quest(d.map_id,z.boss)
 	var benefit = quest.benefit
 	var stake = _stake()
 	if d.map_id==2 and not _usable("upgrade"):
 		benefit = "另得30邮贝"
-	var desc = "进门再拆。办妥可得"+benefit.trim_prefix("另得")
+	var desc = "开战后查看要求。完成并获胜可得"+benefit.trim_prefix("另得")
 	if stake>0:
-		desc += "。办成退押金"
-	opts.append(_opt("接下密封委托",desc,"challenge",2,d.gold>=stake,{"price":stake} if stake>0 else {}))
+		desc += "，并退还押金"
+	opts.append(_opt("接委托并开战",desc,"challenge",2,d.gold>=stake,{"price":stake} if stake>0 else {}))
 	_show("choice",boss.name,_chapter_label()+" · 首领",z.witness,opts,"story",{"enemy":z.boss})
 
 func _stake() -> int:
@@ -1147,7 +1147,7 @@ func _bounty(index:int):
 	if index==3 and Trial.current(d) and d.stations==STATIONS:
 		standard=_opt("请人开匣","花%d邮贝，信物三选一"%LOCKSMITH,"bounty",0,d.gold>=LOCKSMITH,{"price":LOCKSMITH})
 	var desc=_event_desc(slip[2],9) if index!=3 else "升级牌三选一，保底史诗"
-	var service=_opt(["重写信笺","请他包扎","剪断旧结","收下金笺","借笔一用"][index],desc,"bounty",1,_usable(slip[2]))
+	var service=_opt(["升级卡牌","回复生命","移除卡牌","收下金笺","借笔一用"][index],desc,"bounty",1,_usable(slip[2]))
 	var cash=_opt("折成邮资","获得%d邮贝"%slip[3],"bounty",2)
 	var line=slip[1]
 	if standard.has("price"):
@@ -1224,7 +1224,7 @@ func _card_page(tier:int):
 	options.append(_foot("跳过 · 得8邮贝","skip"))
 	var title = "拾回散页" if event else ["战后选牌","精英战利品","首领战利品","闯关 · 选一张升级牌"][tier]
 	if tier==3 and d.floor!=d.crossing_at:title="金笺 · 选一张升级牌"
-	var text = "挑一张带走，或换8邮贝。"
+	var text = "选一张加入牌组，或跳过得8邮贝。"
 	if minimum>1:
 		text += "本次至少有一张%s牌。" % RANK_NAMES[minimum]
 	if not event:
@@ -1260,7 +1260,7 @@ func scout_cards(slot:int) -> bool:
 	item.label=replacement.name
 	item.desc=replacement.text
 	d.scouted_chapter=d.chapter
-	_log_entry("退回重寄",old.name+" 换成 "+replacement.name)
+	_log_entry("更换候选牌",old.name+" 换成 "+replacement.name)
 	return true
 
 func _relic_pool(source:String="") -> Array:
@@ -1353,14 +1353,14 @@ func _shop_page():
 				item = book.card(lot.card)
 				extras.card = lot.card
 			"upgrade":
-				item = {"name":"重写信笺","text":"选择一张牌升级。"}
+				item = {"name":"升级卡牌","text":"选择一张牌升级。"}
 			"erase":
-				item = {"name":"洗去墨迹","text":"从这趟航程的牌组里移除一张牌。"}
+				item = {"name":"移除卡牌","text":"从这趟航程的牌组里移除一张牌。"}
 		var buyable = not lot.sold and lot.price<=d.gold and _usable(lot.kind)
 		opts.append(_opt("已售出" if lot.sold else item.name,item.text,"buy",i,buyable,extras))
 	opts.append(_foot("离开商店","leave"))
 	var sale = " · 全场八折" if legacy_perk(1) else ""
-	_show("choice",Tide.ZONES[d.map_id].shop,"商店 · %d邮贝%s"%[d.gold,sale],"每样只此一件。挑好了，船在栈桥边等。",opts,"shop")
+	_show("choice",Tide.ZONES[d.map_id].shop,"商店 · %d邮贝%s"%[d.gold,sale],"每件商品只能购买一次。升级或移除卡牌时，确认后扣费。",opts,"shop")
 
 func _buy(i:int):
 	var lot = d.stock[i]
@@ -1385,13 +1385,13 @@ func _camp():
 	if legacy_perk(3):
 		upgrade_desc += "，并回复8生命"
 	var opts = [
-		_opt("靠岸小憩","回复%d点生命"%rest if _usable("heal") else "生命已满","camp",0,_usable("heal"),{"amount":rest}),
-		_opt("重写信笺",upgrade_desc,"camp",1,_usable("upgrade")),
-		_opt("轻装出发","移除一张牌，至少保留6张","camp",2,_usable("erase"))
+		_opt("回复生命","回复%d点生命"%rest if _usable("heal") else "生命已满","camp",0,_usable("heal"),{"amount":rest}),
+		_opt("升级卡牌",upgrade_desc,"camp",1,_usable("upgrade")),
+		_opt("移除卡牌","移除一张牌，至少保留6张","camp",2,_usable("erase"))
 	]
 	if not _usable("heal") and not _usable("upgrade") and not _usable("erase"):
 		opts.append(_foot("继续航行","leave"))
-	_show("choice",Tide.ZONES[d.map_id].camp,"休整 · 任选一项","船缆在栈桥上绕了两圈。舱里炉火正旺，够烘干一双湿鞋。",opts,"camp")
+	_show("choice",Tide.ZONES[d.map_id].camp,"休整 · 任选一项","只能选一项。升级或移除前，可以先查看牌组。",opts,"camp")
 
 func _deck_page(kind:String, source:String, fee:int=0, index:int=-1):
 	d.previous = {"page":d.page,"source":source,"fee":fee,"kind":kind,"index":index}
@@ -1428,6 +1428,7 @@ func _commit_card(index:int):
 	var back = d.previous
 	d.previous = {}
 	_pay(back.fee)
+	var before_heal=d.hp
 	var id = d.deck[index]
 	if back.kind=="upgrade":
 		d.deck[index] += "+"
@@ -1459,28 +1460,56 @@ func _commit_card(index:int):
 	_advance()
 	if back.source=="event":
 		var result=("升级" if back.kind=="upgrade" else "移除")+"「"+book.card(id).name+"」"
+		if back.fee:result=_price_on_slip(back.fee)+"，"+result
+		if d.hp>before_heal:result+="，回复%d点生命"%(d.hp-before_heal)
 		_remember_shore(back.page.event_id,back.index,result)
 
-func _event_desc(kind:String, value:int) -> String:
+# The map stays sealed. At the pier the player can weigh the immediate cost
+# against the reward, without seeing the next story or the named keepsake.
+func _shore_desc(state:Dictionary,id:int,index:int)->String:
+	var e=Return.entry(state,id)[2][index]
+	var cost=_price_on_slip(e[3])
+	var amount=e[2]
+	if e[1]=="card" and not Trial.current(state) and state.map_id==2:amount=maxi(amount,3)
+	var gain=_event_desc(e[1],amount,state)
+	if e[1]=="heal" and state.hp==state.max_hp and e[3]>=0:gain="生命已满"
+	if e[1]=="erase" and state.deck.size()<=MIN_DECK:gain="牌组至少要留%d张"%MIN_DECK
+	if e[1]=="upgrade" and not state.deck.any(func(card):return not card.ends_with("+")):gain="所有牌都已升级"
+	if e[1]=="relic":
+		var available=0
+		for item in Reliquary.pool(state.hero,state.get("unlocks",{})):
+			if item not in state.relics:available+=1
+			if available==3:break
+		if available<3:gain="信物不足3件，改得55邮贝"
+	return (cost+"，" if cost else "")+gain
+
+func _event_desc(kind:String, value:int, state:Dictionary={}) -> String:
+	if state.is_empty():state=d
 	match kind:
 		"heal":
-			return "回复%d生命"%value
+			return "回复%d点生命"%value
 		"max":
-			return "生命上限与当前生命各增加%d"%value
+			return "生命上限和当前生命各加%d点"%value
 		"gold":
 			return "获得%d邮贝"%value
 		"card":
-			return "三选一，至少一张%s牌"%RANK_NAMES[value]
+			return "选1张牌，至少1张%s或更高"%RANK_NAMES[value] if value<4 else "选1张牌，至少1张传说"
 		"relic":
-			return "信物三选一"
+			return "从3件信物中选1件"
 		"upgrade":
-			return "升级一张牌"+("，回复8生命" if legacy_perk(3) else "")
+			return "选择1张牌升级"+("，回复8点生命" if not Trial.current(state) and state.map_id==3 else "")
 		"erase":
-			return "移除一张牌"
+			return "从牌组中移除1张牌"
 		"rescue":
 			return "救下灯鱼，让它跟船"
 		"detour":
-			return "获得一张近道券和18邮贝"
+			return "获得18邮贝和1张近道券"
+		"thread_keep":
+			return "接下这份托付"
+		"thread_card":
+			return "将1张专属牌加入牌组"
+		"thread_relic":
+			return "获得1件专属信物"
 	return ""
 
 func _event_page(id:int):
@@ -1491,7 +1520,7 @@ func _event_page(id:int):
 	for i in ev[2].size():
 		var e = ev[2][i]
 		var fee = e[3]
-		var desc = _price_on_slip(fee)
+		var desc = _shore_desc(d,id,i)
 		var enabled=Return.is_page(id) or _usable(e[1])
 		if fee>0:
 			enabled = enabled and d.gold>=fee
@@ -1510,7 +1539,7 @@ func _remember_shore(id:int,index:int,effect:String,note:String=""):
 	if not Return.is_page(id):
 		line=preload("res://scripts/shore_echoes_a.gd").LINES[id][index] if id<30 else preload("res://scripts/shore_echoes_b.gd").LINES[id-30][index]
 	_log_entry(Return.entry(d,id)[0],line)
-	if not effect.is_empty():_log_entry("收讫",effect)
+	if not effect.is_empty():_log_entry("奇遇结果",effect)
 	if d.stage=="map":
 		d.page.shore_line=line
 		d.page.shore_effect=effect
@@ -1541,11 +1570,11 @@ func _resolve_event(i:int):
 		"thread_card":
 			var card=book.thread_card(d.hero,amount)
 			d.deck.append(card)
-			prize="收下「"+book.card(card).name+"」"
+			prize="卡牌「"+book.card(card).name+"」已加入牌组"
 		"thread_relic":
 			var relic=Return.GIFT+amount
 			d.relics.append(relic)
-			prize="收下「"+book.relic(relic).name+"」"
+			prize="获得信物「"+book.relic(relic).name+"」"
 		"gold":
 			d.gold += amount
 		"max":
@@ -1570,11 +1599,13 @@ func _resolve_event(i:int):
 	_advance()
 	var result=prize
 	match kind:
-		"gold":result="邮贝 +%d"%amount
-		"max":result="生命与上限 +%d"%amount
-		"heal":result="回复 %d 生命"%(d.hp-life)
-		"detour":result="近道券 × 1  ·  邮贝 +18"
-	if kind=="heal" and d.hp==life:result=""
+		"gold":result="获得%d邮贝"%amount
+		"max":result="生命上限和当前生命各加%d点"%amount
+		"heal":result="回复%d点生命"%(d.hp-life) if d.hp>life else "生命已满"
+		"detour":result="获得18邮贝和%d张近道券"%maxi(1,amount)
+		"rescue":result="灯鱼已跟船"
+		"thread_keep":result="已接下托付"
+	if cost and result:result=cost+"，"+result
 	_remember_shore(id,i,result,note)
 
 func _drift(branch:int):
@@ -1774,7 +1805,7 @@ func act(action:String, arg:int=-1) -> bool:
 		"voy_camp":
 			if arg==0:
 				d.hp = mini(d.max_hp,d.hp+option.amount)
-				_log_entry(d.page.title,"靠岸小憩")
+				_log_entry(d.page.title,"回复生命")
 				_advance()
 			else:
 				_deck_page("upgrade" if arg==1 else "erase","camp")

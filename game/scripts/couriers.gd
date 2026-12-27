@@ -685,7 +685,7 @@ static func _introduction(p,outer:Rect2,hero:int,x:float,divider:float,width:flo
 static func _exchange(p,outer:Rect2,hero:int,x:float,divider:float,width:float):
 	var tall=p.portrait
 	var opts=p.v.info().options
-	var hint="退一张，换回同品质的另一张。升过级的仍是升级牌，每章限一次。"
+	var hint="选一张牌，随机换成同品质的另一张。保留升级状态，每章限一次。"
 	p.wrap(Rect2(x,divider+12,width,110 if tall else 53),hint,29 if tall else 24,INKS[hero],1)
 	var y=divider+(160 if tall else 83)
 	var rw=width/3
@@ -703,10 +703,10 @@ static func _exchange(p,outer:Rect2,hero:int,x:float,divider:float,width:float):
 	var base=p.book.card(opts[p.scout_slot].card)
 	var pool=p.v.scout_pool(p.scout_slot)
 	var line_y=y+(398 if tall else 294)
-	var text="换出「"+base.name+"」    /    "+p.RANKS[base.rank] if pool else "已没有同品质的牌可换"
+	var text="将换掉「"+base.name+"」    /    "+p.RANKS[base.rank] if pool else "已没有同品质的牌可换"
 	p.txt(Rect2(x,line_y,width,65),text,31,TITLES[hero],1,true)
 	var send=Rect2(p.w*.5-200,line_y+(143 if tall else 70),400,74)
-	_button(p,send,hero,"交给邮差","recruit",-1,not pool.is_empty(),true,36)
+	_button(p,send,hero,"确认换牌","recruit",-1,not pool.is_empty(),true,36)
 	if tall:
 		var tray=Rect2(x+8,send.end.y+43,width-16,outer.end.y-send.end.y-103)
 		_rule(p,tray,hero)
@@ -726,7 +726,7 @@ static func sheet(p,mode:String):
 	var y=outer.position.y+32
 	var width=outer.size.x-96
 	var art=p.book.art(hero)
-	var label={"introduction":"随身信笺","scout":"退回重寄","ability":art.name}.get(mode,"投递员须知")
+	var label={"introduction":"随身信笺","scout":"换一张牌","ability":art.name}.get(mode,"投递员须知")
 	Case.print_plate(p,"mark",hero,Rect2(x-1,y,79,79))
 	p.brush(Rect2(x+94,y,width-257,83),label,57,TITLES[hero],0)
 	_button(p,Rect2(x+width-145,y+10,150,65),hero,"返回","back",-1,true,false,28)

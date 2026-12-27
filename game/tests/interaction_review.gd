@@ -186,7 +186,7 @@ func details(hero,enemy):
 	var s=p.fight.view()
 	var n=s.powers.size()
 	var first_state=p.fight.save_data().duplicate(true)
-	check(s.hand.size()==10 and not p.words.has(s.intent),"intent visible before inspection")
+	check(s.hand.size()==10 and not p.words.has(s.intent) and not p.words.has(p.intel.strike_label(s)),"intent visible before inspection")
 	if enemy==11:
 		check(p.words.has("挥钳") and not p.words.has("意图"),"keeper action missing on seal")
 	for i in n:
@@ -216,19 +216,19 @@ func details(hero,enemy):
 			check(p.intel.pin_slot==i and p.words.has(s.powers[i].name),"P did not cycle "+str(i))
 		key(KEY_I)
 		await frame("intent_key")
-		check(p.words.has(s.intent),"stationary cursor overrode I")
+		check(p.words.has(p.intel.strike_label(s)),"stationary cursor overrode I")
 		check(p.words.has("挥钳"),"opening the details replaced the keeper's action")
 		key(KEY_ESCAPE)
 		await frame()
-		check(not p.words.has(s.intent) and p.intel.pinned=="","Esc did not dismiss")
+		check(not p.words.has(s.intent) and not p.words.has(p.intel.strike_label(s)) and p.intel.pinned=="","Esc did not dismiss")
 		move(pos("intent",0))
 		await frame("",.02)
 		await frame("",.32)
-		check(p.words.has(s.intent),"mouse hover did not open intent")
+		check(p.words.has(p.intel.strike_label(s)),"mouse hover did not open intent")
 	move(Vector2(1,1))
 	p.intel.clear()
 	await frame()
-	check(not p.words.has(s.intent),"intent remained visible")
+	check(not p.words.has(s.intent) and not p.words.has(p.intel.strike_label(s)),"intent remained visible")
 	print(prefix," inspected ",n," powers on hero ",hero)
 
 func printed_face(hero,enemy,route):
@@ -250,7 +250,7 @@ func printed_face(hero,enemy,route):
 	var expected=preload("res://scripts/fight.gd").new()
 	expected.s=state.duplicate(true)
 	check(expected.play(idx),"printed play rejected")
-	check(not p.words.has(initial.intent),"standing order not hidden")
+	check(not p.words.has(initial.intent) and not p.words.has(p.intel.strike_label(initial)),"standing order not hidden")
 	if route=="key":
 		key(KEY_R)
 		check(p.fight.save_data()==state,"R altered the selected card")

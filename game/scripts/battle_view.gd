@@ -277,7 +277,7 @@ func _vitals(p, s: Dictionary, r: Rect2, hero: int, enemy: bool, boss: bool, pen
 	if enemy:status=status.get_slice("再出",0).strip_edges()
 	if boss and enemy:
 		aux = "首领 · "+("觉醒" if int(s.phase)>=2 else "初相")
-		if s.get("phase_warning",false):aux="下轮觉醒"
+		if s.get("phase_warning",false):aux="下轮进入二阶段"
 		if s.enemy==112:aux="下轮换幕" if s.get("phase_warning",false) else ["第一幕","第二幕","第三幕"][int(s.phase)-1]
 	var height = 107.0 if tall else 94.0
 	if boss:height=79.0
@@ -873,9 +873,9 @@ func _mail(p, s: Dictionary, pick: int) -> void:
 	if not sent.is_empty():
 		label="已寄 "+str(p.book.card(sent).name)
 	elif s.get("last_battle",_is_boss(p,int(s.enemy)) and _base(p,s) in [15,16]):
-		label="终站封邮"
+		label="末战不可寄信"
 	elif dragging and not over:
-		label="拖来寄信"
+		label="拖到这里寄信"
 	elif pick<0 and not arrived.is_empty() and not permitted:
 		label="收到 "+str(p.book.card(arrived).name)
 	if not permitted:
@@ -955,7 +955,7 @@ func _controls(p,s:Dictionary,pick:int,selected:Dictionary,top:float,bottom:floa
 	var play_label="选择手牌"
 	if pick>=0:
 		if selected.id=="wet":play_label="湿信"
-		elif s.get("sealed",-1)==pick:play_label="集戳解锁"
+		elif s.get("sealed",-1)==pick:play_label="集齐三戳解锁"
 		else:play_label="打出" if enough else "能量不足"
 	var some_legal=false
 	for i in s.hand.size():

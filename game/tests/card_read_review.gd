@@ -54,7 +54,8 @@ class ChangedFaces extends "res://scripts/canvas.gd":
 		sources.clear()
 		if probe:
 			for sheet in PAPERS:
-				for id in ["0_00","0_01"]:
+				# One short and one long real card exercise both body sizes.
+				for id in ["1_01","0_01"]:
 					cards.paint(self,id,Rect2(Vector2(16,16),sheet))
 			return
 		if paired:
@@ -330,11 +331,27 @@ func look_at_hand():
 			button(center,false)
 			await frame()
 			check(p.selected==index,"word click picked a neighbour")
+			var under=(center-p.offset)/p.zoom
+			var overlaps_next=p.hits.any(func(hot):return hot[1]=="hand" and hot[2]!=index and hot[0].has_point(under))
+			if overlaps_next:
+				button(center,true)
+				button(center,false)
+				await frame()
+				check(p.selected==index and p.fight.save_data()==before,"reading an overlapping term twice spent a card")
 			var adjacent=1 if index==0 else 8
-			move(pos("hand",adjacent))
+			# The middle of a seat can be under the raised keyword.
+			# Move to the next card's exposed picture as a player would.
+			var neighbour=pos("hand",adjacent)
+			if p.board.lift_rect.has_point((neighbour-p.offset)/p.zoom):
+				var edge=p.board.lift_rect.end.x+10 if adjacent>index else p.board.lift_rect.position.x-10
+				neighbour.x=p.offset.x+edge*p.zoom
+			move(neighbour)
 			await frame("",.07)
 			check(p.board.lift_index==adjacent,"hover remained on the former word")
-			click("hand",adjacent)
+			var target=p.at(neighbour)
+			check(target and target[1]=="hand" and target[2]==adjacent,"visible neighbour unreachable")
+			button(neighbour,true)
+			button(neighbour,false)
 			await frame()
 			check(p.selected==adjacent and p.fight.save_data()==before,"neighbour click spent a card")
 			key(KEY_ESCAPE)
@@ -502,6 +519,8 @@ func all_bodies():
 					var rows=result[0]
 					measured+=1
 					minimum=mini(minimum,size)
+					if size<13 or (paper==PAPERS[0] and size<14):
+						print("Small card text ",card.id," ",paper," ",size," ",rows)
 					if paper==PAPERS[0]:sample_min=mini(sample_min,size)
 					check("".join(rows)==raw and size>=5,"lost print "+card.id+" "+str(paper))
 					var offset=0

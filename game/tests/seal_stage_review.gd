@@ -336,21 +336,22 @@ func inspect(i:int):
 			if p.notches.any(func(pt):return pt.distance_to(expected)<.5):aligned=true
 		check(aligned,"血条刻度缺失 "+str(ratio))
 	check(target.order_word==name and seen(name),"未显示本幕招式 "+name+" "+str(target.order_word))
-	check(not seen(target.record.intent),"未查看便露出攻击预告")
-	check(seen("终站封邮") and s.last_battle and not s.can_mail,"终战未封邮")
+	var strike=p.intel.strike_label(target.record)
+	check(not seen(target.record.intent) and not seen(strike),"未查看便露出攻击预告")
+	check(seen("末战不可寄信") and s.last_battle and not s.can_mail,"终战未封邮")
 	check(not p.hits.any(func(h):return h[1]=="mail"),"封邮仍可点")
 	var before=p.fight.save_data()
 	motion(target.intent_rect.get_center())
 	await frame(p.t+.02)
 	await frame(p.t+.2)
-	check(seen(target.record.intent) and p.intel.pinned.is_empty(),"悬停未见当轮招式 "+name)
+	check(seen(strike) and p.intel.pinned.is_empty(),"悬停未见当轮招式 "+name)
 	motion(Vector2(851,448))
 	await frame(p.t+.14)
-	check(not seen(target.record.intent),"移出后仍留着招式详值")
+	check(not seen(target.record.intent) and not seen(strike),"移出后仍留着招式详值")
 	click("intent",0)
 	await frame(p.t+.18,"%d1_note"%(i+1))
-	check(p.intel.pinned=="intent" and seen(target.record.intent),"鼠标未展开预告 "+str(target.record.intent))
-	var layout=p.intel._intent_layout(p,[],target.record.name,target.record.intent,target.record.trait)
+	check(p.intel.pinned=="intent" and seen(strike),"鼠标未展开预告 "+strike)
+	var layout=p.intel._intent_layout(p,[],target.record.name,strike,target.record.trait)
 	if check(not layout.is_empty(),"没有招式详情空间"):
 		check(layout.fs>=20 and Rect2(0,0,p.w,p.h).encloses(layout.r),"招式详情出界或过小")
 		check(not layout.r.intersects(target.intent_rect),"招式详情挡住印章")
@@ -374,7 +375,7 @@ func act_card(ch:String,example:bool)->bool:
 		if not check(p.selected==index,"数字键未选到手牌 "+ch):return false
 		if example:
 			await frame(p.t+.23,"11_card")
-			check(seen("终站封邮") and not p.hits.any(func(h):return h[1]=="mail"),"选牌后封邮失效")
+			check(seen("末战不可寄信") and not p.hits.any(func(h):return h[1]=="mail"),"选牌后封邮失效")
 		key(KEY_ENTER)
 		if not check(p.fight.view().plays==before.plays+1,"未打出 "+before.hand[index]+str(before.hand)):return false
 	if example:
@@ -606,7 +607,8 @@ func alternative(turn:int)->bool:
 	key(KEY_I)
 	await frame(p.t+.25,"ready_%d"%(turn+1)+branch)
 	var intent="压印 20 · 首击穿盾11" if counter else "落款 22×2 · 首击穿盾19"
-	check(seen(now.intent) and now.intent==intent,"另一路的敌招预告有误")
+	var shown="压印 20点伤害 · 其中11点无视护盾" if counter else "落款 攻击2次，每次22点伤害 · 首击有19点无视护盾"
+	check(seen(shown) and now.intent==intent,"另一路的敌招预告有误")
 	key(KEY_I)
 	await frame(p.t+.25)
 	if not await finish(turn,branch):return false
@@ -645,7 +647,7 @@ func duel(res:int):
 			if turn in [5,7,8,9]:
 				key(KEY_I)
 				await frame(p.t+.18,"ready_%d"%(turn+1))
-				check(seen(p.board._aim.slots[0].record.intent),"主动查阅没有更新减伤")
+				check(seen(p.intel.strike_label(p.board._aim.slots[0].record)),"主动查阅没有更新减伤")
 				check(seen("下轮换幕")==state.phase_warning,"换幕标签与真实血线不符")
 				key(KEY_I)
 				await frame(p.t+.2)

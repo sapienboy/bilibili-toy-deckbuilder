@@ -314,7 +314,7 @@ static func hint(s: Dictionary, book) -> String:
 	elif force==0:text+="已免额外6伤和6点穿盾。"
 	if Trial.current(s) and s.base_enemy>=11:
 		if s.enemy==110:
-			text+="避开连色，再用战技或以%s收尾。"%SUITS[Orders.thread(s)]
+			text+="至少出%d张，不连出同色牌，用战技或以%s牌收尾。"%[s.phase,SUITS[Orders.thread(s)]]
 		elif s.base_enemy==16 and not Formation.broken(s,2):
 			if s.phase==2:text+="本轮还需两色。"
 			elif s.enemy==111:text+="至少出一张。"
@@ -324,7 +324,7 @@ static func hint(s: Dictionary, book) -> String:
 			text+=("每段" if s.plan[1]>1 else "")+"已加%d伤，首击穿盾上限+%d。"%[per_hit,through]
 	var rate=pursuit_rate(s)
 	if rate>0 and s.played>=SAFE_PLAYS-1 and s.foe_hp>0:
-		text+="第%d张起留戳每张至多+%d攻，上限%d，集齐即消。"%[SAFE_PLAYS+1,rate,MAX_EXCESS*rate]
+		text+="第%d张起每张至多加%d攻，上限%d。收手不留残戳可免。"%[SAFE_PLAYS+1,rate,MAX_EXCESS*rate]
 	return text+Master.hint(s)
 
 # 星海每颗星的攻、穿盾都已计入当轮意图。只有星骨鲸可破胃骨。
@@ -364,7 +364,7 @@ static func _counter(s: Dictionary, book) -> String:
 		match s.plan[3]:
 			"bind": return "封线若使你失血，下轮少抽2张。"
 			"drain": return "麻痹若使你失血，下轮少1能。"
-			"parry": return "牌击打中它，每段反弹2伤。"
+			"parry": return "出牌攻击时，每段反弹2伤。"
 			"venom": return "毒牙若使你失血，追加3点穿盾毒伤。"
 			"wipe": return "抹印会清空残戳，集齐三戳可避开。"
 		return book.enemy(s.enemy).trait
@@ -381,13 +381,13 @@ static func _counter(s: Dictionary, book) -> String:
 			return "俯冲时打出%d种花色可打断。"%Formation.wind_goal(s)
 		13:
 			if s.need>=s.order.size():
-				return "面具已对齐，操丝不加攻、不锁能。"
+				return "面具已对齐，操丝不加攻，下轮不少能。"
 			var required = []
 			for i in range(s.need,s.order.size()):
 				required.append(SUITS[s.order[i]])
 			if Formation.broken(s,1) and Formation.broken(s,2):return "两副面具已破。按%s出牌仍可完成断线委托。"%("、".join(required))
-			if Formation.broken(s,1):return "操丝不再加攻。依次打出%s可免锁能。"%("、".join(required))
-			if Formation.broken(s,2):return "操丝不再锁能。打出%s可免加攻。"%("、".join(required))
+			if Formation.broken(s,1):return "操丝不再加攻。依次打出%s，否则下轮少1能。"%("、".join(required))
+			if Formation.broken(s,2):return "下轮不少能。依次打出%s可免敌人加攻。"%("、".join(required))
 			return "依次打出%s，否则操丝加攻，下轮少1能。"%"、".join(required)
 		14:
 			if Formation.broken(s,2) or Formation.broken(s,1):

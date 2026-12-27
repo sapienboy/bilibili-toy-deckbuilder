@@ -209,6 +209,23 @@ func _intent_spaces(p,cells:Array)->Array:
 		gaps.append(Rect2(20,-margin+8,p.w-40,margin-16))
 	return gaps
 
+# 只展开玩家主动查看的数字。保留原招名、援盾等动作和首击穿盾值。
+static func strike_label(unit:Dictionary)->String:
+	var stamp=str(unit.intent)
+	var count=int(unit.get("hits",0))
+	var damage=int(unit.get("per_hit",0))
+	if count<=0 or damage<=0:return stamp
+	var raw=str(damage)+("×%d"%count if count>1 else "")
+	var label=("攻击%d次，每次"%count if count>1 else "")+"%d点伤害"%damage
+	var line=stamp.replace(" "+raw," "+label)
+	# Piercing is part of the displayed hit. It never adds another hit.
+	var marker=" · 首击穿盾"
+	if marker in line:
+		var through=line.get_slice(marker,1)
+		if through.is_valid_int():
+			line=line.get_slice(marker,0)+(" · 首击有" if count>1 else " · 其中")+through+"点无视护盾"
+	return line
+
 func _intent_layout(p,cells:Array,heading:String,stamp:String,copy:String)->Dictionary:
 	var gaps=_intent_spaces(p,cells)
 	var size=30 if p.portrait else clampi(ceili(12./maxf(.001,p.zoom)),22,30)
@@ -296,7 +313,8 @@ func paint(p,s):
 		var amount="" if mark.stacks==1 else "× "+str(mark.stacks)
 		_bubble(p,area,name,amount,mark.text,p.ACCENTS[s.hero],tall)
 	else:
-		var unit={"name":p.book.enemy(s.enemy).name,"intent":s.intent,"trait":s.mechanic,"kind":"main","alive":true}
+		var unit={"name":p.book.enemy(s.enemy).name,"intent":s.intent,"trait":s.mechanic,"kind":"main","alive":true,
+			"hits":s.hits,"per_hit":s.per_hit}
 		if s.targets:
 			if i not in range(s.targets.size()) or not s.targets[i].alive:return
 			unit=s.targets[i]
@@ -304,18 +322,20 @@ func paint(p,s):
 		# No prediction of player loss, only the move that the enemy chose.
 		var text=unit.trait
 		if text.is_empty():text=p.book.enemy(s.enemy).trait
-		var stamp=unit.intent
+		var stamp=strike_label(unit)
 		var tint=BRASS if unit.kind=="part" else Color("ffb27a")
 		var subject=unit.name
 		var danger=s.get("threat",{}) if i==0 else {}
 		if not danger.is_empty():
 			subject+=" · "+danger.label
-			var rule=str(danger.counter)
-			var how="" if rule.is_empty() or rule in text else rule+"可解。"
-			var detail=how+danger.effect
+			var detail=""
 			if danger.answered:
 				tint=GREEN
-				detail=("标记牌已离手。" if danger.kind=="burn" and s.kindled<0 else "附效已解。")+detail
+				detail="标记牌已离手，本轮不会烧牌。" if danger.kind=="burn" and s.kindled<0 else "本轮已避开「"+danger.label+"」的附加效果。"
+			else:
+				detail=danger.effect
+				var rule=str(danger.counter)
+				if not rule.is_empty() and rule not in text:detail+=rule+"可避免。"
 			text=detail if text.is_empty() else text+"\n"+detail
-		if s.get("fragile",0)>0 and unit.get("hits",s.get("hits",0))>0:text+="\n伤害已计入易伤。"
+		if s.get("fragile",0)>0 and unit.get("hits",0)>0 and unit.get("per_hit",0)>0:text+="\n上方伤害已计入易伤。"
 		_intent_note(p,s,cells,i,subject,stamp,text,tint)

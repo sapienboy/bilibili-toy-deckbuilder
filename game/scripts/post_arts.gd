@@ -103,22 +103,22 @@ static func info(f)->Dictionary:
 			elif not ready: tag="无可出牌"
 			elif s.resource==0: tag="出刃蓄锋"
 			summary="锋%d/4 · %s"%[s.resource,tag]
-			detail="出刃蓄锋。每轮可用一次剑式，改下一张牌的花色。牌面文字照常生效，盖戳、被动和敌人招式都看新花色。"
+			detail="每出一张刃牌获得1锋。剑式改变下一张牌的花色，牌面效果不变。集戳、被动和敌招按新花色计算。"
 			if s.stance>=0:
 				detail="已选"+STYLES[s.stance]+"。下张按"+COLORS[s.stance]+"色出牌，本轮不用就会失效。"+_link(s.stamps,s.stance)
 			opts=[
-				_option("出剑","2锋。下张改刃并追加6伤。"+("另返1锋。" if s.talent==0 else "")+_link(s.stamps,0),active and ready and s.resource>=2),
-				_option("回鞘","1锋。下张改潮并得4盾。"+("留住剩盾。" if s.talent==1 else "")+_link(s.stamps,1),active and ready and s.resource>=1),
-				_option("引星","1锋。下张改星并多抽1张。"+_link(s.stamps,2),active and ready and s.resource>=1)
+				_option("出剑","花2锋。下张牌改为刃，追加6点伤害。"+("另返1锋。" if s.talent==0 else "")+_link(s.stamps,0),active and ready and s.resource>=2),
+				_option("回鞘","花1锋。下张牌改为潮，获得4点护盾。"+("留住剩盾。" if s.talent==1 else "")+_link(s.stamps,1),active and ready and s.resource>=1),
+				_option("引星","花1锋。下张牌改为星，多抽1张牌。"+_link(s.stamps,2),active and ready and s.resource>=1)
 			]
 		1:
 			var load_amount=mini(10,mini(s.block,24-s.cargo))
 			var cost=6 if s.awakening==1 else 8
 			summary="舱%d/24 · 急救余%d次"%[s.cargo,2-s.repairs]
 			detail="每轮选一项。压舱最多移走10盾，入舱后不再挡伤。舱量跨轮保留，炮击按舱量打伤害，每满4舱多打2伤。每战可急救两次。"
-			var shot_desc="清空船舱，轰出%d伤。"%_cannon(s)
-			if s.awakening==0:shot_desc="轰出%d伤，保留%d舱。"%[_cannon(s),mini(8,floori(s.cargo/2.0))]
-			var heal_desc="耗%d舱。回%d血、得4盾，剩%d次。"%[cost,mini(4,s.max_hp-s.hp),2-s.repairs]
+			var shot_desc="消耗全部舱量，造成%d点伤害。"%_cannon(s)
+			if s.awakening==0:shot_desc="造成%d点伤害，保留%d舱。"%[_cannon(s),mini(8,floori(s.cargo/2.0))]
+			var heal_desc="花%d舱。回复%d点生命，获得4点护盾。剩%d次。"%[cost,mini(4,s.max_hp-s.hp),2-s.repairs]
 			if s.awakening==1: heal_desc+="剩盾保留。"
 			opts=[
 				_option("压舱","转%d盾入舱，本轮剩%d盾。"%[load_amount,s.block-load_amount]+("加2棘且留棘。" if s.talent==1 else ""),active and load_amount>0),
@@ -129,12 +129,12 @@ static func info(f)->Dictionary:
 			var deposit=mini(s.resource,mini(6,floori((36-s.dream)/2.0)))
 			var restore=floori(s.dream/3.0)
 			summary="梦%d · 余%d轮"%[s.dream,3-s.dream_age] if s.dream>0 else "墨%d · 未封梦"%s.resource
-			detail="每轮选一项。封入2至6墨，得双倍梦值，上限36。轮初长%d，满三轮自动破裂，按梦值的%s造成穿盾伤。续梦不重置梦龄。"%[_alarm(s),"全额" if s.awakening==1 else "一半"]
+			detail="每轮选一项。封入2至6墨，获得双倍梦值，上限36。每轮开始增加%d，满三轮自动破裂，造成梦值%s的穿盾伤害。续梦不重置梦龄。"%[_alarm(s),"全额" if s.awakening==1 else "一半"]
 			if s.dream_age==2:
 				var power=mini(s.dream+_alarm(s),36)
 				if s.awakening!=1:power=floori(power/2.0)
 				detail="还剩本轮！若梦值不再变化，下轮自动破裂，造成%d点穿盾伤害。续梦不会重置梦龄。"%power
-			var seal="封%d墨，梦值增至%d。"%[deposit,s.dream+deposit*2] if deposit>=2 else "至少要有2墨，梦值还要能装下4点。"
+			var seal="封%d墨，梦值增至%d。"%[deposit,s.dream+deposit*2] if deposit>=2 else "需要至少2墨，且当前梦值不超过32。"
 			if s.talent==0 and deposit>=2: seal+="另得%d盾。"%deposit
 			var wake="结束梦境，造成%d点穿盾伤害。"%s.dream
 			if s.awakening==0:wake+="返%d墨。"%restore
@@ -152,10 +152,10 @@ static func info(f)->Dictionary:
 			elif chance.count==0: note="已无牌可翻。"
 			elif s.draw.is_empty(): note="洗回弃牌堆，"+note
 			if s.hand.size()>=f.book.HAND_LIMIT: note="手牌已满。"+note
-			detail=note+"猜中收牌得1筹，续押同类多花1铃。猜错%s并断连。已连中%d次。"%["也收牌" if s.awakening==0 else "弃掉翻出的牌",s.luck]
+			detail=note+"猜中拿到这张牌并得1筹。连猜同类多花1铃。猜错%s，连中清零。已连中%d次。"%["也收牌" if s.awakening==0 else "弃掉翻出的牌",s.luck]
 			opts=[
 				_option("猜零费","%d铃 · 命中率%d%%，打%d伤。"%[chance.prices[0],chance.zero,chance.strike]+("返1铃多抽1张。" if s.talent==0 else ""),available and chance.zero>0 and s.resource>=chance.prices[0]),
-				_option("猜付费","%d铃 · 命中率%d%%，猜中得%d盾。明牌或胜算不超一半时盾多。"%[chance.prices[1],chance.paid,chance.guard],available and chance.paid>0 and s.resource>=chance.prices[1]),
+				_option("猜付费","%d铃 · 命中率%d%%，猜中得%d盾。已知牌顶或概率不超过50%%时，护盾更多。"%[chance.prices[1],chance.paid,chance.guard],available and chance.paid>0 and s.resource>=chance.prices[1]),
 				_option("收摊","清空连中，打%d伤并抽1张，不花铃。"%(s.luck*4),active and s.luck>0)
 			]
 	if s.art_used and s.stance<0:

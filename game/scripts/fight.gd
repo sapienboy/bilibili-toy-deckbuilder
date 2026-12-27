@@ -79,7 +79,7 @@ func start(run_data:Dictionary, enemy:int, elite:bool, battle_seed:int):
 				break
 	_receive(run_data.get("mail_id",""), int(run_data.get("mail_stars",0)))
 	_begin()
-	s.log = "拖至战场出牌，拖回手中取消。" if run_data.get("wins",0)==0 else ""
+	s.log = "拖到敌人身上出牌，拖回手里取消。" if run_data.get("wins",0)==0 else ""
 	if s.receipt:
 		s.log = ("收到「"+book.card(s.delivered).name+"」" if s.delivered!="" else "原牌已移除，收到回执")+" · 首轮能量+1"
 	_previews.clear()
@@ -141,9 +141,9 @@ func mail_preview(index:int) -> String:
 	if s.sent!="": return "本战已寄出「"+book.card(s.sent).name+"」。"
 	if index<0 or index>=s.hand.size(): return "请选择要寄出的手牌。"
 	if not Marks.can_touch(s,index):return Marks.reason(s,index)
-	if s.energy<1: return "投递需要1能量。"
-	var flame="火星折返，主敌受12点穿盾伤。" if s.get("kindled",-1)==index and s.foe_hp>0 else ""
-	return "花1能将「"+book.card(s.hand[index]).name+"」移出本战，得3盾。"+flame+"下战起手抽到它，首轮多1能。"
+	if s.energy<1: return "寄信需要1点能量。"
+	var flame="对主敌造成12点穿盾伤害。" if s.get("kindled",-1)==index and s.foe_hp>0 else ""
+	return "花1点能量寄走「"+book.card(s.hand[index]).name+"」，获得3点护盾。本战不能再用这张牌。"+flame+"下场战斗起手抽到它，首轮多1点能量。"
 
 func mail(index:int) -> bool:
 	if not can_mail(index):
@@ -167,7 +167,8 @@ func mail(index:int) -> bool:
 	return true
 
 func rules() -> String:
-	return preload("res://scripts/field_notes.gd").PAGES[2][1]
+	var pages=preload("res://scripts/field_notes.gd").PAGES
+	return pages[1][1]+"\n"+pages[2][1]
 
 func save_data() -> Dictionary:
 	return s.duplicate(true)

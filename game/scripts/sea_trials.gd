@@ -132,11 +132,11 @@ static func entries(rank:int,old:bool=false,version:int=7)->Array:
 	if rank==0 or old:
 		return [
 			["旧航程","这趟仍照出海时的规矩走。"],
-			["行装","启程%d邮贝，点灯%d，信物%d"%[GOLD[rank],LAMP[rank],MERCHANT[rank]]],
+			["行装","初始%d邮贝，回血花%d，信物花%d"%[GOLD[rank],LAMP[rank],MERCHANT[rank]]],
 			["调养","休整回生命上限的%d%%，渡海回%d%%"%[REST[rank],PREVIOUS_CROSSING[rank]]]]
 	var rows=[
-		["行装","带%d贝，点灯%d，信物%d"%[GOLD[rank],LAMP[rank],MERCHANT[rank]]+("。折帆集灯和商店八折" if version!=7 else "")],
-		["调养","休整回上限的%d%%，渡海回%d%%"%[REST[rank],CROSSING[rank] if version==7 else PREVIOUS_CROSSING[rank]]]]
+		["行装","初始%d邮贝，回血花%d，买信物花%d"%[GOLD[rank],LAMP[rank],MERCHANT[rank]]+("。折帆集回血和商店八折" if version!=7 else "")],
+		["调养","按生命上限回复，休整%d%%，过章%d%%"%[REST[rank],CROSSING[rank] if version==7 else PREVIOUS_CROSSING[rank]]]]
 	if rank>1:
 		var life=SEAS_HP if version==7 else HP
 		var aide=SEAS_PARTNER if version==7 else PARTNER
@@ -149,7 +149,7 @@ static func entries(rank:int,old:bool=false,version:int=7)->Array:
 		rows.append(["穿盾",("首击穿盾%d点，精英、首领可追加，截击可挡" if version==7 else "主敌每轮首击最多穿盾%d点，截击可挡")%through])
 	else:
 		rows.append(["穿盾","主敌首击无穿盾加成"])
-	rows.append(["潮甲","首章起，六海精英、首领通常第4张后起盾" if version==7 else "二章起，精英和首领在第4张牌后起盾"])
+	rows.append(["潮甲","首章起，每轮出第4张牌后精英和首领获得护盾" if version==7 else "二章起，精英和首领在第4张牌后起盾"])
 	rows.append(["追击","六海有余戳时，第6至10张每张至多加%d攻"%PURSUIT[rank]])
 	if rank==LAST:rows.append(["变招","六海添新招。走完三章，还有一程。" if version==7 else "六海添新招，点招式细看。"])
 	return rows

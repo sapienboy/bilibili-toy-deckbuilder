@@ -41,7 +41,8 @@ func old_save(v):
 				o.desc=("近道 · " if o.detour else "")+Voyage.Return.entry(v.d,o.event)[0]
 			if o.action=="voy_event":
 				var e=Stories[page.event_id][2][o.arg]
-				o.desc=(price(e[3])+"，" if e[3] else "")+v._event_desc(e[1],e[2])
+				# 上一版存档只保留花费，免费选项的说明为空。
+				o.desc=price(e[3])
 	var old=Voyage.new()
 	if not check(old.load_data(JSON.parse_string(JSON.stringify(data))),"拒读旧档 "+data.stage):return null
 	check(old.save_data()==v.save_data(),"旧档未清干净或改动了其他数据 "+data.stage)
@@ -78,7 +79,10 @@ func encounter(v):
 	for i in 3:
 		var e=story[2][i]
 		var o=info.options[i]
-		check(o.action=="voy_event" and o.arg==i and o.label==e[0] and o.enabled and o.desc==price(e[3]),"按钮泄露或费用有误 "+str(i))
+		var expected=(price(e[3])+"，" if e[3] else "")+v._event_desc(e[1],e[2])
+		check(o.action=="voy_event" and o.arg==i and o.label==e[0] and o.enabled,"选项与原表不符 "+str(i))
+		check(not o.desc.is_empty() and o.desc==expected,"花费或收益有误 "+str(i)+" "+o.desc)
+		for ending in Echoes[id]:check(not o.desc.contains(ending),"提前揭晓另一种结果")
 		if not check(v.load_data(before),"新档重读失败"):return
 		old=old_save(v)
 		if old==null:return
@@ -101,6 +105,11 @@ func encounter(v):
 			var pick=v.info().options.front()
 			check(v.act(pick.action,pick.arg) and old.act(pick.action,pick.arg) and v.save_data()==old.save_data(),"收取奖励后航程不同 "+str(i))
 		check(v.d.stage=="map" and v.d.floor==before.floor+1,"结算后应推进一站")
+		if id==16:
+			var result=["失去7生命，灯鱼已跟船","付29邮贝，灯鱼已跟船","获得22邮贝"]
+			check(v.info().get("shore_effect")==result[i],"灯鱼收据与票价不符")
+		if id==17 and i==2:check(v.info().get("shore_effect")=="获得18邮贝和1张近道券","近道券收据遗漏")
+		if id==18 and i==1:check(v.info().get("shore_effect")=="回复%d点生命"%(v.d.hp-before.hp),"实回生命与收据不符")
 		if e[1] not in ["card","relic"]:verify_echo(v,id,i)
 
 static func catalogue()->Dictionary:
@@ -179,7 +188,61 @@ func preview(data:Dictionary,col:int,expected:int):
 		check(old.info().kind=="drift" and not old.info().options.front().desc.is_empty(),"船坞或托运条款丢失")
 		old_save(old)
 
+func lamp_descriptions():
+	# 只比较显示层。重复相同选项，分别换成普通、熟悉和陌生的寄信记录。
+	for hero in 4:
+		var v=Voyage.new()
+		v.start(hero,1,11)
+		var d=v.d
+		d.map_id=0
+		d.hp=20
+		d.gold=60
+		for id in [16,17,18]:
+			spot="灯鱼 %d/%d"%[hero,id]
+			d.light=id!=16
+			d.chapter=id-15
+			for stamp in ["","%d_02"%hero,"%d_00"%hero]:
+				d.mail_id=stamp if id==16 else ""
+				d.fish_letter=stamp if id!=16 else ""
+				v._event_page(id)
+				var page=v.info()
+				var stale=page.duplicate(true)
+				for i in 3:
+					var rule=Stories[id][2][i]
+					var expected=(price(rule[3])+"，" if rule[3] else "")+v._event_desc(rule[1],rule[2])
+					var personal=id==18 and i==1 and stamp=="%d_02"%hero
+					var label=Voyage.Lantern.REPLY_NAMES[hero] if personal else rule[0]
+					check(page.options[i].label==label and page.options[i].desc==expected,"剧情覆盖了效果 "+str(i))
+					stale.options[i].label=rule[0]
+					stale.options[i].desc=price(rule[3])
+				v._seal_choices(d,stale)
+				check(stale==page,"重读后的选项、说明或正文漂移")
+		d.hp=d.max_hp
+		d.fish_letter="%d_02"%hero
+		v._event_page(18)
+		check("生命已满" in v.info().options[1].desc,"满血时仍承诺回血")
+
+func thread_descriptions():
+	var special={"thread_keep":"接下这份托付","thread_card":"将1张专属牌加入牌组","thread_relic":"获得1件专属信物"}
+	var v=Voyage.new()
+	v.start(0,1,9)
+	v.d.hp=20
+	for id in range(60,72):
+		var step=(id-60)%3
+		v.d.chapter=step+1
+		v.d.map_id=2*step
+		v.d.errand={"start":id-step,"picks":[0,1].slice(0,step)}
+		spot="支线 "+str(id)
+		var choices=Voyage.Return.entry(v.d,id)[2]
+		v._event_page(id)
+		for i in 3:
+			var e=choices[i]
+			var desc=v.info().options[i].desc
+			check(not desc.is_empty() and desc==special.get(e[1],v._event_desc(e[1],e[2])),"直接效果缺失或提前揭晓物件")
+
 func _init():
+	lamp_descriptions()
+	thread_descriptions()
 	if not check(Echoes.size()==60 and Echoes.all(func(lines):return lines.size()==3),"回音表不足 60 × 3"):
 		quit(1)
 		return

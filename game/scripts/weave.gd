@@ -2,22 +2,22 @@ extends RefCounted
 ## A card can convert an existing resource into another, extend its lifetime or
 ## cash it out. All mutations go through fight's normal resolution primitives.
 const RULES={
-	"feather":"得#羽", "flock":"清羽，每羽#伤", "wing":"每羽#盾", "fletch":"花1羽追斩#次",
-	"dives":"每羽使下次牌击+#伤", "bird":"本战集戳得#羽", "frag":"破绽时追斩#次",
-	"alt":"接异色得#羽", "stitch":"花2羽回#能", "quill":"花1羽延长破绽#轮",
-	"ballast":"装#舱", "store":"移至多#盾入舱", "launch":"清舱，每舱#伤",
-	"double":"每4舱得#棘", "pump":"花4舱得#盾", "drain":"清棘，每棘装#舱",
-	"boiler":"每3棘装#舱", "bilge":"本战集戳装#舱", "raft":"每4舱打#伤",
-	"return":"本战轮初从舱取至多#盾", "surge":"花6舱，连续3次#伤",
-	"soot":"每烬#伤", "wash":"转至多#烬为等量墨", "cinder":"花3烬抽#张",
-	"bud":"向梦注入#点", "feed":"耗至多#烬，双倍入梦", "lucid":"每6梦得#盾",
-	"wake":"满6梦才碎梦，每6梦施#墨", "thaw":"花4烬保墨#轮", "pause":"梦龄减#轮",
-	"fire":"留#烬", "mirror":"每6梦穿盾#伤", "fog":"本战轮初1烬换#墨",
+	"feather":"得#羽", "flock":"耗尽羽，每点造成#点伤害", "wing":"每点羽获得#点护盾", "fletch":"花1羽追斩#次",
+	"dives":"每点羽让下次牌击多#点伤害", "bird":"本战集戳得#羽", "frag":"破绽时追斩#次",
+	"alt":"与上张异色时，获得#羽", "stitch":"花2羽恢复#点能量", "quill":"花1羽延长破绽#轮",
+	"ballast":"装#舱", "store":"将至多#点护盾移入舱", "launch":"清空舱，每点造成#点伤害",
+	"double":"每4舱得#棘", "pump":"花4舱获得#点护盾", "drain":"耗尽棘，每点装#舱",
+	"boiler":"每3棘装#舱", "bilge":"本战集戳装#舱", "raft":"每4舱造成#点伤害",
+	"return":"本战每轮开始将至多#舱转为护盾", "surge":"花6舱攻击3次，每次#点伤害",
+	"soot":"每点烬造成#点伤害", "wash":"将至多#烬换成等量墨", "cinder":"花3烬抽#张牌",
+	"bud":"向梦注入#点", "feed":"消耗至多#烬，每点增加2梦", "lucid":"每6梦获得#点护盾",
+	"wake":"满6梦才碎梦，每6梦换#墨", "thaw":"花4烬使墨保留#轮", "pause":"梦龄减#轮",
+	"fire":"留#烬", "mirror":"每6梦造成#点穿盾伤害", "fog":"本战每轮开始用1烬换#墨",
 	"plan":"牌堆首张零费牌置顶", "fare":"牌堆首张付费牌置顶",
-	"coinbag":"得#筹", "raise":"每筹#盾", "ante":"清筹，每筹#伤", "stake":"花2筹立即响铃#次",
-	"hedge":"下次押错回#能", "credit":"本战集戳得#筹",
-	"pocket":"每2张手牌得#筹", "worth":"连中数×#盾", "chain":"连中数×#伤",
-	"deal":"花1筹抽#张", "roll":"最贵手牌置顶得#铃"
+	"coinbag":"得#筹", "raise":"每点筹获得#点护盾", "ante":"耗尽筹，每点造成#点伤害", "stake":"花2筹立即响铃#次",
+	"hedge":"下次押错恢复#点能量", "credit":"本战集戳得#筹",
+	"pocket":"每2张手牌得#筹", "worth":"每次连中获得#点护盾", "chain":"每次连中造成#点伤害",
+	"deal":"花1筹抽#张", "roll":"将最贵手牌置顶，获得#铃"
 }
 const CONDITIONS={
 	"stance":"本牌用剑式", "winged":"至少2羽", "follow":"本轮已追斩", "swinging":"本轮已换式",

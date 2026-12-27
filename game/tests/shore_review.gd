@@ -153,9 +153,9 @@ func hover_options(id:int,tag:String):
 		check(p.hover(p.at(center("choose",i))[0]),"鼠标未移入选项")
 		check(words()==original and p.v.save_data()==before,"悬停泄露额外文字或改变航程")
 		legible(o.label)
-		if not o.desc.is_empty():legible(o.desc)
-		var rule=Stories[id][2][i]
-		check(not original.contains(Echoes[id][i]) and not original.contains(p.v._event_desc(rule[1],rule[2])),"选择前出现结果")
+		check(not o.desc.is_empty() and o.desc==p.v._shore_desc(p.v.d,id,i),"选项缺少当前花费或收益")
+		legible(o.desc)
+		check(not original.contains(Echoes[id][i]),"选择前出现故事回音")
 
 func lamp():
 	await load_chart(16)
@@ -190,14 +190,16 @@ func lamp():
 	check(p.v.d.light and p.v.d.gold==data.gold-29 and p.v.d.floor==1,"船票或灯鱼结算错误")
 	legible("到",18)
 	legible(Echoes[16][1])
-	# 不足额且恰好致死的专用样本，不能让禁用项透露结果。
+	# 不足额且恰好致死的专用样本。仍可看见费用和直接收益，但不能确认。
 	p.v.load_data(event)
 	p.v.d.hp=7
 	p.v.d.gold=28
 	p.v._event_page(16)
 	await frame("05_blocked")
-	legible("失去7生命 · 暂不可选")
-	legible("付29邮贝 · 暂不可选")
+	for i in 2:
+		var desc=p.v.info().options[i].desc
+		check("灯鱼" in desc and ("失去7生命" if i==0 else "付29邮贝") in desc,"禁用项未显示费用与收益")
+		legible(desc+(" · 生命不足" if i==0 else " · 邮贝不足"))
 	check(p.hits.filter(func(h):return h[1]=="choose").map(func(h):return h[2])==[2,3],"禁用选项仍能点或离开键失效")
 	click("choose",3)
 	await frame()

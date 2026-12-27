@@ -127,16 +127,16 @@ static func _keeper(s:Dictionary,_book)->String:
 		13:return "按序对齐面具或击碎红面具"
 		14:return "对准刻度或拆钟摆"
 		15:return "放完胃中星或击破胃骨"
-		16:return ("不触鳞" if s.phase==1 else "出两色且不触鳞")+"或击破龙珠"
+		16:return ("不触发逆鳞" if s.phase==1 else "至少出两色且不触发逆鳞")+"或击破龙珠"
 		100:return "恰好命中%d次"%(s.phase+1)
 		101:return "盾与截击合计至少%d"%Orders.guard_target(s)
-		102:return "至少出%d张，末张用本轮新色"%(s.phase+1)
+		102:return "至少出%d张，最后一张用本轮没出过的花色"%(s.phase+1)
 		103:return "连出同色牌" if s.phase==1 else "最后两张同色"
 		104:return "至少2张，首尾异色"
 		105:return "打出%s牌"%SUITS[Orders.thread(s)]
 		106:return "恰好花%d能"%s.ticks
 		107:return "出牌后恰好留%d能"%s.ticks
 		108,109:return "放完胃中星"
-		110:return "不连色，出够%d张，以%s收尾或用战技"%[s.phase,SUITS[Orders.thread(s)]]
+		110:return "至少出%d张，不连出同色牌，用战技或以%s牌收尾"%[s.phase,SUITS[Orders.thread(s)]]
 		111:return "避开禁色并出牌"
 	return ""

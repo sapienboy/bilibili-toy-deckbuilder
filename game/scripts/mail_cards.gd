@@ -11,39 +11,41 @@ const Threads = preload("res://scripts/thread_cards.gd")
 const SUITS = ["刃","潮","星"]
 const RESOURCE = ["锋","棘","墨","铃"]
 const INTRO = {
-	"first":"先手", "edge":"上张刃", "sea":"上张潮", "sky":"上张星",
+	"first":"先手", "edge":"上张是刃", "sea":"上张是潮", "sky":"上张是星",
 	"fin":"本牌集戳", "low":"自身不高于半血", "kill":"目标不高于半血",
-	"late":"本轮已出至少2张", "hurt":"上轮失血", "att":"领队进攻",
-	"idle":"领队不攻", "crack":"敌有破绽", "foil":"敌有盾",
-	"rich":"至少2@", "heavy":"至少5@", "bare":"自身无盾", "safe":"已有盾",
-	"left":"留到轮末", "cross":"本轮已截击", "dry":"用尽能量", "tiny":"余牌不足3张"
+	"late":"本轮已出至少2张牌", "hurt":"上轮失血", "att":"领队进攻",
+	"idle":"领队不攻", "crack":"敌有破绽", "foil":"目标有盾",
+	"rich":"至少有2@", "heavy":"至少有5@", "bare":"自身无盾", "safe":"已有护盾",
+	"left":"留到轮末", "cross":"本轮已截击", "dry":"能量为零", "tiny":"余牌不足3张"
 }
 const EFFECTS = {
-	"a":"#伤", "b":"#盾", "hit":"#伤×2", "multi":"#伤×3", "rain":"#伤×5",
-	"pierce":"穿盾#伤", "draw":"抽#张", "open":"破绽#轮", "weak":"虚弱#轮",
-	"e":"回#能", "future":"下轮加#能", "fresh":"下轮多抽#张",
-	"temp":"本轮力+#", "pow":"本战力+#", "steal":"敌永久减#攻",
-	"heal":"回血#", "pay":"失去#血", "ex":"本战移除",
-	"fuel":"+#@", "hold":"剩盾保留#轮", "slow":"下轮得#盾", "wait":"下轮穿盾#伤",
-	"combo":"下次连招额外#伤", "next":"下次牌击+#伤",
-	"stamp":"再盖#次同色戳", "repeat":"下次牌击多打#段",
-	"red":"每锋#伤", "silk":"每锋得#盾", "spend":"清锋，每锋#伤",
-	"sword":"本轮每张已出刃打#伤", "speed":"本战追斩+#伤",
-	"case":"本战追斩另得#盾", "flash":"追斩#次", "inkling":"本战追斩抽#张",
-	"bash":"另打盾值一半伤", "slam":"打盾值伤，出招后至多留40盾", "ram":"清盾，打盾值#倍伤",
-	"thorn":"另打棘值#倍伤", "shell":"另得棘值#倍盾",
-	"plate":"本战出潮多得#盾", "rust":"本战轮初得#棘", "dock":"本战每段受击得#盾",
-	"stay":"棘保留#轮", "rage":"清棘，每棘#伤",
-	"blot":"另打墨值一半伤", "flare":"墨值#倍伤", "dream":"得墨值一半盾",
-	"lit":"烧一半墨，每墨#伤", "burn":"烧尽墨，每墨#伤",
-	"dye":"复制墨，至多#层", "frost":"墨保留#轮",
-	"mist":"本战轮初施#墨", "drip":"本战出刃施#墨",
-	"run":"本轮每张已出牌打#伤", "tail":"本轮每张已出牌得#盾",
-	"coin":"随机#伤或#盾", "twocoin":"两次随机#伤或#盾", "free":"本轮每张已出零费打#伤",
-	"full":"每张剩余手牌打#伤", "bag":"每张剩余手牌得#盾",
-	"chime":"本战响铃打#伤", "den":"本战响铃得#盾",
-	"bell":"立即响铃#次", "zero":"本战零费牌打#伤", "swipe":"每铃#伤",
-	"swing":"下一张付费牌回#能", "returnhand":"下轮收回本牌"
+	"a":"造成#点伤害", "b":"获得#点护盾", "hit":"攻击2次，每次#点伤害",
+	"multi":"攻击3次，每次#点伤害", "rain":"攻击5次，每次#点伤害",
+	"pierce":"造成#点穿盾伤害", "draw":"抽#张牌", "open":"使敌人露出破绽#轮", "weak":"使敌人虚弱#轮",
+	"e":"恢复#点能量", "future":"下轮多#点能量", "fresh":"下轮多抽#张牌",
+	"temp":"本轮增加#点力", "pow":"本战增加#点力", "steal":"本战敌人攻击降低#点",
+	"heal":"恢复#点生命", "pay":"失去#点生命", "ex":"本战移除",
+	"fuel":"获得#@", "hold":"剩盾保留#轮", "slow":"下轮获得#点护盾", "wait":"下轮造成#点穿盾伤害",
+	"combo":"下次连招多造成#点伤害", "next":"下次牌击多造成#点伤害",
+	"stamp":"再盖#枚同色戳", "repeat":"下次牌击多打#段",
+	"red":"每点锋造成#点伤害", "silk":"每点锋获得#点护盾", "spend":"耗尽锋，每点造成#点伤害",
+	"sword":"本轮已出刃牌每张造成#点伤害", "speed":"本战每次追斩多造成#点伤害",
+	"case":"本战每次追斩多得#点护盾", "flash":"追斩#次", "inkling":"本战每次追斩抽#张牌",
+	"bash":"另造成护盾值一半的伤害", "slam":"造成等同护盾值的伤害，出招后至多留40盾", "ram":"清空护盾，造成盾值#倍的伤害",
+	"thorn":"另造成棘值#倍的伤害", "shell":"另获棘值#倍的护盾",
+	"plate":"本战每出潮牌多得#点护盾", "rust":"本战每轮开始获得#棘", "dock":"本战每段受击获得#点护盾",
+	"stay":"棘保留#轮", "rage":"耗尽棘，每点造成#点伤害",
+	"blot":"另造成墨值一半的伤害", "flare":"造成墨值#倍的伤害", "dream":"获得墨值一半的护盾",
+	"lit":"烧掉一半墨，每点造成#点伤害", "burn":"烧尽墨，每点造成#点伤害",
+	"dye":"复制墨，最多添#墨", "frost":"墨保留#轮",
+	"mist":"本战每轮开始施加#墨", "drip":"本战每出刃牌施加#墨",
+	"run":"本轮每张已出牌多造成#伤害", "tail":"本轮已出牌每张获得#点护盾",
+	"coin":"随机造成#点伤害或获得#点护盾", "twocoin":"掷两次，每次随机造成#点伤害或获得#点护盾",
+	"free":"本轮已出零费牌每张造成#点伤害",
+	"full":"每张余牌造成#点伤害", "bag":"每张余牌获得#点护盾",
+	"chime":"本战每次响铃造成#点伤害", "den":"本战每次响铃获得#点护盾",
+	"bell":"立即响铃#次", "zero":"本战每出零费牌造成#点伤害", "swipe":"每个铃造成#点伤害",
+	"swing":"打出下一张付费牌后恢复#点能量", "returnhand":"下轮收回本牌"
 }
 
 static func build(current:bool=true) -> Dictionary:
@@ -105,9 +107,33 @@ static func build(current:bool=true) -> Dictionary:
 				collection[id] = {"id":id, "name":row[0]+suffix, "hero":h, "rank":rank,
 					"kind":"card" if grants.is_empty() else "power","grants":grants,"passive":Powers.text(grants),
 					"cost":_value(row[1],plus), "suit":SUITS.find(row[2]),
-					"text":"，".join(desc).replace("，留到轮末","。留到轮末")+"。", "art":i, "fx":fx}
+					"text":_face_text(id,fx,desc,current), "art":i, "fx":fx}
 	PowerSet.append_to(collection)
 	return collection
+
+# These faces have several clauses. Keep the numbers tied to the effect
+# records so both sides of an upgrade use the same wording and values.
+const SHORT_FACES={
+	"0_55":"攻击2次，每次{hit}伤害。用剑式则下轮收回本牌，否则耗尽羽，每羽{flock}伤害。",
+	"1_27":"造成{a}伤害，再按盾值攻击，出招后至多留40盾。能量为零则移至多{store}盾入舱。",
+	"1_63":"得{b}盾，每棘加{shell}盾。按总盾值攻击，出招后至多留40盾。能量为零则下轮多{future}能量。",
+	"2_41":"获得{b}护盾和{fuel}墨，回复{heal}生命。将至多{wash}烬换成等量墨。本战移除。",
+	"2_47":"造成{a}伤害。梦龄满1轮则下轮收回本牌。每6梦穿盾{mirror}点，再碎梦换{wake}墨。",
+	"3_14":"攻击2次，每次{hit}伤害。每次连中另加{chain}伤害，已收摊再造成{a}伤害。下轮收回本牌。",
+	"3_30":"失去{pay}生命，造成{a}伤害。本轮押错则回{e}能量。留到轮末，下轮造成{wait}穿盾伤害。",
+	"3_34":"本轮已响铃则得{loose_silver}盾，否则造成{loose_silver}伤害。下张付费牌返{swing}能量。得{coinbag}筹，本战移除。",
+	"3_51":"获得{b}盾，回复{heal}生命。本轮每张已出牌加{tail}盾，每筹加{raise}盾。本战移除。"
+}
+
+static func _face_text(id:String,fx:Array,desc:PackedStringArray,current:bool)->String:
+	var key=id.trim_suffix("+")
+	if not current or not SHORT_FACES.has(key):
+		return "，".join(desc).replace("，留到轮末","。留到轮末")+"。"
+	var amounts={}
+	for op in fx:amounts[op[0]]=op[1]
+	var body=SHORT_FACES[key].format(amounts)
+	assert(not "{" in body,"卡面缺少数值 "+id)
+	return body
 
 static func _value(value: String, plus: bool) -> int:
 	var values = value.split(":")

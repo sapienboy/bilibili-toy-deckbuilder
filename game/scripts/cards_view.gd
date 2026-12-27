@@ -34,6 +34,9 @@ var _marks={}
 func keeps_word(p,index:int,card:Rect2)->bool:
 	if index<0 or not card.has_area() or not card.has_point(p.mouse):return false
 	if index>=p.fight.s.hand.size() or p.board.sheets._starts.has(index):return false
+	# On compact screens an unselected face can cover two adjacent slots.
+	# Keep the swipe lanes active until the player selects a face to read.
+	if p.pocket and p.selected!=index:return false
 	return not terms.pointed(p,p.fight.s.hand[index],card).is_empty()
 
 func hand_notes(p,index:int,card:Rect2):
@@ -314,7 +317,7 @@ func _fit_copy(p,raw:String,field:Rect2,fs:float)->Array:
 			# Keep one more point of type on a crowded fan, even where a
 			# larger print would leave room to prefer a clause boundary.
 			var penalty=minf(upper*.23,.87*energy[count]/lines)
-			if upper<=20:penalty=minf(1.44,penalty*.47)
+			if upper<=20:penalty=minf(.94,penalty*.47)
 			var value=size-penalty
 			if value>best:
 				var rows=[]
@@ -597,7 +600,7 @@ func paint(p, id: String, r: Rect2, selected: bool = false, dimmed: bool = false
 	if small:
 		_print_text(p,card.text,field.grow_individual(-4,-2,-4,-3),28.)
 	else:
-		_print_text(p,card.text,field.grow_individual(-inset*1.43,-unit*.034,-inset*1.43,-unit*.041),body_font)
+		_print_text(p,card.text,field.grow_individual(-inset*1.02,-unit*.031,-inset*1.02,-unit*.036),body_font)
 	var footer=Rect2(x,foot_top-1,w,foot_h)
 	_imprint(p,footer,hero,kind,unit)
 	var cost_r = minf(w * 0.124, h * 0.108)

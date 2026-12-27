@@ -14,6 +14,10 @@ var saves=0
 var battles=0
 var saved={}
 var route_name=""
+# Replay all public noncombat decisions recorded on 0.7.0 (e278973).
+# Card and gift rewrites must not change which event branch this test visits.
+# Combat still uses live hands, public orders and the normal battle pilot.
+var itineraries=JSON.parse_string(FileAccess.get_file_as_string("res://tests/shore_itineraries.json"))
 var transferred=[]
 var invalid=0
 var rewarded=[]
@@ -145,6 +149,7 @@ func ending(v,id:int):
 func sail(seed_no:int,hero:int,first:int,policy:String,answer:int=0):
 	route_name="%d/%d/%s/%d"%[seed_no,first,policy,answer]
 	var pilot=P.new(hero,"","plan")
+	var recorded=itineraries[route_name].duplicate()
 	var v=V.new()
 	v.start(hero,1,seed_no)
 	var proof={"shift":0,"jump":0}
@@ -185,8 +190,10 @@ func sail(seed_no:int,hero:int,first:int,policy:String,answer:int=0):
 			if not land(v,opt,owed,proof):return
 			continue
 		if page.kind!="event":
-			var pick=pilot.pick(d,page)
-			if not check(not pick.is_empty() and v.act(pick.action,pick.arg),"普通站停在 "+page.title):return
+			if not check(not recorded.is_empty(),"运行到未记录的普通站 "+page.title):return
+			var command=recorded.pop_front()
+			var pick=page.options.filter(func(o):return o.enabled and o.action+" "+str(o.arg)==command)
+			if not check(pick.size()==1 and v.act(pick[0].action,pick[0].arg),"普通站停在 "+page.title+" "+command):return
 			continue
 		if d.chapter not in met:met.append(d.chapter)
 		var id=page.event_id
@@ -229,6 +236,7 @@ func sail(seed_no:int,hero:int,first:int,policy:String,answer:int=0):
 			check(d.deck==before.deck and d.relics==before.relics and R.choices(d)==R.choices(before),"悄悄离开也收到了东西")
 			skip_return=true
 	if not check(finished,"没有走完固定航程"):return
+	check(recorded.is_empty(),"未按原路走完 "+str(recorded.size()))
 	check(met==([1,3] if policy=="skip" else [1,2,3]),"相遇顺序 "+str(met))
 	if policy=="pass":check(proof.shift>=1,"该故事没有在非预排泊位接上")
 	if policy=="cross":check(proof.jump>0 and proof.shift>0,"未实际用近道券接续篇")
