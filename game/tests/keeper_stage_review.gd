@@ -278,7 +278,7 @@ func proof(info:Dictionary):
 		check(at("inspect",i).x>0 and at("relic_detail",item.relic).x>0,"无法选中或查阅")
 		var emblem=p.relic_plates.emblems.get(item.relic,Vector2(-1,-1))
 		var target=p.at(emblem*p.zoom+p.offset)
-		check(target and target[1]=="inspect" and target[2]==i,"图标缺失或不在对应选项内 "+str(item.relic))
+		check(target and target[1]=="relic_detail" and target[2]==item.relic,"图标缺失或不在对应选项内 "+str(item.relic))
 		check(item.desc in p.copy and p.labels.any(func(d):return d.line==item.label),"信物内容有误")
 	for ln in p.labels:
 		if not ln.parent.has_area():continue
@@ -303,6 +303,14 @@ func example(order:int,res:int):
 	for i in 3:
 		var item=info.options[i]
 		if i==chosen and res==1:key(KEY_I)
+		elif i!=chosen:
+			var pos=p.relic_plates.emblems[item.relic]*p.zoom+p.offset
+			var press=InputEventMouseButton.new()
+			press.position=pos
+			press.button_index=MOUSE_BUTTON_LEFT
+			for down in [true,false]:
+				press.pressed=down
+				vp.push_input(press,true)
 		else:click("relic_detail",item.relic)
 		await frame(order==0 and i==chosen,"_detail")
 		detail_matches(item)

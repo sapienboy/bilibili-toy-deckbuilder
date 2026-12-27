@@ -80,6 +80,8 @@ static func _option(counter,p,info,i:int):
 	var enabled=opt.get("enabled",true)
 	var select=row.grow_individual(0,0,-89,0)
 	var detail=Rect2(select.end.x+2,row.position.y,87,row.size.y)
+	var emblem=Rect2(row.position,Vector2(142,row.size.y))
+	select=select.grow_individual(-142,0,0,0)
 	var hover=p.hover(select) and enabled
 	var ink=JADE if chosen else (WINE if hover else UMBER)
 	var face=Color("fff5d6") if chosen else (Color("ffefcb") if hover else Color("f2d7a3"))
@@ -94,7 +96,7 @@ static func _option(counter,p,info,i:int):
 		p.draw_rect(Rect2(row.position,Vector2(8,row.size.y)),JADE)
 	var middle=row.get_center().y
 	var disk=Vector2(row.position.x+76,middle)
-	counter._pendant(p,disk,55.,opt.relic,true,chosen or hover)
+	counter._pendant(p,disk,55.,opt.relic,true,chosen or hover or p.hover(emblem))
 	var badge=Vector2(row.position.x+27,middle-48)
 	p.dot(badge,16,ink)
 	p.draw_arc(badge,13.,0.,TAU,24,GILT,1.3,true)
@@ -110,7 +112,7 @@ static func _option(counter,p,info,i:int):
 		p.diamond(point,4.6,GILT)
 		p.diamond(point,2.4,item.color)
 	p.txt(tag,item.rarity,21,item.color,1,true)
-	p.wrap(Rect2(x,top+53,text_width,87),item.text,24,INK)
+	p.relic_terms.effect(p,Rect2(x,top+53,text_width,87),item.text,24,INK)
 	var sep=detail.position.x
 	p.line(Vector2(sep,top+15),Vector2(sep,row.end.y-15),Color(ink,.35),1.4)
 	var hot=p.hover(detail)
@@ -120,6 +122,7 @@ static func _option(counter,p,info,i:int):
 		p.diamond(Vector2(detail.get_center().x,middle+sign_y*34),4.,ink)
 	p.hit(select,"inspect",i,enabled)
 	p.hit(detail,"relic_detail",opt.relic)
+	p.hit(emblem,"relic_detail",opt.relic)
 
 static func paint(counter,p,info:Dictionary):
 	var kit=counter.kit
@@ -134,8 +137,8 @@ static func paint(counter,p,info:Dictionary):
 	p.brush(Rect2(810,130,655,69),caption,41,JADE)
 	for side in [-1,1]:kit._small_mark(p,Vector2(cx+side*297,164),17,Color("914321"))
 	for i in info.options.size():_option(counter,p,info,i)
-	p.txt(Rect2(775,752,276,37),"数字 1–3 选择",21,UMBER)
-	p.txt(Rect2(775,788,276,37),"I 细看   回车确认",21,UMBER)
+	p.txt(Rect2(775,752,276,37),"点文字或按 1–3 选择",21,UMBER)
+	p.txt(Rect2(775,788,276,37),"点图标细看   回车确认",21,UMBER)
 	var label="先选一件信物"
 	if valid:label="收下「"+p.book.relic(info.options[chosen].relic).name+"」"
 	counter._firm(p,CONFIRM,label,"choose",chosen,valid,WINE)

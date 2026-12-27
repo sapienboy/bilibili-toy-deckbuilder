@@ -150,7 +150,7 @@ func _relics(p,r):
 		if open:
 			var item=p.book.relic(id)
 			p.txt(Rect2(text.position.x,text.position.y+(69 if tall else 53),text.size.x-122,41),item.name+"   ·   "+item.rarity,29 if tall else 24,item.ink,0,true)
-			p.wrap(Rect2(text.position.x,text.position.y+(115 if tall else 91),text.size.x-135,88 if tall else 40),item.text,25 if tall else 22,Ink,0)
+			p.relic_terms.effect(p,Rect2(text.position.x,text.position.y+(115 if tall else 91),text.size.x-135,88 if tall else 40),item.text,25 if tall else 22,Ink)
 			p.relic_art(Rect2(area.end.x-119,middle-54,108,108),id)
 			p.hit(area.grow(-4),"relic_detail",id)
 		else:

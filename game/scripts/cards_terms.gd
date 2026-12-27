@@ -90,11 +90,15 @@ var _frame=-1
 var last_box=Rect2()
 var last_terms=[]
 
-func _init():
+var _aliases=ALIASES.duplicate()
+
+func _init(extra:Dictionary={},aliases:Dictionary={}):
 	TERMS.merge(preload("res://scripts/courier_prints.gd").TERMS)
 	TERMS.merge(preload("res://scripts/harbour_prints.gd").TERMS)
 	TERMS.merge(preload("res://scripts/card_links.gd").TERMS)
-	for token in TERMS.keys()+ALIASES.keys():
+	TERMS.merge(extra,true)
+	_aliases.merge(aliases,true)
+	for token in TERMS.keys()+_aliases.keys():
 		if not _by_first.has(token[0]):_by_first[token[0]]=[]
 		_by_first[token[0]].append(token)
 	for ch in _by_first:
@@ -123,7 +127,7 @@ func scan(text:String)->Array:
 		for token in _by_first.get(text[pos],[]):
 			if text.substr(pos,token.length())==token:
 				pos+=token.length()
-				marks.append([start,pos,ALIASES.get(token,token)])
+				marks.append([start,pos,_aliases.get(token,token)])
 				break
 		if start==pos:pos+=1
 	_cache[text]=marks
@@ -153,7 +157,7 @@ func clear_layer():
 	last_box=Rect2()
 	last_terms=[]
 
-func record(p,face:Font,origin:Vector2,text:String,px:int,color:Color,marks:Array,start:int,id:String,card:Rect2):
+func record(p,face:Font,origin:Vector2,text:String,px:int,color:Color,marks:Array,start:int,id:String,card:Rect2,highlight:Color=INK):
 	# Preserve the line's original origin and fitted font size. The same
 	# boundaries are used by the desktop and native-size device painters.
 	var cursor=0
@@ -166,7 +170,7 @@ func record(p,face:Font,origin:Vector2,text:String,px:int,color:Color,marks:Arra
 			p.draw_string(face,origin+Vector2(p._width(text.left(cursor),px),0),text.substr(cursor,lo-cursor),HORIZONTAL_ALIGNMENT_LEFT,-1,px,color)
 		var at=origin+Vector2(p._width(text.left(lo),px),0)
 		var part=text.substr(lo,hi-lo)
-		p.draw_string(face,at,part,HORIZONTAL_ALIGNMENT_LEFT,-1,px,INK)
+		p.draw_string(face,at,part,HORIZONTAL_ALIGNMENT_LEFT,-1,px,highlight)
 		var box=Rect2(at-Vector2(0,face.get_ascent(px)),Vector2(p._width(part,px),face.get_height(px)))
 		if native:box=p.ink_plane.affine_inverse()*box
 		_rows.append([id,card,Rect2(box.position-card.position,box.size),mark[2]])

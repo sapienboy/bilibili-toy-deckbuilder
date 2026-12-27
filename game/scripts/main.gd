@@ -38,6 +38,7 @@ var cards
 var board
 var intel=preload("res://scripts/intel.gd").new()
 var relics=preload("res://scripts/relic_rack.gd").new()
+var relic_terms=preload("res://scripts/relic_terms.gd").new()
 var panels
 var library
 var notices
@@ -459,6 +460,7 @@ func _draw():
 	if not _init_ok: return
 	if notices!=null and modal!="licenses" and notices.visible:notices.hide()
 	begin_canvas()
+	relic_terms.clear_layer()
 	pocket=pocket and screen=="run" and v.d.stage=="battle"
 	if hd!=null and (screen!="run" or v.d.stage!="battle"):hd.stop()
 	_help_layer=not modal.is_empty()
@@ -478,6 +480,7 @@ func _draw():
 				if v.d.stage!="ending":relics.peek(self)
 	_help_layer=false
 	if modal!="":
+		relic_terms.clear_layer()
 		hits.clear()
 		box(Rect2(0,0,w,h),Color("020c19da"),Color.TRANSPARENT,0)
 		if modal in SaveSlots.PAGES:slots.paint(self)
@@ -486,6 +489,7 @@ func _draw():
 		elif modal in ["office","receipt","puzzle","reel"]:office.paint(self)
 		elif modal in ["ability","scout","introduction"]: panels.sheet(self,modal)
 		else: library.overlay(self,modal)
+	relic_terms.hover_note(self)
 	if _transition>t and _motion:
 		draw_rect(Rect2(0,0,w,h),Color(INK,clampf((_transition-t)*3.0,0,0.55)))
 	if _flash_until>t and not _flash.is_empty():

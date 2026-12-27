@@ -71,10 +71,17 @@ func _check_detail(id:int):
 	var page=p.library.folio_bounds(p).grow_individual(-45,-118,-45,-61)
 	var text=""
 	for line in p.texts:
-		if line[1].position.x in [page.get_center().x+56,page.position.x+127,page.position.x+105]:
+		if line[1].position.x in [page.get_center().x+56,page.position.x+152,page.position.x+130,page.position.x+57]:
 			text+=line[0]
 	var item=p.book.relic(id)
 	check(p.modal=="relic_detail" and p._relic_id==id,"wrong detail "+str(id))
+	var terms=p.relic_terms
+	check(not terms.scan(item.text).is_empty(),"no highlighted terms "+str(id))
+	for span in terms.scan(item.text):
+		check(terms._rows.any(func(r):return r[3]==span[2]) and terms.TERMS.has(span[2]),"missing term "+span[2])
+	if terms.last_terms:
+		check(page.grow(-9).encloses(terms.last_box) and not terms._rows.any(func(row):return row[1].intersects(terms.last_box)),"term sheet overflow "+str([id,terms.last_box]))
+	check(not p.ink_run.is_valid(),"relic highlight leaked")
 	check(item.text in text and item.rarity in text,"detail effect and rank "+str(id))
 	var lore=p.Reliquary.fragment(id) if id>=24 else p.v.fragment(id)
 	check("「"+lore+"」" in text,"missing story "+str(id))
@@ -124,6 +131,7 @@ func _exercise_battle(touch:bool):
 		check(p.texts.any(func(t):return t[0]==item.name and tip.encloses(t[1])),"label left its panel")
 		for hit in p.hits:
 			if hit[1] in ["buffs","power","aim","intent"]:check(not tip.intersects(hit[0]),"tooltip covers "+str(hit[1]))
+	if not touch:await _hover_term(item.text,"battle_tip")
 	key(KEY_ESCAPE)
 	await frame()
 	check(p.modal=="" and not p.words.has(item.name),"Esc dismisses inspection")
@@ -151,6 +159,7 @@ func _exercise_battle(touch:bool):
 	click("relic_detail",id,touch)
 	await frame("detail")
 	check(p.modal=="relic_detail" and p._relic_id==id,"tap opens relic")
+	if not touch:await _hover_term(item.text,"battle_detail")
 	check(pos("hand").x<0 and pos("end").x<0,"modal captures combat")
 	var outside=Vector2(26,25)*p.zoom+p.offset
 	button(outside,true,touch)
@@ -240,11 +249,42 @@ func _proceed(token:String):
 	var arg=int(token.substr(1)) if token.length()>1 else -1
 	check(p.v.act("voy_"+Bookmark.Review.COMMANDS[token[0]],arg),"K route diverged at "+token)
 
+func _hover_term(copy:String,label:String):
+	var notes=p.relic_terms
+	var words=notes.scan(copy)
+	if not words:return
+	var key=words[0][2]
+	var rows=notes._rows.filter(func(row):return row[3]==key)
+	check(not rows.is_empty(),"missing word "+key)
+	if rows.is_empty():return
+	var mark=rows[0]
+	move((mark[1].position+mark[2].get_center())*p.zoom+p.offset)
+	await frame("term_"+label)
+	check(notes.last_terms==[key] and notes.TERMS[key] in "".join(p.words),"wrong word "+key)
+	check(Rect2(0,0,p.w,p.h).encloses(notes.last_box) and not notes.last_box.intersects(mark[1]),"word note bounds "+key)
+
 func _page(label:String,touch:bool):
 	spot=label
 	await frame(label)
 	_order(5)
 	var data=p.v.save_data().duplicate(true)
+	if label in ["reward","shop","first_reward"]:
+		for opt in p.v.info().options:
+			if not opt.has("relic"):continue
+			var slot=p.hits.filter(func(h):return h[1]=="relic_detail" and h[2]==opt.relic and h[0].position.y>100)
+			check(slot.size()==1,"missing independent offer "+str(opt.relic))
+			if not slot:continue
+			if not touch:await _hover_term(opt.desc,label)
+			var pt=slot[0][0].get_center()*p.zoom+p.offset
+			button(pt,true,touch)
+			button(pt,false,touch)
+			await frame()
+			check(p.modal=="relic_detail" and p._relic_id==opt.relic,"offer icon opens detail")
+			if not touch:await _hover_term(opt.desc,label+"_detail")
+			key(KEY_ESCAPE)
+			move(Vector2(1,1),touch)
+			await frame()
+			check(p.v.save_data()==data and p.modal=="","reading acquired a relic")
 	click("owned",-1,touch)
 	await frame()
 	check(p.modal=="owned" and pos("choose").x<0,"folio captures choices")
@@ -430,6 +470,10 @@ func _archive(touch:bool,compact:bool=false):
 		check((pos("catalog_page",page+1).x>=0)==(page+1<pages),"next beyond final page")
 		check(p.hits.any(func(h):return h[1]=="catalog_page" and h[2]==page-1)==(page>0),"previous page boundary")
 		var ids=_list_ids()
+		if page==0 and not touch:
+			await _hover_term(p.book.relic(ids[0]).text,"archive")
+			move(Vector2(1,1))
+			await frame()
 		for h in p.hits:
 			if h[1]!="relic_detail":continue
 			_folio_line(h)

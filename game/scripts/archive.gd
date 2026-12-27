@@ -410,6 +410,9 @@ func _relic_visible(p,id:int)->bool:
 		if id in p.v.d.get("relics",[]):return true
 		# 跨设备续航时，首胜收条可能还留在上一台。只准看摊开的三件。
 		var reward=p.v.d.get("page",{})
+		if id in range(Words.COMMON_RELICS,Words.ORDINARY_POOL_END) and reward.get("kind") in ["shop","relic"]:
+			for offered in reward.get("options",[]):
+				if offered.get("relic",-1)==id:return true
 		if Reliquary.Gifts.valid(id) and reward.get("kind")=="relic" and reward.get("source")=="boss" and reward.get("enemy")==Reliquary.keeper(id):
 			for offered in reward.get("options",[]):
 				if offered.get("relic",-1)==id:return true
@@ -462,7 +465,9 @@ func _relics(p,items,owned:bool):
 		p.brush(Rect2(x,target.position.y+6,line_w-tag-10,step*.43),item.name,39 if tall else 35,WINE if hover else DARK,0)
 		p.txt(Rect2(target.end.x-tag-8,target.position.y+8,tag,step*.39),owner if owner!="" else "%02d"%(id+1),23,WINE,2)
 		var y=target.position.y+step*.46
-		p.wrap(Rect2(x,y,line_w,target.end.y-y-10),item.text,26 if tall else 23,PENCIL)
+		var body=Rect2(x,y,line_w,target.end.y-y-10)
+		if open:p.relic_terms.effect(p,body,item.text,26 if tall else 23,PENCIL)
+		else:p.wrap(body,item.text,26 if tall else 23,PENCIL)
 		if row<rows-1:
 			p.draw_dashed_line(Vector2(target.position.x,target.end.y),target.end,Color(PENCIL,.39),1.4,7)
 		if hover:
@@ -865,8 +870,8 @@ func _relic_detail(p,r:Rect2):
 		return
 	var item=p.book.relic(id)
 	_paper(p,page,not tall,2+id)
-	var side=361 if tall else 384
-	var photo=Rect2(page.get_center().x-side*.5,page.position.y+87,side,side) if tall else Rect2(page.position+Vector2(127,94),Vector2(side,side))
+	var side=361 if tall else 336
+	var photo=Rect2(page.get_center().x-side*.5,page.position.y+87,side,side) if tall else Rect2(page.position+Vector2(152,45),Vector2(side,side))
 	p.relic_art(photo,id)
 	_trim_photo(p,photo)
 	_seal(p,photo.end-Vector2(19,26),56,"藏")
@@ -882,12 +887,19 @@ func _relic_detail(p,r:Rect2):
 	p.txt(Rect2(photo.position.x,photo.end.y+20,photo.size.x,65),item.rarity+"  ·  "+owner,25,item.ink)
 	var x=page.position.x+64 if tall else page.get_center().x+56
 	var width=page.end.x-x-52
-	var y=photo.end.y+123 if tall else page.position.y+87
+	var y=photo.end.y+123 if tall else page.position.y+22
 	p.brush(Rect2(x,y,width,94),item.name,59,item.ink)
-	p.wrap(Rect2(x,y+114,width,164),item.text,34 if tall else 29,DARK,1)
-	_rule(p,Rect2(x+25,y+293,width-50,13),Color(SEAL,.55))
+	var copy=Rect2(x,y+88,width,124)
+	p.relic_terms.effect(p,copy,item.text,31 if tall else 29,DARK,1)
+	var column=Rect2(x-9,copy.end.y+10,width+18,page.end.y-copy.end.y-56)
 	var note=Reliquary.fragment(id) if id>=24 else p.v.fragment(id)
-	p.wrap(Rect2(x,y+323,width,210 if tall else 150),"「"+note+"」",29 if tall else 25,PENCIL,1)
+	var story=Rect2(page.position.x+57,page.position.y+519,534,102)
+	if tall:
+		story=Rect2(x,page.end.y-133,width,108)
+		column.end=Vector2(column.end.x,story.position.y-8)
+	_rule(p,Rect2(story.position.x+25,story.position.y-16,story.size.x-50,13),Color(SEAL,.55))
+	p.wrap(story,"「"+note+"」",24,PENCIL,1)
+	p.relic_terms.explain(p,copy,item.text,column)
 
 func _list(p,r:Rect2,is_log:bool):
 	var tall=p.portrait

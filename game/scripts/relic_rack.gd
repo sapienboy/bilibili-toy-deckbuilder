@@ -5,6 +5,8 @@ const NONE=-2
 const CASE=-1
 var _hover=NONE
 var _since=0.
+var _tip=Rect2()
+var _leave_at=-1.
 var _hidden_at=Vector2(-999,-999)
 
 func dismiss(p)->bool:
@@ -53,7 +55,14 @@ func paint(p,bar:float,objective:bool=false)->float:
 			for notch in item.rank:
 				p.diamond(at+Vector2((notch-(item.rank-1)*.5)*gap,0),gap*.41,item.color)
 			p.hit(cell,"relic_detail",id,enabled)
+	# Let the pointer cross the space between the rack and its explanation.
+	if current==NONE and cursor and _hover>=0 and _tip.has_area() and _hover in items:
+		if _tip.has_point(p.mouse):_leave_at=p.t+.22
+		if p.t<_leave_at and p.mouse.y>bar*.7 and p.mouse.y<_tip.end.y and p.mouse.x<=_tip.end.x:
+			current=_hover
+	elif current>=0:_leave_at=p.t+.22
 	if current!=_hover:
+		_tip=Rect2()
 		_hover=current
 		_since=p.t
 	var edge=left+(count+1)*step+11
@@ -68,5 +77,6 @@ func peek(p,state:Dictionary={},cells:Array=[])->bool:
 	if state:area=p.intel._area(p,state,cells,0,false,true)
 	var item=p.book.relic(_hover) if _hover!=CASE else {
 		"name":"随身信物","text":"沿途取得的信物会收在这里。" if p.v.d.relics.is_empty() else "点开信物匣，查看全部%d件信物。"%p.v.d.relics.size()}
-	p.intel._bubble(p,area,item.name,item.rarity+"   ·   L 信物匣" if _hover!=CASE else "L",item.text,item.get("color",p.GOLD),p.portrait)
+	_tip=area
+	p.intel._bubble(p,area,item.name,item.rarity+"   ·   L 信物匣" if _hover!=CASE else "L",item.text,item.get("color",p.GOLD),p.portrait,_hover>=0)
 	return true

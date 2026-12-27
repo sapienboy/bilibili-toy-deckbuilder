@@ -151,7 +151,7 @@ func _area(p,s,cells:Array,index:int,ability:bool,rack:bool=false)->Rect2:
 			least=covered
 	return best
 
-func _bubble(p,r:Rect2,heading:String,line:String,copy:String,ink:Color,tall:bool):
+func _bubble(p,r:Rect2,heading:String,line:String,copy:String,ink:Color,tall:bool,relic:bool=false):
 	var corner=12 if tall else 9
 	p.box(Rect2(r.position+Vector2(0,5),r.size),Color("060d179a"),Color.TRANSPARENT,corner)
 	p.box(r,SLATE,Color(ink,.84),corner,1.6)
@@ -165,7 +165,9 @@ func _bubble(p,r:Rect2,heading:String,line:String,copy:String,ink:Color,tall:boo
 	if not line.is_empty():
 		p.txt(Rect2(x+width*.48,top,width*.52,37),line,26 if tall else 24,ink,2,true)
 	p.line(Vector2(x,top+42),Vector2(x+width,top+42),Color(ink,.25),1.25)
-	p.wrap(Rect2(x,top+45,width,r.end.y-top-55),copy,25 if tall else 22,Color("e4e6d9"),0)
+	var body=Rect2(x,top+45,width,r.end.y-top-55)
+	if relic:p.relic_terms.effect(p,body,copy,25 if tall else 22,Color("e4e6d9"),0,true)
+	else:p.wrap(body,copy,25 if tall else 22,Color("e4e6d9"),0)
 
 # Intent rules can gain an extra sentence after the fourth play. Measure the
 # actual rule before choosing a gap instead of shrinking it into a fixed box.

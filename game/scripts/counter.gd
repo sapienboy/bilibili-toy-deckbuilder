@@ -399,7 +399,7 @@ func _relics(p,info,ids:Array):
 		p.hit(hit,"relic_detail",opt.relic)
 		p.line(Vector2(x-161,550),Vector2(x+161,550),Color("86512c7d"),1.7)
 		p.diamond(Vector2(x,550),5,STAMP)
-		p.wrap(Rect2(x-204,559,408,101),opt.desc,26,BROWN,1)
+		p.relic_terms.effect(p,Rect2(x-204,559,408,101),opt.desc,26,BROWN,1)
 		_accept(p,Rect2(x-169,677,338,67),opt,i)
 
 func _hang(p,c:Vector2,r:float,y:float):
@@ -470,7 +470,9 @@ func _shop(p,info,ids:Array):
 				_pendant(p,c,122,8 if opt.kind=="upgrade" else 6,false)
 				kit._wax(p,c+Vector2(110,88),33,"改" if opt.kind=="upgrade" else "退")
 			_stock_name(p,Rect2(x-185,479,370,57),opt)
-			p.wrap(Rect2(x-168,539,336,103),opt.desc,25,BROWN,1)
+			var copy=Rect2(x-168,539,336,103)
+			if opt.has("relic"):p.relic_terms.effect(p,copy,opt.desc,25,BROWN,1)
+			else:p.wrap(copy,opt.desc,25,BROWN,1)
 		if sold:
 			_sold(p,Vector2(x,403))
 		_accept(p,Rect2(x-171,698,342,71),opt,idx)
@@ -518,7 +520,9 @@ func _manifest(p,info,ids:Array):
 		var note=opt.desc
 		if shop and not opt.enabled and not sold and opt.price>p.v.d.gold:
 			note+=" 售价%d邮贝。"%opt.price
-		p.wrap(Rect2(column,y+(118 if opt.has("card") else 98),col_width,125),note,27,BROWN)
+		var copy=Rect2(column,y+(118 if opt.has("card") else 98),col_width,125)
+		if opt.has("relic"):p.relic_terms.effect(p,copy,note,27,BROWN)
+		else:p.wrap(copy,note,27,BROWN)
 		_accept(p,Rect2(column-4,y+260,col_width+5,74),opt,idx)
 
 func choice(p,info):
@@ -540,8 +544,10 @@ func choice(p,info):
 		"relic":_relics(p,info,ids)
 		"shop":_shop(p,info,ids)
 	_footer(p,info,footer)
-	if info.kind not in ["card","shop"] or not p.cards.terms.peek(p,175 if info.kind=="shop" else 136):
-		p.wrap(header[0],header[1],25,CREAM,1,true)
+	var center=175 if info.kind=="shop" else 136
+	if info.kind in ["relic","shop"] and p.relic_terms.peek(p,center):return
+	if info.kind in ["card","shop"] and p.cards.terms.peek(p,center):return
+	p.wrap(header[0],header[1],25,CREAM,1,true)
 
 func _gallery(p,info,ids:Array,start:int,chosen:int)->int:
 	var preview=-1
