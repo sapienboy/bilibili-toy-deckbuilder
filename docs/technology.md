@@ -2,6 +2,15 @@
 
 《鲸落邮局》使用 Godot 4.5.1 标准版、GDScript 和兼容渲染器。工程入口在 [game/project.godot](../game/project.godot)。主场景是 [main.tscn](../game/main.tscn)。Web 和 Windows 共用规则与存档格式，各自在本机保存。选人和存读档见[第一次出海](quick-start.md)。
 
+## 版本交付
+
+每次正式更新都从 `main` 取得完整工程和双端包。玩家从 README 的「下载」进入 GitHub 最新发布页，那里只列出本版两个平台的附件及其校验值。
+
+1. 把 `game/project.godot`、README 和本版说明中的版本号改为相同的三段数字。用本版实机图更新 `docs/press`，检查配图、替代文字和链接不泄露结局。
+2. 完成双端构建，运行 `python tools/portable.py` 刷新下载包和 SHA256SUMS.txt，再运行 `python tools/release_main.py`。默认只查本地，程序会读取两个压缩包里的 Godot 配置。
+3. 把工程、资源、包和说明提交在一起。获得推送授权后运行 `python tools/release_main.py --push`。它只允许快进更新，并回读远端默认分支和提交。已用其他方式推送时，用 `--verify` 只读复核。
+4. 发布授权另行确认。为核验过的提交打版本标签，先以草稿上传两个包和校验表，检查附件摘要再设为最新版。匿名打开下载页确认可用，再将旧发行页收为草稿，保留历史提交和标签。
+
 ## 初次运行
 
 1. 从[引擎归档](https://godotengine.org/download/archive/4.5.1-stable/)下载标准版，解压到本机。打开 Godot，导入 `game/project.godot`，等右下方的导入进度走完，按 F5。

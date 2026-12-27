@@ -1,4 +1,5 @@
 """Create the two agreed, self-contained branch downloads from a verified build."""
+import hashlib
 import re
 import shutil
 from pathlib import Path
@@ -28,3 +29,9 @@ for archive in (windows, web):
         if archive == web and "index.html" not in z.namelist():
             raise ValueError("Missing web entry point")
         print(archive.name, archive.stat().st_size, len(z.namelist()), "entries OK")
+
+# Only write the manifest after both archives passed verification.
+(DIST / "SHA256SUMS.txt").write_bytes("".join(
+    f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.name}\n"
+    for path in (web, windows)
+).encode("ascii"))
