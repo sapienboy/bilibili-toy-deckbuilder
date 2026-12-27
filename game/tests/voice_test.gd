@@ -9,6 +9,8 @@ const Shores=preload("res://scripts/shore_events.gd")
 const Echoes=preload("res://scripts/shore_echoes_a.gd").LINES+preload("res://scripts/shore_echoes_b.gd").LINES
 const Post=preload("res://scripts/office.gd")
 const Book=preload("res://scripts/book.gd")
+const Afterword=preload("res://scripts/keeper_afterword.gd")
+const Last=preload("res://scripts/last_letter.gd")
 const INTERNAL=["真结局","隐藏结局","普通结局","剧情条件","剧情线","终幕","隐藏路线","隐藏任务","推荐路线","流派推荐","构筑建议","最优解","解锁条件","触发条件","设计思路","测试用","开发中","局外成长","AI生成","TODO","待补充","待定文案","一键解锁"]
 const UNREAD=["第四封","三种寄法都","三封信都","救一回灯鱼","寄牌三次","三场，每场","各盖一种","剧情","结局","折返重来","第五档","凑齐归岸","鲸就能","重温终","解法","升到最高","通关覆海"]
 const PAYOUT=["奖励","获得","领取","邮贝","升级一张","升级1","回复生命","删牌","移除一张","必得","抽取","解锁","百分比","稀有度","卡池","可得","触发","掉落"]
@@ -75,6 +77,18 @@ func _init():
 	for id in book.enemy_ids():
 		var e=book.enemy(id)
 		read_line("意图 "+e.name,e.trait+e.counter,UNREAD)
+	var seen=[]
+	for boss in Foundation.KEEPER_ORDER:
+		var page=Afterword.page(boss)
+		check(not page.is_empty(),"漏写守门人 "+str(boss))
+		if page.is_empty():continue
+		read_line("赠礼 "+str(boss),page.title+page.text,UNREAD+PAYOUT)
+		check(page.title not in seen and page.text.length() in range(35,73),"赠礼标题或篇幅 "+str(boss))
+		seen.append(page.title)
+	for passage in [Last.ARRIVAL]+Last.WAY+[Last.REST,Last.BEAST,Last.LOST,Last.WON]:
+		read_line("旧邮局",passage,UNREAD+PAYOUT)
+		check(passage.length() in range(35,73),"旧邮局篇幅 "+passage)
+	check(not ("摊开簿子" in Last.WON or "翻开值夜簿" in Last.WON),"玩家还没翻簿子，正文先替他翻了")
 	for i in Shores.ENTRIES.size():
 		var scene=Shores.ENTRIES[i]
 		read_line("靠岸 "+str(i),scene[0]+scene[1],UNREAD)

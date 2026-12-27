@@ -185,17 +185,17 @@ static func follow(s:Dictionary):
 static func chime(s:Dictionary):
 	if s.hand.size()<=3:s.slow+=_once(s,"mouse_gift")
 
-static func combo(f,pure:bool,intercept:bool):
+static func combo(f,pure:bool,three_colors:bool):
 	var s=f.s
 	if s.boons.is_empty() or s.outcome!="":return
 	match s.hero:
 		0:
-			if intercept:f._gain(_once(s,"sun_halo"))
+			if three_colors:f._gain(_once(s,"sun_halo"))
 			if pure:s.extra+=_once(s,"geese")
 		1:
 			if s.cargo<6:f._shield(_once(s,"lightship"))
 		2:
-			if intercept:s.dream=mini(36,s.dream+_once(s,"star_pillow"))
+			if three_colors:s.dream=mini(36,s.dream+_once(s,"star_pillow"))
 		3:
 			if pure:f._damage(s.hand.size()*_once(s,"plummet"),true)
 

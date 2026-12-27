@@ -24,6 +24,33 @@ var _printed = {}
 var _blocks = {}
 var _stock=preload("res://scripts/card_stock.gd").new()
 var _tales=preload("res://scripts/card_tales.gd").new()
+var terms=preload("res://scripts/cards_terms.gd").new()
+var hazards=preload("res://scripts/hazard_view.gd").new()
+var _paper_id=""
+var _paper_rect=Rect2()
+var _marked_art=Rect2()
+var _marks={}
+
+func keeps_word(p,index:int,card:Rect2)->bool:
+	if index<0 or not card.has_area() or not card.has_point(p.mouse):return false
+	if index>=p.fight.s.hand.size() or p.board.sheets._starts.has(index):return false
+	return not terms.pointed(p,p.fight.s.hand[index],card).is_empty()
+
+func hand_notes(p,index:int,card:Rect2):
+	if index<0 or not card.has_area() or p.scrub_index>=0 or p.lifting or p._reading_card or p.modal!="":return
+	if index>=p.fight.s.hand.size() or p.intel.pinned!="":return
+	if p.board.sheets._starts.has(index):return
+	var id=p.fight.s.hand[index]
+	var notes=hazards.notes(p.fight,index,id,terms)
+	var word=terms.pointed(p,id,card)
+	if word!="":notes.append(word)
+	elif id!="wet" and p.selected==index:notes.append_array(terms.words(p.book.card(id)))
+	terms.popup(p,notes,card,true)
+
+func read_notes(p,id:String,card:Rect2,index:int=-1):
+	var notes=hazards.notes(p.fight,index,id,terms) if index>=0 else []
+	if id!="wet":notes.append_array(terms.words(p.book.card(id)))
+	terms.popup(p,notes,card)
 
 func _impression(p, r:Rect2, kind:String, dye:int) -> void:
 	var id=kind+str(dye)
@@ -237,12 +264,14 @@ func _fit_copy(p,raw:String,field:Rect2,fs:float)->Array:
 		var loss=8.5
 		if n+1==count or ch in punctuation:loss=0
 		elif after in punctuation or ch in "+×-" or after=="×":loss=1000
-		elif ch in keep and after in "烬棘戳段封":loss=1000
-		elif ch in keep and after in "0123456789伤盾层次轮张点倍筹铃墨锋羽星梦舱能血力颗攻":loss=84
+		elif ch in keep and after in "0123456789烬棘戳段封伤盾层次轮张点倍筹铃墨锋羽星梦舱能血力颗攻":loss=1000
 		elif ch+after in KEPT_PAIRS:loss=46
 		elif ch in "得抽打施回留加有至每或和能第失清烧少":loss=14
 		elif ch=="则" or after in "每另并再":loss=1.8
 		splits.append(loss)
+	for span in terms.scan(raw):
+		for pos in range(span[0]+1,span[1]):
+			splits[pos]=1000.
 	var total=ends[count]
 	var best=-INF
 	var result=[[],0]
@@ -266,6 +295,9 @@ func _fit_copy(p,raw:String,field:Rect2,fs:float)->Array:
 						var length=ends[finish]-ends[start]
 						if length>limit:break
 						if total-ends[finish]>remaining*limit or splits[finish]>999:continue
+						# The narrowest lines can round one pixel over at print
+						# size even when the 64-pixel advance estimate fits.
+						if (limit-length)*size<2. and p._width(raw.substr(start,finish-start),size)>field.size.x:continue
 						var diff=length-target
 						var score=energy[start]+diff*diff*.14+splits[finish]
 						if lines>1 and finish==count:
@@ -320,8 +352,15 @@ func _print_text(p,raw:String,field:Rect2,fs:float)->void:
 	var line_box=field
 	if p.get("pocket")==true and fs==28. and field.size.x>=194. and field.size.x<=198.:
 		line_box=field.grow_individual(4,0,4,0)
+	var spans=terms.scan(raw)
+	var cursor=0
+	var drawing=p.get("ink_run")!=null and not spans.is_empty()
+	var saved=p.ink_run if drawing else Callable()
 	for line in result[0]:
+		if drawing:p.ink_run=terms.record.bind(spans,cursor,_paper_id,_paper_rect)
 		p.txt(Rect2(line_box.position.x,y,line_box.size.x,leading),line,size,INK,1)
+		if drawing:p.ink_run=saved
+		cursor+=line.length()
 		y+=leading
 
 func _diamond(p, at: Vector2, radius: float, c: Color, stretch: float = 1.0) -> void:
@@ -408,13 +447,7 @@ func stamp(p,center:Vector2,r:float,suit:int)->void:
 func _die(p,center:Vector2,size:float,kind:String,tint:Color)->void:
 	var r=size*.49
 	var edge=maxf(1.,size*.066)
-	if kind=="回函":
-		var corners=PackedVector2Array()
-		for v in [Vector2(-1,-.68),Vector2(1,-.68),Vector2(1,.68),Vector2(-1,.68),Vector2(-1,-.68)]:
-			corners.append(center+v*r)
-		p.draw_polyline(corners,tint,edge,true)
-		p.draw_polyline(PackedVector2Array([corners[0],center+Vector2(0,r*.15),corners[1]]),tint,edge,true)
-	elif kind=="能力":
+	if kind=="能力":
 		var circle=r*.93
 		p.draw_arc(center,circle,0,TAU,21,tint,edge,true)
 		_star(p,center,r*.72,tint)
@@ -429,7 +462,7 @@ func _imprint(p,r:Rect2,hero:int,kind:String,unit:float)->void:
 	var f=23. if p.get("pocket")==true and absf(r.size.x-220.)<.1 else minf(r.size.y*.67,unit*.10)
 	var mid=r.get_center()-Vector2(0,r.size.y*.033)
 	var gold=Color(PLATES[hero][2]).lerp(CREAM,.42)
-	var dye=Color("b8f5eb") if kind=="回函" else (Color("ffe5aa") if kind=="能力" else gold)
+	var dye=Color("ffe5aa") if kind=="能力" else gold
 	var backing=Color(PLATES[hero][0]).darkened(.32)
 	var span=Vector2(f*2.,r.size.y*.368)
 	p.draw_rect(Rect2(mid-span,span*2),Color(backing,.42))
@@ -476,13 +509,30 @@ func _trim(p, r: Rect2, hero: int, metal: Color, rank: int, unit: float) -> void
 			var ear = middle+Vector2(dir*cut*1.40,cut*.06)
 			p.poly(PackedVector2Array([ear-Vector2(cut,0),ear+Vector2(cut,0),ear+Vector2(-dir*cut*.32,cut*1.56)]),metal)
 
+func paint_hand(p,id:String,r:Rect2,index:int,selected:bool=false,dimmed:bool=false,hovered:bool=false):
+	# The index belongs to this physical copy. Never infer the mark from
+	# the name of a card or attach it to the outgoing/discard animation.
+	var state=p.fight.s
+	var locked=state.get("sealed",-1)==index
+	var fire=hazards.fire_state(p.fight,index)
+	var clasp=p.board.sheets.clasp
+	if locked or fire or clasp.get("slot",-1)==index:
+		_marks={"locked":locked,"fire":fire,"clasp":clasp if clasp.get("slot",-1)==index else {}}
+	paint(p,id,r,selected,dimmed,hovered)
+	_marks={}
+
 func paint(p, id: String, r: Rect2, selected: bool = false, dimmed: bool = false, hovered: bool = false) -> void:
 	var card = p.book.card(id)
+	terms.begin()
+	_paper_id=id
+	_paper_rect=r
+	if id=="wet":
+		hazards.wet(p,self,r,card,selected or hovered)
+		return
 	var hero = int(card.hero)
 	var rank = int(card.rank)
 	var power = card.get("kind","card")=="power"
-	var reply=preload("res://scripts/reply.gd").marked(card)
-	var kind="回函" if reply else ("能力" if power else "行动")
+	var kind="能力" if power else "行动"
 	var plate = PLATES[hero]
 	var ink = Color(plate[0])
 	var band = Color(plate[1])
@@ -511,6 +561,7 @@ func paint(p, id: String, r: Rect2, selected: bool = false, dimmed: bool = false
 	var foot_h = 28. if small else minf(unit * 0.153, h * 0.108)
 	var foot_top = r.end.y - foot_h
 	var art_box = Rect2(x + inset, y + inset, aw, ribbon_top - y - inset)
+	_marked_art=Rect2(x+.55,art_box.position.y,w-1.10,art_box.size.y-2.)
 	p.box(Rect2(r.position + Vector2(0, unit * 0.026), r.size), Color(0, 0.012, 0.032, .09 if hero==2 else .50), Color.TRANSPARENT, corner)
 	if bright:
 		var pulse = 0.45 + 0.17 * sin(float(p.t) * 4.0) if moving else 0.5
@@ -537,6 +588,7 @@ func paint(p, id: String, r: Rect2, selected: bool = false, dimmed: bool = false
 	_stock.glint(p,r,field,hero,moving,bright)
 	p.line(field.position + Vector2(0, 1), field.position + Vector2(aw, 1), Color(ink, 0.35), trim)
 	_impression(p,r.grow_individual(w*8/328,h*18/474,w*8/328,h*8/474),"binding",rank)
+	if not _marks.is_empty():hazards.mark(p,_marked_art,_marks.locked,_marks.fire,_marks.clasp)
 	_stock.apply(p,Rect2(x-inset*.32,ribbon_top-ribbon_h*.20,w+inset*.64,ribbon_h*1.57),hero,"ribbon")
 	p.txt(Rect2(x + w * 0.186, ribbon_top, w * 0.628, ribbon_h), card.name, 30. if small else minf(ribbon_h * 0.65, w * 0.124), JADE if id.ends_with("+") else CREAM, 1, true)
 	var body_font = minf(w * 0.104, h * (0.095 if compact else 0.08))

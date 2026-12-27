@@ -187,6 +187,8 @@ func details(hero,enemy):
 	var n=s.powers.size()
 	var first_state=p.fight.save_data().duplicate(true)
 	check(s.hand.size()==10 and not p.words.has(s.intent),"intent visible before inspection")
+	if enemy==11:
+		check(p.words.has("挥钳") and not p.words.has("意图"),"keeper action missing on seal")
 	for i in n:
 		var where=pos("power",i)
 		check(where.x>=0,"missing power "+str(i))
@@ -215,6 +217,7 @@ func details(hero,enemy):
 		key(KEY_I)
 		await frame("intent_key")
 		check(p.words.has(s.intent),"stationary cursor overrode I")
+		check(p.words.has("挥钳"),"opening the details replaced the keeper's action")
 		key(KEY_ESCAPE)
 		await frame()
 		check(not p.words.has(s.intent) and p.intel.pinned=="","Esc did not dismiss")
@@ -228,7 +231,7 @@ func details(hero,enemy):
 	check(not p.words.has(s.intent),"intent remained visible")
 	print(prefix," inspected ",n," powers on hero ",hero)
 
-func replies(hero,enemy,route):
+func printed_face(hero,enemy,route):
 	await setup(hero,enemy,true)
 	spot+="-"+route
 	var initial=p.fight.view()
@@ -240,26 +243,26 @@ func replies(hero,enemy,route):
 	else:click("hand",idx,touch)
 	var save=hero==1 and enemy==11 and route=="drag"
 	await frame("pick_ten" if save else "")
-	check(p.selected==idx and pos("reply").x>0,"reply label missing")
+	check(p.selected==idx and pos("reply").x<0,"alternate face still active")
 	check(p.fight.save_data()==state,"select spent a card")
-	var areas=p._reply_zones(initial)
 	var hand=pos("hand",idx)
-	var tag_point=areas[1].get_center()*p.zoom+p.offset
-	check(p.at(tag_point)[1]=="reply","tag hidden by another hit area")
-	var torso=areas[0].get_center()*p.zoom+p.offset
-	var release=torso
+	var release=p.board._actor_pose.player.body*p.zoom+p.offset
+	var expected=preload("res://scripts/fight.gd").new()
+	expected.s=state.duplicate(true)
+	check(expected.play(idx),"printed play rejected")
 	check(not p.words.has(initial.intent),"standing order not hidden")
 	if route=="key":
 		key(KEY_R)
+		check(p.fight.save_data()==state,"R altered the selected card")
+		key(KEY_ENTER)
 	elif route=="tap":
-		button(tag_point,true,touch)
-		button(tag_point,false,touch)
+		click("hand",idx,touch)
 	else:
 		button(hand,true,touch)
 		move(release,touch)
 		await frame("hold_self" if save else "",.11)
 		check(p.lifting and p.scrub_index==idx,"drag diverged")
-		check(p.words.any(func(x):return x.contains("松手回函")),"no destination feedback")
+		check(not p.words.any(func(x):return x.contains("回函")),"retired instructions visible")
 		if route=="cancel":
 			move(hand,touch)
 			button(hand,false,touch)
@@ -270,25 +273,17 @@ func replies(hero,enemy,route):
 			release=Vector2(473,605)*p.zoom+p.offset
 			move(release,touch)
 		button(release,false,touch)
-	await frame("after_reply" if save else "")
-	if route=="front":
-		check(not p.fight.s.reply_used and p.fight.s.total_played==1,"front not played")
-		return
-	check(p.fight.s.reply_used and p.fight.s.hp==initial.hp-2,"return-to-sender cost")
+	await frame("after_play" if save else "")
+	check(p.fight.save_data()==expected.save_data(),"played a different face or charged life")
 	check(p.selected<0 and p.scrub_index<0 and not p.lifting,"pointer retained")
 	check(p.fight.s.total_played==1 and p.fight.s.spent.has(initial.hand[idx]),"played card missing")
-	var other=p.fight.s.hand.find(initial.hand[9 if idx==0 else 0])
-	check(other>=0,"remaining face lost")
-	var first=p.fight.save_data().duplicate(true)
-	click("hand",other,touch)
-	await frame()
-	key(KEY_R)
-	await frame()
-	check(p.fight.save_data()==first,"reply charged twice")
-	check(p._flash=="本轮已回函","disabled reason")
 
 func mail_drag():
 	# A real opening hand. The first move in the route is to send card 0.
+	# These two historical bookmarks own a 0.6 book. Keep them local to
+	# this case so later hand gestures resolve the faces actually printed.
+	var current_voyage=p.v
+	var current_fight=p.fight
 	spot="G3.7-post"
 	var world=preload("res://tests/route_bookmark.gd").open("G3.7")
 	world.seconds=42.
@@ -337,6 +332,8 @@ func mail_drag():
 	check(p._resume_world(closed),"could not open last battle")
 	await frame("",2.4)
 	check(pos("mail").x<0 and not p.fight.view().can_mail,"mail allowed at final station")
+	p.v=current_voyage
+	p.fight=current_fight
 
 func scrub():
 	await setup(1,30,true)
@@ -373,17 +370,78 @@ func disabled_and_mixed_input():
 	click("hand",9,true)
 	await frame()
 	check(p.selected==9,"touch selection")
-	for reason in ["回函须留1点生命","能量不足"]:
-		p.fight.s.energy=0 if reason=="能量不足" else 3
-		p.fight.s.hp=2 if reason=="回函须留1点生命" else 40
-		p.fight._previews.clear()
-		await frame()
-		check(p.words.has(reason),"reply reason hidden")
-		var before=p.fight.save_data().duplicate(true)
-		key(KEY_R)
-		await frame()
-		check(p.fight.save_data()==before,"disabled reply paid")
+	# This fixture isolates the disabled control while energy is sufficient.
+	# hazard_hand_review separately obtains and opens the lock in combat.
+	p.fight.s.sealed=9
+	p.fight._previews.clear()
+	await frame()
+	var locked=p.fight.save_data()
+	check(pos("play").x<0 and not p.fight.can_mail(9),"locked card offered an action")
+	key(KEY_ENTER)
+	await frame()
+	check(p.fight.save_data()==locked and p.modal=="","locked key spent the card")
+	p.fight.s.erase("sealed")
+	p.fight.s.hp=2
+	p.fight.s.energy=0
+	p.fight._previews.clear()
+	await frame()
+	var before=p.fight.save_data()
+	key(KEY_R)
+	key(KEY_ENTER)
+	await frame()
+	check(p.fight.save_data()==before,"short energy or low life caused a charge")
 	p._motion=true
+
+func stamp_controls():
+	# Use a normal first hand with a leader and two escorts. This leaves
+	# the second round free to check the stamp rail before any card is used.
+	await setup(0,30)
+	spot="round-two rail"
+	p.fight.start(p.v.d,30,true,8833)
+	await frame()
+	key(KEY_E)
+	await frame("stamp_rail",1.32)
+	var state=p.fight.save_data()
+	check(state.turn==2 and p.words.has("邮戳"),"second round lost its stamp label")
+	check(pos("hand",0).x>0 and pos("mail").x>0 and p.board._aim.slots.size()==3,"controls unavailable")
+	var label=p.texts.filter(func(row):return row[0]=="邮戳")
+	check(label.size()==1,"unexpected stamp heading")
+	if label.size()==1:
+		var point=label[0][1].get_center()*p.zoom+p.offset
+		check(p.at(point).is_empty(),"stamp label stole pointer focus")
+		button(point,true,touch_input())
+		button(point,false,touch_input())
+	key(KEY_F)
+	key(KEY_R)
+	await frame()
+	check(p.fight.save_data()==state and p.modal=="" and pos("hand",0).x>0,"idle keys changed the battle")
+	key(KEY_TAB)
+	await frame()
+	check(p.fight.s.target==1,"Tab did not target the first escort")
+	click("aim",2,touch_input())
+	await frame()
+	check(p.fight.s.target==2,"second escort is not selectable")
+	key(KEY_1)
+	await frame()
+	check(p.selected==0 and p.fight.s.total_played==0,"selecting a card spent it")
+	key(KEY_ENTER)
+	await frame()
+	# 拍浪让湿信占去首抽。先按原位确认它不能打出，再选同费的正常牌。
+	check(state.hand[0]=="wet" and not p.fight.can_use(0) and not p.fight.can_mail(0),"wet letter was actionable")
+	check(p.fight.s.total_played==0 and p.fight.s.hand==state.hand and p.fight.s.stamps==state.stamps and p.fight.s.energy==state.energy,"wet letter consumed a turn resource")
+	var chosen=-1
+	for i in range(1,state.hand.size()):
+		if p.fight.can_use(i) and p.book.card(state.hand[i]).cost==1:
+			chosen=i
+			break
+	check(chosen>=0,"missing one-energy face behind wet letter")
+	if chosen<0:return
+	key(KEY_1+chosen)
+	await frame()
+	check(p.selected==chosen and p.fight.s.total_played==0,"selecting the next slot played a card")
+	key(KEY_ENTER)
+	await frame()
+	check(p.fight.s.total_played==1 and p.fight.s.stamps==[p.book.card(state.hand[chosen]).suit] and p.fight.s.energy==state.energy-1,"normal card did not stamp")
 
 func install(hero):
 	await setup(hero,11)
@@ -410,14 +468,15 @@ func _cases():
 	for device in SCREENS:
 		await display_case(device)
 		await mail_drag()
+		await stamp_controls()
 		await details(1,11)
 		await scrub()
 		await disabled_and_mixed_input()
 		for hero in 4:
 			for enemy in [0,30,11]:
-				await replies(hero,enemy,"drag")
+				await printed_face(hero,enemy,"drag")
 		for route in ["tap","cancel","front","key"]:
-			await replies(1,11,route)
+			await printed_face(1,11,route)
 		if not touch_input():
 			for hero in 4:await install(hero)
 		print(prefix," modes complete, errors ",errors.size())

@@ -38,7 +38,7 @@ class Desk extends "res://scripts/canvas.gd":
 
 class Post extends "res://scripts/main.gd":
 	var files={}
-	func _voyage_seed()->int:return 1038
+	func _voyage_seed()->int:return 1
 	func _read(path):
 		if path==SETTINGS:return {"muted":true,"motion":false,"seen_0":true}
 		return JSON.parse_string(files[path]) if files.has(path) else {}
@@ -67,9 +67,9 @@ func check(ok:bool,why:String):
 		if errors<16:printerr("FAIL ",prefix," ",p.modal if p is Post else p.mode," ",why)
 
 func sample(i:int)->Dictionary:
-	return {"empty":false,"broken":false,"hero":i%4,"chapter":i%3+1,"station":8-i,
-		"region":["回信港","倒悬戏台","无昼钟庭","选海图","鲸骨星海"][i],
-		"title":["航海图","戏偶女王","钟表巨人","选择启航地","闯关 · 选一张升级牌"][i],
+	return {"empty":false,"broken":false,"hero":i%4,"chapter":[1,2,2,1,3][i],"station":[8,10,10,1,4][i],
+		"region":["回信港","倒悬戏台","无昼钟庭","折帆集","鲸骨星海"][i],
+		"title":["航海图","戏偶女王","钟表巨人","准备启航","闯关 · 选一张升级牌"][i],
 		"clock":"122:43","hp":139,"max_hp":174,"turn":[0,15,109,0,0][i],
 		"stamp":"先前存档" if i==3 else "12月27日 01:08","level":preload("res://scripts/sea_trials.gd").NAMES[i+1],
 		"seed":2147483647,"previous":i==2}
@@ -157,7 +157,8 @@ func _journey(label:String):
 	p.set_process(false)
 	p.crew=1
 	p.start_run()
-	# Seed 1038, first sea, first relic, then the first available encounter.
+	# 种子 1 分到回信港。取第一件行装，再沿可见的交锋图标进站。
+	check(p.v.info().options.size()==1 and p.v.info().options[0].arg==0,"unexpected departure")
 	for i in 2:
 		p.t+=1
 		p.act("choose",0)

@@ -100,7 +100,7 @@ func _peek(p)->Array:
 	hover_key=""
 	return []
 
-func _area(p,s,cells:Array,index:int,ability:bool)->Rect2:
+func _area(p,s,cells:Array,index:int,ability:bool,rack:bool=false)->Rect2:
 	var tall=p.portrait
 	var choices=[]
 	var has_party=s.has_squad
@@ -121,6 +121,10 @@ func _area(p,s,cells:Array,index:int,ability:bool)->Rect2:
 		for y in range(222,533,26):
 			choices.append(Rect2(350,y,528,129))
 	else:
+		if rack:
+			# Under the clasp and the resource line, clear of faces even when
+			# the boss reserves the top centre for breakable parts.
+			choices.append(Rect2(24,190,468,122))
 		if ability:
 			var left=clampf(cells[index].get_center().x-204,24,230)
 			choices.append(Rect2(left,392,422,120))
@@ -302,4 +306,16 @@ func paint(p,s):
 		if text.is_empty():text=p.book.enemy(s.enemy).trait
 		var stamp=unit.intent
 		var tint=BRASS if unit.kind=="part" else Color("ffb27a")
-		_intent_note(p,s,cells,i,unit.name,stamp,text,tint)
+		var subject=unit.name
+		var danger=s.get("threat",{}) if i==0 else {}
+		if not danger.is_empty():
+			subject+=" · "+danger.label
+			var rule=str(danger.counter)
+			var how="" if rule.is_empty() or rule in text else rule+"可解。"
+			var detail=how+danger.effect
+			if danger.answered:
+				tint=GREEN
+				detail=("标记牌已离手。" if danger.kind=="burn" and s.kindled<0 else "附效已解。")+detail
+			text=detail if text.is_empty() else text+"\n"+detail
+		if s.get("fragile",0)>0 and unit.get("hits",s.get("hits",0))>0:text+="\n伤害已计入易伤。"
+		_intent_note(p,s,cells,i,subject,stamp,text,tint)

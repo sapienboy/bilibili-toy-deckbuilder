@@ -58,8 +58,8 @@ func _profile():
 				record=JSON.parse_string(JSON.stringify(record))
 		confirm(book.collection_ids(h)==book.reward_ids(h,Registry.snapshot(record,h)),"72 collectible IDs")
 		confirm(Relics.pool(h,Registry.snapshot(record,h)).size()==60,"36 common, 6 personal, 18 keeper")
-	for id in 78:confirm(Registry.relic_open(record,id),"full relic archive")
-	confirm(not Registry.card_open(record,0,72) and not Registry.relic_open(record,78),"out of range")
+	for id in 186:confirm(Registry.relic_open(record,id),"full relic archive")
+	confirm(not Registry.card_open(record,0,72) and not Registry.relic_open(record,186),"out of range")
 
 func _truth():
 	var d={"difficulty":5,"stage":"ending","page":{"won":true},"letters":["放海","守灯","归岸"],"mail_count":3,"light":false,"ship":[]}
@@ -158,6 +158,9 @@ func _scene():
 	d.mail_count=3
 	d.light=true
 	d.letters=["归岸","放海","守灯"]
+	p.v._fourth()
+	d.path=[1,2,0]
+	d.seal_lifted=true
 	p.v._ending(true)
 	p.enter_stage()
 	confirm(p._record.true_ready and p._record.album.has("7") and not p._can_continue,"normal ending retained")

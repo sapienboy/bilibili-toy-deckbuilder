@@ -131,6 +131,7 @@ static func paint(p,painter,r:Rect2,id:int,phase:int,bits:int,tex:Texture2D,
 		p.draw_polygon(at*panel[0],PackedColorArray([panel[2]]),panel[1],tex)
 	for plane in _stamp.planes:
 		painter.draw_polygon(at*plane[0],PackedColorArray([Color.WHITE]),plane[1],tex)
+	if painter.has_method("finish_ink"):painter.finish_ink()
 	if _stamp.front!=null:p.draw_texture_rect(_stamp.front,window,false)
 	for pigment in _stamp.glaze:
 		p.draw_polygon(at*pigment[0],PackedColorArray([pigment[2]]),pigment[1],tex)

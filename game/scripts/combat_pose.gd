@@ -4,16 +4,17 @@ extends RefCounted
 ## No image transforms are applied other than placement, rotation and a single
 ## uniform fit. Physics, audio and targeting do not read or mutate this state.
 const Score=preload("res://scripts/score.gd")
+const Stroke=preload("res://scripts/stroke_form.gd")
 const Targeting=preload("res://scripts/targeting.gd")
 const Plates=preload("res://scripts/boss_plates.gd")
 const BREATH=[2.29,1.57,1.92,2.64]
 const WAIST=[Vector2(154,149),Vector2(157,162),Vector2(175,151),Vector2(158,173)]
 const HAND=[Vector2(199,135),Vector2(223,146),Vector2(234,67),Vector2(218,139)]
-const TIP=[Vector2(295,86),Vector2(251,143),Vector2(235,26),Vector2(292,110)]
+const TIP=[Vector2(294,87),Vector2(251,143),Vector2(235,26),Vector2(292,110)]
 const HEART=[Vector2(162,103),Vector2(157,106),Vector2(180,100),Vector2(156,135)]
 const BOOT=[Vector2(222,280),Vector2(222,274),Vector2(239,273),Vector2(216,273)]
 const HIND=[Vector2(38,284),Vector2(49,284),Vector2(141,282),Vector2(75,276)]
-const LAUNCH=[Vector2(45,-4),Vector2(4,0),Vector2(3,-12),Vector2(33,-13)]
+const LAUNCH=[Vector2(76,-5),Vector2(21,0),Vector2(23,-16),Vector2(49,-18)]
 const LOAD=.34
 const FLIGHT=.152
 
@@ -80,7 +81,8 @@ const ROSTER={
 	108:[Shape.RAY,52,169,145,141,1.07,148],
 	109:[Shape.RAY,49,167,146,149,1.47,150],
 	110:[Shape.SERPENT,53,108,139,143,1.87,157],
-	111:[Shape.SERPENT,55,124,134,140,2.07,162]
+	111:[Shape.SERPENT,55,124,134,140,2.07,162],
+	112:[Shape.GIANT,50,194,145,139,1.67,168]
 }
 const OLD_HIGH={
 	11:[Vector2(56,236),Vector2(150,162),Vector2(150,99)],
@@ -185,9 +187,49 @@ static func courier_beat(e:Dictionary,t:float)->Vector4:
 		var brace=_arc(t,.03,.176,.38) if e.guard>0 else 0.
 		return Vector4(brace*.26,_arc(t,.34,.49,.685)*.59 if e.reply>0 else 0.,0.,hurt)
 	var result=_effort(t,e.hit_time,[.54,1.25,.94,.72][int(e.hero)])
+	# The courier plants a foot before the leading shoulder, hand and
+	# blade complete the stroke. Short thrusts settle faster than cuts.
+	if e.attack:
+		var beat=e.hit_time
+		match int(e.get("form",0)):
+			1:
+				result.x=1.04*_arc(t,0.,beat*.33,beat*.64)
+				result.y=1.12*_arc(t,beat*.31,beat*.88,beat+.16)
+				result.z=_arc(t,beat+.036,beat+.161,beat+.36)
+			2:
+				result.x=1.14*_arc(t,0.,beat*.36,beat*.67)
+				result.y=1.20*_arc(t,beat*.41,beat*.81,beat+.14)
+				result.z=_arc(t,beat+.025,beat+.138,beat+.316)
+		if e.hero==1:
+			result.x*=1.12
+			result.y=1.16*_arc(t,beat*.32,beat*.98,beat+.225)
+			result.z=_arc(t,beat+.061,beat+.209,beat+.407)
+		if e.strikes>1:
+			for i in range(1,e.strikes):
+				var release=beat+i*Score.FOLLOW
+				result.y+=.20*_arc(t,release-.03,release,release+.057)
 	if e.action=="mail":result*=.51
-	elif e.action=="redirect" and not e.get("chain",false):result*=.32
+	elif e.get("watch",false) and not e.attack:
+		var lift=_arc(t,0.,e.hit_time*.62,e.hit_time+.207)
+		result=Vector4(.79*lift,.13*lift,.62*_arc(t,.17,.29,.49),0.)
 	elif not e.attack:result*=.57 if e.art else .34
+	if e.has("posture"):
+		var beat=e.hit_time
+		var load=beat*e.load_time
+		var power=e.pressure
+		var preparing=e.posture in ["step","parry"] or not e.attack
+		var pull=_arc(t,0.,load,load+beat*.41)
+		var push=_arc(t,.84*load,beat*.89,beat+.11+power*.09)
+		var settle=_arc(t,beat+.052,beat+.163,beat+.30+power*.08)
+		result=Vector4(pull*power,push*power,settle*.76,0.)
+		if preparing:
+			result.x*=.68
+			result.y*=.39 if e.posture!="step" else .59
+		if e.strikes>1 and e.attack:
+			for i in range(1,e.strikes):
+				var at=beat+i*Score.FOLLOW
+				result.y+=.47*_arc(t,at-.042,at-.008,at+.051)
+			result.z*=smoothstep(beat+(e.strikes-2)*Score.FOLLOW,beat+(e.strikes-1)*Score.FOLLOW,t)
 	if e.art:
 		var branch=e.get("branch",-1)
 		var hold=_arc(t,0.,e.hit_time*.89,e.hit_time+.24)
@@ -209,10 +251,25 @@ static func visitor_beat(e:Dictionary,t:float)->Vector4:
 	if e.action=="end":
 		if not e.ink_kill:
 			if e.interrupted:s.x=.71*_arc(t,.012,.13,.42)
-			elif e.hits>0:s=_effort(t,Score.FOE_HIT,1.1)
+			elif e.hits>0:
+				s=_effort(t,Score.FOE_HIT,1.1)
+				var launch=Score.FOE_HIT-FLIGHT
+				match e.get("pattern",""):
+					"claw","fang","venom","jaw":
+						s.x=1.12*_arc(t,0.,launch*.72,launch*1.54)
+						s.y=1.14*_arc(t,launch*.67,launch+.06,Score.FOE_HIT+.115)
+					"guard","smash","hollow","reef":
+						s.x*=1.22
+						s.y=1.28*_arc(t,launch*.91,Score.FOE_HIT,Score.FOE_HIT+.21)
+					"flap","steel","spark","arrow":
+						s=_effort(t,launch+.041,.61)
+				for i in range(1,e.hits):
+					var beat=launch+i*Score.FOLLOW
+					s.y+=.16*_arc(t,beat-.035,beat+.012,beat+.052)
 			else:s=_effort(t,Score.FOE_HIT,.83)*.47
 		if e.reply>0:s.w=_hit(t,e.get("counter_time",Score.REFLECT))
 		if e.ink>0:s.w=maxf(s.w,_hit(t,.07))
+		if e.get("deferred_target",-1)>=0:s.w=maxf(s.w,_hit(t,e.deferred_at))
 	elif e.attack:
 		for n in e.strikes:
 			s.w=maxf(s.w,_hit(t,e.foe_time+n*Score.FOLLOW)*(1. if n==0 else .71))
@@ -240,7 +297,7 @@ static func beats(events:Array,time:float,player:bool)->Vector4:
 static func player_travel(h:int,f:Vector4,tall:bool)->Vector2:
 	var scale=.62 if tall else 1.
 	var surge=LAUNCH[h]
-	var x=surge.x*(f.y-.175*f.x-.075*f.z)-[16.,6.,11.,18.][h]*f.w
+	var x=surge.x*(f.y-.27*f.x-.146*f.z)-[16.,6.,11.,18.][h]*f.w
 	var y=surge.y*f.y-[3.,.6,4.,5.][h]*f.w
 	# A landing follows an upward stroke. Never drive boots through the deck.
 	return Vector2(x*scale,minf(0.,y))
@@ -255,7 +312,46 @@ static func enemy_travel(id:int,f:Vector4,tall:bool)->Vector2:
 	if id==28:y-=18.*f.y
 	return Vector2(x,y)
 
-static func hero(r:Rect2,h:int,time:float,motion:bool,beat:Vector4,tall:bool)->Dictionary:
+static func current_form(events:Array,time:float)->int:
+	for i in range(events.size()-1,-1,-1):
+		if time>=events[i].time:return events[i].get("form",0)
+	return 0
+
+# Radians at the wrist and horizontal step in local units. A guarded
+# counter can follow a backstep without turning the guard into an attack.
+static func accent(events:Array,time:float)->Vector2:
+	var offset=Vector2.ZERO
+	for i in range(events.size()-1,maxi(-1,events.size()-4),-1):
+		var e=events[i]
+		if not e.has("posture"):continue
+		var age=time-e.time
+		if age<=0. or age>.87:continue
+		var beat=e.hit_time
+		var held=_arc(age,0.,beat*.84,beat+.31)
+		var roll=0.
+		var step=0.
+		match e.posture:
+			"step":
+				step=-96.*held*e.pressure
+				roll=-.24*held
+			"parry":
+				step=-31.*held
+				roll=[-.69,-.44,.31][e.form]*held
+			"lift":
+				if not e.attack:roll=-.44*held
+			"thrust":
+				step=12.*held
+		if e.attack and e.form!=2:
+			for hit in range(1,e.strikes):
+				var next=beat+hit*Score.FOLLOW
+				var sign_y=-1. if e.form==0 else 1.
+				var sweep=(.68 if hit%2 else -.41) if e.strikes>3 else (1. if hit%2 else -.31)
+				roll+=sign_y*sweep*_arc(age,next-.066,next,next+.087)
+		var blend=1. if i==events.size()-1 else 1.-_ramp((time-events[i+1].time)/.152)
+		offset+=Vector2(roll,step)*blend
+	return offset
+
+static func hero(r:Rect2,h:int,time:float,motion:bool,beat:Vector4,tall:bool,form:int=0,accent_motion:Vector2=Vector2.ZERO)->Dictionary:
 	var z=r.size.x/300.
 	var f=beat if motion else Vector4.ZERO
 	var breath=time*BREATH[h]+.89*h
@@ -263,9 +359,10 @@ static func hero(r:Rect2,h:int,time:float,motion:bool,beat:Vector4,tall:bool)->D
 	var coast=sin(breath-.72) if motion else 0.
 	var lean=f.y-.59*f.x-.22*f.z
 	var drift=player_travel(h,f,tall)
+	if motion and h==0:drift.x+=accent_motion.y*(.62 if tall else 1.)
 	if h==2:drift+=Vector2(2.1*coast,-4.5*air-3.1)*z if motion else Vector2.ZERO
 	r.position+=drift
-	var root_angle=[.006,.003,.010,.008][h]*coast+[.022,.004,.028,.032][h]*lean-[.026,.014,.029,.037][h]*f.w
+	var root_angle=[.006,.003,.010,.008][h]*coast+[.084,.038,.042,.064][h]*lean-[.026,.014,.029,.037][h]*f.w
 	var hinge=BOOT[h] if root_angle>=0. else HIND[h]
 	var lower=around(mark(r,hinge),root_angle)
 	var chest_angle=air*[.017,.015,.008,.022][h]+lean*[.031,.019,.026,.023][h]-f.w*.014
@@ -273,7 +370,15 @@ static func hero(r:Rect2,h:int,time:float,motion:bool,beat:Vector4,tall:bool)->D
 	var lift=(-air*[1.8,2.25,0.,2.15][h]+.59*f.x-1.25*f.y)*z
 	var upper=lower*around(mark(r,WAIST[h]),chest_angle,Vector2(0,lift))
 	if h==2:upper=lower
-	var flex=coast*[.032,.0,.046,.048][h]+[-.43,0.,-.097,-.40][h]*f.x+[.42,0.,.21,.32][h]*f.y-[.14,0.,.064,.11][h]*f.z
+	var flex=coast*[.032,.0,.046,.048][h]
+	match h:
+		0:
+			# The blade rests at -27 degrees. A thrust levels it with the
+			# forearm, while rising and falling cuts start on opposite sides.
+			flex+=[-.53,.83,.09][form]*f.x+[.74,-.59,.31][form]*f.y+[-.24,.22,-.13][form]*f.z
+			if motion:flex=clampf(flex+accent_motion.x,-.74,1.03)
+		2:flex+=[-.14,.19,-.07][form]*f.x+[.23,-.21,.33][form]*f.y-.08*f.z
+		3:flex+=[-.47,.36,-.23][form]*f.x+[.48,-.43,.16][form]*f.y-.15*f.z
 	var bob=Vector2.ZERO
 	if h==2:bob=Vector2(2.*coast,-2.3-2.8*air-6.2*f.x+2.*f.y)*z if motion else Vector2.ZERO
 	var hand=mark(r,HAND[h])
@@ -285,10 +390,15 @@ static func hero(r:Rect2,h:int,time:float,motion:bool,beat:Vector4,tall:bool)->D
 		lantern=upper*around(mark(r,Vector2(54,146)),.072*lag-.12*f.x+.21*f.y-.103*f.z-.11*f.w)
 	var tip=tool*mark(r,TIP[h])
 	var grip=upper*hand
+	var knee=lower*around(mark(r,Vector2(201,226)),-.20*f.x-.095*f.y+.038*f.z)
 	var center=upper*mark(r,HEART[h])
-	return {"box":r,"root":lower,"upper":upper,"tool":tool,"grip":grip,"tip":tip,"heart":center,"lantern":lantern,
+	var result={"box":r,"knee":knee,"root":lower,"upper":upper,"tool":tool,"grip":grip,"tip":tip,"heart":center,"lantern":lantern,
 		"guard":center+Vector2([111,127,98,105][h],17)*z,"air":air,"beat":f,"scale":z,
 		"body":upper*mark(r,Vector2(156,147)),"airborne":h==2 or drift.y< -2.}
+	if h==1:
+		result.hook=upper*mark(r,Vector2(54,146))
+		result.lamp=lantern*mark(r,Vector2(42,177))
+	return result
 
 static func foe(r:Rect2,id:int,phase:int,time:float,motion:bool,beat:Vector4,tall:bool,compact:bool=false)->Dictionary:
 	var f=beat if motion else Vector4.ZERO
@@ -313,6 +423,7 @@ static func foe(r:Rect2,id:int,phase:int,time:float,motion:bool,beat:Vector4,tal
 		if id==100:boot=282.
 		elif id==101:boot=287.
 		elif id==107:boot=278.
+		elif id==112:boot=293.
 		elif id==11:
 			# The broken bell sits slightly higher on the second shell.
 			boot=279. if phase>1 else 286.
@@ -334,9 +445,51 @@ static func foe(r:Rect2,id:int,phase:int,time:float,motion:bool,beat:Vector4,tal
 		other=HIGH[id][2]
 	var emit=root*mark(r,launch)
 	var impact=root*mark(r,chest)
-	return {"box":r,"root":root,"fire":emit,"alt":root*mark(r,other),"body":impact,"local":launch,
+	return {"id":id,"box":r,"root":root,"fire":emit,"alt":root*mark(r,other),"body":impact,"local":launch,
 		"family":kind,"phase":phase,"air":air,"beat":f,"wave":wave if motion else .39,"flying":flying,"scale":z}
 
+static func secondary_socket(kind:String,index:int,id:int=-1)->bool:
+	# The second socket on a keeper crab is its bell, not a second claw.
+	if kind=="slash" and id in [11,100,101]:return false
+	return index%2==1 or (index==0 and kind in ["bell","dial","swallow","wind"])
+
+# Move the whole painted cutout, its hinge and sockets together. Its gauge,
+# selection region and original formation lane remain in their home slots.
+static func advance(frame:Dictionary,player:Dictionary,events:Array,time:float,id:int):
+	if events.is_empty() or id in range(11,17) or id>=100:return
+	for i in range(events.size()-1,-1,-1):
+		var e=events[i]
+		if e.action!="end" or e.enemy!=id or e.hits==0 or e.interrupted or e.ink_kill:continue
+		if not Stroke.closes(id,e.kind,e.pattern):continue
+		var age=time-e.time
+		var contact=Score.FOE_HIT
+		var last=contact+(e.hits-1)*Score.FOLLOW
+		if age<0. or age>=last+.31:continue
+		var approach=smoothstep(.046,contact-.012,age)
+		var retreat=smoothstep(last+.038,last+.31,age)
+		var reach=approach-retreat
+		var stop=player.guard if stopped(e,0) else player.heart
+		# Reserve the courier's full reach. A second attacker enters on
+		# a different vertical line, without moving either nameplate.
+		var distance=maxf(player.tip.x,player.heart.x+player.box.size.x*.40)
+		var goal=Vector2(maxf(stop.x+51.,distance+21.),stop.y+38.)
+		if e.formation:goal+=Vector2(23.,[-21.,34.,-43.][e.target_idx])
+		# A claw may alternate, a beak dives and a boot never goes
+		# below the dock. Keep a constant arc on the way back.
+		var socket_at=frame.fire
+		if e.hits>1 and id in [0,17,31]:
+			var cross=smoothstep(contact+.007,contact+Score.FOLLOW-.004,age)
+			socket_at=socket_at.lerp(frame.alt,cross)
+		if not frame.flying:goal.y=minf(goal.y,socket_at.y)
+		var jump=20. if id in [2,4,8,10,21,23,30,38,46] else 42.
+		var leap=-jump*(sin(PI*approach)+.61*sin(PI*retreat))
+		var delta=(goal-socket_at)*reach+Vector2(18.*_arc(age,0.,.059,.123),leap)
+		frame.box.position+=delta
+		frame.root=Transform2D(0.,delta)*frame.root*Transform2D(0.,-delta)
+		for pin in ["body","fire","alt"]:frame[pin]+=delta
+		frame.melee=true
+		frame.reach=reach
+		return
+
 static func socket(rig:Dictionary,kind:String,index:int)->Vector2:
-	if kind in ["bell","dial","swallow","wind"] and index==0:return rig.alt
-	return rig.alt if index%2 else rig.fire
+	return rig.alt if secondary_socket(kind,index,rig.get("id",-1)) else rig.fire

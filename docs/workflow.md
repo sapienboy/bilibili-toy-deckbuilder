@@ -2,11 +2,11 @@
 
 ## 第一次克隆
 
-安装 Git 和 [Godot 标准版](https://godotengine.org/download/archive/4.5.1-stable/)。用对仓库有权限的 GitHub 账户登录。当前 Godot 开发分支名为 `feat/godot-tidebound`。
+安装 Git 和 [Godot 标准版](https://godotengine.org/download/archive/4.5.1-stable/)。公开仓库可直接下载。要推送改动，先登录有写入权限的 GitHub 账户。当前 Godot 开发分支名为 `feat/godot-tidebound`。
 
 ```powershell
-git clone https://github.com/sapienboy/bilibili-toy-deckbuilder.git
-Set-Location -LiteralPath .\bilibili-toy-deckbuilder
+git clone https://github.com/sapienboy/whalefall-post.git
+Set-Location -LiteralPath .\whalefall-post
 git switch feat/godot-tidebound
 git switch -c fix/relic-touch
 ```
@@ -15,7 +15,7 @@ git switch -c fix/relic-touch
 
 ## 立项和复核
 
-1. 在 [Issues](https://github.com/sapienboy/bilibili-toy-deckbuilder/issues) 选任务或异常模板。标题写玩家实际遇到的事。指定一位负责人，给出操作顺序，说明如何判断成功。
+1. 在 [Issues](https://github.com/sapienboy/whalefall-post/issues) 选任务或异常模板。标题写玩家实际遇到的事。指定一位负责人，给出操作顺序，说明如何判断成功。
 2. 动手前运行 `git status --short --branch`。新玩法记下同一起手至少两种决定，画面问题保留正常与异常截图。与其他人共用入口时先划定各自修改范围。
 3. 完成后按[构建流程](technology.md)复验。若改了牌库或难度，记录调整前后和合理的失败分支。改了画面，附实机截图与触屏结果。把仍有风险的部分写在 [项目状态](status.md) 里。
 
@@ -33,7 +33,7 @@ git push -u origin fix/relic-touch
 
 文件列表和提交说明按实际变更调整。图像或字体变动要带上 Godot 的 `.import`，新脚本带 `.uid`。源凭据、私有原稿、存档与构建缓存留在本机。
 
-打开 [Pull requests](https://github.com/sapienboy/bilibili-toy-deckbuilder/pulls)，点 **New pull request**。选择实际起点为 base，刚推送的分支为 compare。Godot 主开发分支第一次合入时用 [main 与试航版对照](https://github.com/sapienboy/bilibili-toy-deckbuilder/compare/main...feat/godot-tidebound?expand=1)。填好[试玩说明](../.github/pull_request_template.md)再提交。以后往同一分支推送，PR 会更新。
+打开 [Pull requests](https://github.com/sapienboy/whalefall-post/pulls)，点 **New pull request**。选择实际起点为 base，刚推送的分支为 compare。Godot 主开发分支第一次合入时用 [main 与试航版对照](https://github.com/sapienboy/whalefall-post/compare/main...feat/godot-tidebound?expand=1)。填好[试玩说明](../.github/pull_request_template.md)再提交。以后往同一分支推送，PR 会更新。
 
 ## 收尾
 

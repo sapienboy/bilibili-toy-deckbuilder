@@ -34,11 +34,11 @@ func old_save(v):
 	for rows in [data.rows,data.page.get("rows",[])]:
 		for row in rows:
 			for node in row:
-				if node.has("event"):node.desc=Stories[node.event][0]
+				if node.has("event"):node.desc=Voyage.Return.entry(v.d,node.event)[0]
 	for page in [data.page,data.previous.get("page",{})]:
 		for o in page.get("options",[]):
 			if o.action=="voy_node" and o.has("event"):
-				o.desc=("近道 · " if o.detour else "")+Stories[o.event][0]
+				o.desc=("近道 · " if o.detour else "")+Voyage.Return.entry(v.d,o.event)[0]
 			if o.action=="voy_event":
 				var e=Stories[page.event_id][2][o.arg]
 				o.desc=(price(e[3])+"，" if e[3] else "")+v._event_desc(e[1],e[2])
@@ -103,29 +103,78 @@ func encounter(v):
 		check(v.d.stage=="map" and v.d.floor==before.floor+1,"结算后应推进一站")
 		if e[1] not in ["card","relic"]:verify_echo(v,id,i)
 
-func preview(data:Dictionary,row:int,col:int):
-	# 定位到自然生成的泊位。跳过之前的战斗，备足费用及近道券，仅用于逐项测试。
+static func catalogue()->Dictionary:
+	# 专用于旧 60 场的逐项排版和费用对照。海域、泊位和见闻池仍由正式航程签发。
+	# 跳过之前的战斗，备足费用与近道券。路过的奇遇实际选择离开，避免下一格被续篇接管。
+	var result={}
+	for serial in range(1,301):
+		for chapter in [1,2,3]:
+			var v=Voyage.new()
+			v.start((serial-1)%4,1,serial)
+			var d=v.d
+			for i in chapter-1:
+				d.history.append(v.info().options.front().arg)
+				d.letters.append(Voyage.Tide.STAMPS[i])
+				d.chapter+=1
+				d.talent=0
+				if i==1:d.awakening=0
+				v._region_page()
+			if chapter>1 and Voyage.Return.start_id(serial)==16:
+				d.seen_events=[16]
+				d.light=true
+			var options=v.info().options
+			if options.size()!=1 or options[0].arg!=Voyage.Mist.sea(serial,chapter):return {}
+			if not v.act("voy_region",options[0].arg):return {}
+			if chapter==1 and not v.act("voy_relic",v.info().options.front().arg):return {}
+			for floor_no in range(d.stations-1):
+				d.hp=26
+				d.gold=120
+				d.ticket=1
+				d.floor=floor_no
+				v._map_page()
+				var next=Voyage.Return.next(d)
+				if chapter==1 and not d.seen_events.any(Voyage.Return.opening):next=Voyage.Return.start_id(serial)
+				var visit=-1
+				for j in d.rows[floor_no].size():
+					var n=d.rows[floor_no][j]
+					var slot=-4
+					if n.has("event"):
+						if next>=0 and n.event!=next:continue
+						visit=j
+						if n.event<Stories.size():slot=n.event
+					elif n.has("dock"):slot=-2-n.dock
+					elif n.kind=="shop":slot=-1
+					if slot>=-3 and not result.has(slot):result[slot]=[v.save_data(),j]
+				if result.size()==Stories.size()+3:return result
+				if visit>=0:
+					if not v.act("voy_node",visit) or not v.act("voy_leave"):return {}
+				else:
+					d.path.append(0 if floor_no==0 else d.rows[floor_no-1][d.path.back()].next.front())
+	return result
+
+func preview(data:Dictionary,col:int,expected:int):
 	var v=Voyage.new()
-	if not check(v.load_data(data),"海图样本读入失败"):return
-	v.d.hp=26
-	v.d.gold=120
-	v.d.ticket=1
-	for i in row:
-		v.d.path.append(0 if i==0 else v.d.rows[i-1][v.d.path.back()].next.front())
-	v.d.floor=row
-	v._map_page()
-	var o=v.info().options[col]
-	spot="海域%d 第%d站 %s"%[v.d.map_id,row+1,o.desc]
-	if o.has("event"):
-		var hint=Voyage.shore_hint(v.d.map_id,o.event)
-		check(o.label=="奇遇" and o.desc==("近道 · " if o.detour else "")+hint,"出发前预览泄露")
+	if not check(v.load_data(data),"海图样本读入失败 "+str(expected)):return
+	var row=v.d.floor
+	var info=v.info()
+	var o=info.options[col]
+	var node=v.d.rows[row][col]
+	spot="海域%d 第%d站 %s"%[v.d.map_id,row+1,o.label]
+	for i in info.rows.size():
+		for public in info.rows[i]:
+			check(public.desc.is_empty() and not ["event","enemy","formation","dock","bounty"].any(func(k):return public.has(k)),"海图读出未抵达的内容")
+			if public.kind=="boss":check(public.emblem==v.d.keepers[v.d.map_id],"守门人徽记不符")
+	check(o.arg==col and o.desc.is_empty() and not o.has("event") and not o.has("dock"),"出发前预览泄露")
+	if node.has("event"):
+		check(o.label=="奇遇" and o.kind=="event" and not o.has("service"),"普通奇遇类别不符")
 		shortcuts+=int(o.detour)
 	else:
-		check(o.label==["船坞","托运"][o.dock] and o.desc.contains(["改牌","失约"][o.dock]),"船坞或托运说明被隐藏")
-		docks[o.dock]=true
+		check(o.label==["船坞","托运"][node.dock] and o.service==["dock","freight"][node.dock],"船坞或托运标识丢失")
+		docks[node.dock]=true
 	var old=old_save(v)
-	if old==null or not check(old.act("voy_node",col),"读档后无法靠岸"):return
-	if o.has("event"):encounter(old)
+	if old==null or not check(old.info()==info and old.act("voy_node",col),"读档后无法靠岸"):return
+	if node.has("event"):
+		if check(old.info().get("event_id")==expected,"预排事件被替换"):encounter(old)
 	else:
 		check(old.info().kind=="drift" and not old.info().options.front().desc.is_empty(),"船坞或托运条款丢失")
 		old_save(old)
@@ -138,29 +187,14 @@ func _init():
 	for story in Stories:
 		for e in story[2]:payouts.append("%s:%d:%d"%[e[1],e[2],e[3]])
 	check("|".join(payouts).sha256_text()==PAYOUTS,"奇遇费用或奖励表有变动")
-	for zone in 6:
-		for sample in 128:
-			var v=Voyage.new()
-			v.start(sample%4,1,829+2677*sample+73*zone)
-			for i in floori(zone/2.0):
-				v.d.history.append(i*2)
-				v.d.letters.append(Voyage.Tide.STAMPS[i])
-				v.d.chapter+=1
-				v.d.talent=0
-				if i==1:v.d.awakening=0
-				v._region_page()
-			v.d.light=v.d.chapter>1 and sample%2==1
-			v.act("voy_region",zone)
-			if v.d.chapter==1:v.act("voy_relic",v.info().options.front().arg)
-			for row in v.d.rows.size():
-				for col in v.d.rows[row].size():
-					var n=v.d.rows[row][col]
-					if n.has("event"):
-						var hint=Voyage.shore_hint(zone,n.event)
-						check(not hint.is_empty() and not hint.contains(Stories[n.event][0]) and n.desc==hint,"未靠岸海图暴露事件 "+str(n.event))
-						if not seen.has(n.event):preview(v.save_data(),row,col)
-					elif n.has("dock") and not docks.has(n.dock):preview(v.save_data(),row,col)
-			if seen.size()==Stories.size() and docks.size()==2:break
+	var records=catalogue()
+	var zones=[]
+	for id in records:
+		if id==-1:continue
+		var pair=records[id]
+		if pair[0].map_id not in zones:zones.append(pair[0].map_id)
+		preview(pair[0],pair[1],id)
+	check(zones.size()==6,"未遍历全部系统指定海域")
 	check(seen.size()==60 and branches==180 and responses==180 and cancelled==44 and docks.size()==2 and shortcuts>0,"遗漏奇遇、选项、回音、取消、船坞或近道")
 	print("奇遇 %d 场，%d 个选项，%d 条回音，%d 次取消选牌，%d 次近道，%d 项核对，%d 项失败"%[seen.size(),branches,responses,cancelled,shortcuts,checks,errors])
 	quit(int(errors>0))

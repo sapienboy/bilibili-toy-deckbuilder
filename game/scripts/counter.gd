@@ -2,6 +2,7 @@ extends RefCounted
 ## 甲板柜台与装订簿。薄纸、铜件及导航沿用海图的绘制规范。
 const Fight=preload("res://scripts/fight.gd")
 const Stationery=preload("res://scripts/atlas.gd")
+const KeeperStage=preload("res://scripts/keeper_stage.gd")
 const DARK=Color("142b30")
 const VERDIGRIS=Color("164944")
 const BROWN=Color("583827")
@@ -17,6 +18,64 @@ const DYES=[Color("953727"),Color("1c5a58"),Color("523c70"),Color("924013")]
 var kit=Stationery.new()
 var _prints={}
 var _rings={}
+const LEAF=10
+
+func _keepsake_page(info:Dictionary)->bool:
+	return info.get("kind","")=="relic" and info.get("source","")=="boss" and info.has("enemy")
+
+func keeper_key(p,code:int)->bool:
+	var info=p.v.d.get("page",{})
+	if not _keepsake_page(info):return false
+	var n=info.options.size()
+	var at=p.overlay_index
+	var chosen=at in range(n)
+	if n==0:return false
+	match code:
+		KEY_ESCAPE:
+			if not chosen:return false
+			p.act("inspect",at)
+		KEY_I:
+			if chosen:p.act("relic_detail",info.options[at].relic)
+		KEY_ENTER,KEY_KP_ENTER,KEY_SPACE:
+			if chosen and info.options[at].get("enabled",true):p.act("choose",at)
+		KEY_DOWN,KEY_RIGHT,KEY_UP,KEY_LEFT,KEY_TAB:
+			var dir=-1 if code in [KEY_UP,KEY_LEFT] else 1
+			var start=at if chosen else (-1 if dir>0 else 0)
+			var slot=posmod(start+dir,n)
+			if slot!=at:p.act("inspect",slot)
+		KEY_1,KEY_2,KEY_3:
+			var slot=code-KEY_1
+			if slot<n and slot!=at:p.act("inspect",slot)
+		_:return false
+	return true
+
+func deck_step(p,step:int):
+	var count=p.v.info().options.filter(func(opt):return opt.has("card")).size()
+	var page=p.overlay_page+step
+	if page>=0 and page*LEAF<count:p.act("overlay_page",page)
+
+func deck_key(p,code:int)->bool:
+	var opts=p.v.info().options
+	var slot=p.overlay_index
+	var first=p.overlay_page*LEAF
+	var chosen=slot>=first and slot<mini(first+LEAF,opts.size()) and opts[slot].has("card")
+	match code:
+		KEY_LEFT,KEY_PAGEUP:deck_step(p,-1)
+		KEY_RIGHT,KEY_PAGEDOWN:deck_step(p,1)
+		KEY_ESCAPE:
+			if chosen:p.act("inspect",slot)
+			else:
+				for n in opts.size():
+					if opts[n].get("foot",false):p.act("choose",n); break
+		KEY_I:
+			if chosen:p.act("card_detail",slot)
+		KEY_ENTER,KEY_KP_ENTER:
+			if chosen and opts[slot].enabled:p.act("choose",slot)
+		_:
+			if code<KEY_0 or code>KEY_9:return false
+			var index=first+posmod(code-KEY_1,LEAF)
+			if index<opts.size() and opts[index].has("card"):p.act("inspect",index)
+	return true
 
 func _texture(code:StringName, source:String):
 	if not _prints.has(code):
@@ -173,14 +232,14 @@ func _top(p,info,merchant:bool=false):
 		kit._brush(p,r.grow(-5),title,55 if tall else 48,CREAM)
 	var note=info.text
 	if merchant:
-		note=("本区八折    " if p.v.d.map_id==1 else "")+"每样只此一件。点图案细看。"
+		note=("本区八折    " if p.v.legacy_perk(1) else "")+"每样只此一件。点图案细看。"
 	var box=Rect2(47,192 if not merchant else 209,p.w-94,97 if not merchant else 64) if tall else Rect2(183,96 if not merchant else 155,p.w-366,81 if not merchant else 48)
 	if tall:
 		# Keep both wrapped lines inside the paired crests at the sides.
 		box=Rect2(153,193,594,102)
 	elif merchant:
 		box=box.grow_individual(-49,0,-49,0)
-	p.wrap(box,note,26 if tall else 25,CREAM,1,true)
+	return [box,note]
 
 func _firm(p,r:Rect2,label:String,action:String,arg:int=-1,enabled:bool=true,accent:Color=VERDIGRIS):
 	var hovered=enabled and p.hover(r)
@@ -294,20 +353,25 @@ func _cards(p,info,ids:Array):
 		var opt=info.options[i]
 		var data=p.book.card(opt.card)
 		var cx=800.0+(j-(ids.size()-1)*.5)*454
-		var y=191 if j==1 else 213
+		var y=202
 		var r=Rect2(cx-152,y,304,431)
-		var turn=(j-1)*.066
+		var turn=(j-1)*.042
 		# The loose fan rests on a bundle of letters with a binding cord.
 		kit._tilt(p,r.get_center(),-turn*.68)
 		kit._torn(p,r.grow(9),882+j,kit.LETTERHEAD[p.v.d.hero])
 		kit._border(p,r.grow(9),true)
 		p.draw_rect(r.grow(-1),Color("7f4c30"),false,2)
 		kit._reset(p)
-		_face(p,opt.card,r,i,turn)
+		_face(p,opt.card,r,i)
 		var label=Rect2(cx-174,666,348,40)
 		kit._torn(p,label,30+j,Color("f7e8c2"),.50)
 		_copies(p,label.grow(-3),opt.card,DYES[data.hero])
 		_accept(p,Rect2(cx-162,718,324,65),opt,i)
+
+func _rank_tag(p,item:Dictionary,x:float,y:float):
+	var band=Rect2(x-60,y,120,38)
+	p.box(band,Color("26212a"),item.color,8,1.6)
+	p.txt(band,item.rarity,22,item.color,1,true)
 
 func _relics(p,info,ids:Array):
 	if p.portrait:
@@ -321,7 +385,7 @@ func _relics(p,info,ids:Array):
 		var i=ids[j]
 		var opt=info.options[i]
 		var x=r.position.x+r.size.x*(j+.5)/ids.size()
-		var y=332+(12 if j!=1 else -8)
+		var y=326
 		if j!=0:
 			var x0=r.position.x+r.size.x*j/ids.size()
 			p.draw_dashed_line(Vector2(x0,r.position.y+24),Vector2(x0,r.end.y-25),Color("7a47367f"),1.8,10,true)
@@ -329,7 +393,9 @@ func _relics(p,info,ids:Array):
 		var hit=Rect2(x-168,y-137,336,362)
 		var hover=p.hover(hit)
 		_pendant(p,Vector2(x,y),139 if hover else 134,opt.relic,true,hover)
-		kit._brush(p,Rect2(x-209,480,418,67),opt.label,47,INK)
+		var item=p.book.relic(opt.relic)
+		kit._brush(p,Rect2(x-209,482,418,62),opt.label,44,INK)
+		_rank_tag(p,item,x,443)
 		p.hit(hit,"relic_detail",opt.relic)
 		p.line(Vector2(x-161,550),Vector2(x+161,550),Color("86512c7d"),1.7)
 		p.diamond(Vector2(x,550),5,STAMP)
@@ -385,7 +451,7 @@ func _shop(p,info,ids:Array):
 				var b=Vector2(x+side*129,657)
 				p.line(a,b,Color("271614"),22)
 				p.line(a,b,Color("ba7752"),14)
-			_face(p,opt.card,card_rect,idx,-.04 if j==0 else .03,sold)
+			_face(p,opt.card,card_rect,idx,0.,sold)
 			var slip=Rect2(x-176,618,352,46)
 			kit._torn(p,slip,970+j,Color("edd6a3"),.53)
 			_copies(p,slip,opt.card,DYES[p.v.d.hero])
@@ -398,6 +464,7 @@ func _shop(p,info,ids:Array):
 			var itemhit=Rect2(x-146,218,292,305)
 			if opt.has("relic"):
 				_pendant(p,c,125,opt.relic,true,p.hover(itemhit))
+				_rank_tag(p,p.book.relic(opt.relic),x,444)
 				p.hit(itemhit,"relic_detail",opt.relic)
 			else:
 				_pendant(p,c,122,8 if opt.kind=="upgrade" else 6,false)
@@ -455,6 +522,10 @@ func _manifest(p,info,ids:Array):
 		_accept(p,Rect2(column-4,y+260,col_width+5,74),opt,idx)
 
 func choice(p,info):
+	if _keepsake_page(info):
+		_back(p,"relic")
+		KeeperStage.paint(self,p,info)
+		return
 	var ids=[]
 	var footer=[]
 	for i in info.options.size():
@@ -463,161 +534,151 @@ func choice(p,info):
 		else:
 			ids.append(i)
 	_back(p,info.kind)
-	_top(p,info,info.kind=="shop")
+	var header=_top(p,info,info.kind=="shop")
 	match info.kind:
 		"card":_cards(p,info,ids)
 		"relic":_relics(p,info,ids)
 		"shop":_shop(p,info,ids)
 	_footer(p,info,footer)
+	if info.kind not in ["card","shop"] or not p.cards.terms.peek(p,175 if info.kind=="shop" else 136):
+		p.wrap(header[0],header[1],25,CREAM,1,true)
 
-func _ledger_row(p,opt:Dictionary,r:Rect2,index:int):
-	var data=p.book.card(opt.card)
-	var chosen=p.overlay_index==index
-	var hover=p.hover(r)
-	var ink=DYES[data.hero].darkened(.10)
-	if chosen:
-		kit._ribbon(p,r,kit.LACQUER[p.v.d.hero],kit.METAL[p.v.d.hero])
-	elif hover:
-		p.draw_rect(r,Color("b9773835"))
-	if not chosen:
-		p.line(Vector2(r.position.x+3,r.end.y),r.end-Vector2(6,0),Color("85502e65"),1.5)
-	var cx=r.position.x
-	var cy=r.get_center().y
-	var accent=CREAM if chosen else INK
-	var num=opt.get("arg",index)+1
-	var icon=Rect2(cx+47,cy-30,60,60)
-	p.txt(Rect2(cx+1,cy-21,45,42),"%02d"%num,19,GOLD if chosen else BROWN)
-	p.card_art(icon,data.hero,data.art)
-	p.draw_rect(icon,accent,false,1.4)
-	p.txt(Rect2(cx+120,cy-39,r.size.x-165,42),data.name,25,accent,0,true)
-	p.txt(Rect2(cx+120,cy+1,r.size.x-157,36),p.RANKS[data.rank]+"   "+p.SUITS[data.suit]+"   "+str(data.cost)+" 能",20,GOLD if chosen else ink,0)
-	if chosen:
-		kit._chevron(p,Vector2(r.end.x-22,cy),10,GOLD)
-	else:
-		kit._small_mark(p,Vector2(r.end.x-20,cy),9,ink)
-	p.hit(r,"inspect",index)
+func _gallery(p,info,ids:Array,start:int,chosen:int)->int:
+	var preview=-1
+	for n in mini(LEAF,ids.size()-start):
+		var index=ids[start+n]
+		if preview<0:preview=index
+		var col=n%5
+		var row=floori(n/5.)
+		var x=44.+col*186.
+		var y=164.+row*302.
+		var card=Rect2(x,y,171,240)
+		var title=Rect2(x,y+244,171,40)
+		var hit=Rect2(x-4,y-5,179,291)
+		var active=chosen==index
+		var over=p.hover(hit) and not p._touch_mode
+		if over:preview=index
+		if active:
+			p.box(card.grow(7),Color("f3c47445"),GOLD,13,3.)
+		p.cards.paint(p,info.options[index].card,card,active,false,over)
+		if active or over:
+			kit._ribbon(p,title,kit.LACQUER[p.v.d.hero] if active else Color("533628"),GOLD)
+			p.txt(title,"已选定" if active else "点选",22,CREAM,1,true)
+		else:
+			var center=title.get_center()
+			for sign_x in [-1,1]:
+				p.line(center+Vector2(sign_x*21,0),center+Vector2(sign_x*52,0),Color(GOLD,.51),1.5)
+			p.txt(title,str((n+1)%LEAF),22,GOLD)
+		p.hit(hit,"inspect",index)
+	return chosen if chosen>=0 else preview
 
-func _ledger(p,info,ids:Array,start:int,shown:int):
-	var tall=p.portrait
-	var paper=Rect2(45,250,810,470) if tall else Rect2(52,203,800,514)
-	var center=paper.get_center()
-	kit._tilt(p,center,-.022)
-	kit._torn(p,paper.grow(4),825,Color("c28f54"))
-	kit._reset(p)
-	kit._torn(p,paper,424,kit.LETTERHEAD[p.v.d.hero])
-	kit._border(p,paper,true)
-	p.draw_rect(paper.grow(-10),Color("91593680"),false,1.5)
-	var midpoint=center.x
-	p.shade(Rect2(midpoint-47,paper.position.y+11,47,paper.size.y-22),Color("5d321500"),Color("5d321540"),true)
-	p.shade(Rect2(midpoint,paper.position.y+11,47,paper.size.y-22),Color("5d321540"),Color("5d321500"),true)
-	p.line(Vector2(midpoint,paper.position.y),Vector2(midpoint,paper.end.y),Color("976736"),2)
-	for j in 9:
-		var y=paper.position.y+30+j*(paper.size.y-59)/8
-		p.dot(Vector2(midpoint-6,y),3,BROWN)
-		p.dot(Vector2(midpoint+6,y-2),3,BROWN)
-		p.line(Vector2(midpoint-6,y),Vector2(midpoint+6,y-2),GOLD,2.1)
-	var width=paper.size.x*.5-40
-	var stride=(paper.size.y-37)/(shown*.5)
-	for k in mini(ids.size()-start,shown):
-		var idx=ids[start+k]
-		var row=Rect2(paper.position.x+21+(k%2)*paper.size.x*.5,paper.position.y+19+floori(k/2.0)*stride,width,stride-4)
-		_ledger_row(p,info.options[idx],row,idx)
-	var pages=ceili(ids.size()/float(shown))
-	var page=floori(start/float(shown))
-	var y=755 if tall else 772
-	var x=450 if tall else 544
-	_firm(p,Rect2(x-242,y,168,70),"上页","overlay_page",page-1,page>0,Color("3c3127"))
-	_firm(p,Rect2(x+74,y,168,70),"下页","overlay_page",page+1,page+1<pages,Color("3c3127"))
-	p.txt(Rect2(x-66,y,132,72),"%d / %d"%[page+1,pages],24,GOLD)
+func _diff(p,old:Dictionary,updated:Dictionary):
+	var rows=[]
+	if old.cost!=updated.cost:rows.append(["%d 能"%old.cost,"%d 能"%updated.cost])
+	var prev=old.text.trim_suffix("。").split("，")
+	var next=updated.text.trim_suffix("。").split("，")
+	if prev.size()==next.size():
+		for i in next.size():
+			if prev[i]!=next[i]:rows.append([prev[i],next[i]])
+	else:rows.append([old.text,updated.text])
+	# No manually written stat table. The clauses come from both actual faces.
+	var stride=minf(48.,117./maxi(1,rows.size()))
+	var y=620.-rows.size()*stride*.5
+	for row in rows:
+		p.txt(Rect2(999,y,254,stride),row[0],23,CREAM)
+		kit._chevron(p,Vector2(1274,y+stride*.5),10,GOLD)
+		p.txt(Rect2(1294,y,253,stride),row[1],24,Color("93f5d5"),1,true)
+		y+=stride
 
-func _proof(p,info,index:int,upgrade:bool):
-	var tall=p.portrait
-	var cx=450 if tall else 1225
-	var y=869 if tall else 196
-	var color=VERDIGRIS if upgrade else STAMP
-	var footer=1454 if tall else 772
-	if index<0:
-		var c=Vector2(cx,y+(234 if tall else 213))
-		kit._specimen(p,c,8 if upgrade else 6,159 if tall else 146)
-		kit._brush(p,Rect2(cx-310,c.y+178,620,75),"重写信笺" if upgrade else "洗去墨迹",43,CREAM)
-		p.txt(Rect2(cx-338,c.y+253,676,59),"挑一张看看，没落笔就能换。",24,GOLD)
-		_firm(p,Rect2(cx-229,footer,458,78),"确认升级" if upgrade else "确认移除","choose",-1,false,color)
-		return
+func _upgrade(p,opt,index:int):
+	var changed=p.book.card(opt.upgraded)
+	for n in 2:
+		var left=1006+n*293
+		var face=Rect2(left,210,244,342)
+		var ink=Color("9ff7db") if n else CREAM
+		p.txt(Rect2(left,161,244,44),"升级后" if n else "原牌",26,ink,1,true)
+		p.cards.paint(p,opt.upgraded if n else opt.card,face,false,false,p.hover(face))
+		p.hit(face,"card_detail",index)
+	kit._chevron(p,Vector2(1274,382),16,GOLD)
+	_diff(p,p.book.card(opt.card),changed)
+
+func _erase(p,opt,index:int,remaining:Array):
+	var item=p.book.card(opt.card)
+	var face=Rect2(1004,211,254,359)
+	p.txt(Rect2(face.position.x,161,face.size.x,44),"要移除的牌",25,Color("ffb69a"),1,true)
+	_face(p,opt.card,face,index)
+	var bare=opt.card.trim_suffix("+")
+	var copies=remaining.count(bare)+remaining.count(bare+"+")
+	var suit=0
+	for code in remaining:
+		if p.book.card(code).suit==item.suit:suit+=1
+	var slip=Rect2(1283,213,251,357)
+	kit._torn(p,slip,517,kit.LETTERHEAD[p.v.d.hero])
+	kit._border(p,slip,true)
+	p.txt(Rect2(1298,239,221,43),"移除以后",28,STAMP,1,true)
+	for j in 3:
+		var y=305+j*77
+		var rows=["牌组","同名",p.SUITS[item.suit]+"牌"]
+		var number=[remaining.size(),copies,suit][j]
+		p.txt(Rect2(1305,y,83,62),rows[j],23,BROWN,0)
+		p.txt(Rect2(1386,y,42,62),str(number+1),24,INK)
+		kit._chevron(p,Vector2(1446,y+31),8,STAMP)
+		p.txt(Rect2(1461,y,52,62),str(number),29,STAMP if number==0 else VERDIGRIS,1,true)
+		if j<2:p.line(Vector2(1311,y+71),Vector2(1505,y+71),Color("92613e70"),1.)
+	var note="同名还剩 %d 张"%copies
+	if copies==0:note="这是最后一张「"+p.book.card(bare).name+"」"
+	if suit==0:note="这是最后一张"+p.SUITS[item.suit]+"牌"
+	p.txt(Rect2(993,586,564,72),note,26,GOLD,1,true)
+
+func _proof(p,info,index:int,chosen:int):
+	if index<0:return
+	var upgrade=info.kind=="upgrade"
 	var opt=info.options[index]
-	var original=p.book.card(opt.card)
 	var d=p.v.d
+	var after=d.deck.duplicate()
+	if upgrade:after[opt.arg]=opt.upgraded
+	else:after.remove_at(opt.arg)
+	var tray=Rect2(981,149,585,608)
+	p.box(tray,Color("101927ec"),Color("aa7541"),16,2)
+	p.box(tray.grow(-7),Color.TRANSPARENT,Color("bd8f515c"),11,1)
+	if upgrade:_upgrade(p,opt,index)
+	else:_erase(p,opt,index,after)
 	var before=Fight.parcel_card(d.deck,d.mail_id,d.mail_stars)
-	var after_deck=d.deck.duplicate()
-	if upgrade:after_deck[opt.arg]=opt.get("upgraded",opt.card)
-	else:after_deck.remove_at(opt.arg)
-	var arriving=Fight.parcel_card(after_deck,d.mail_id,d.mail_stars)
-	if upgrade:
-		var new_id=opt.get("upgraded",opt.card)
-		var updated=p.book.card(new_id)
-		var side=Vector2(298,423) if tall else Vector2(264,378)
-		var delta=(side.x+76)*.5
-		for n in 2:
-			var mid=cx+(n*2-1)*delta
-			var card=Rect2(mid-side.x*.5,y+61,side.x,side.y)
-			var label="原 牌" if n==0 else "升 级 后"
-			p.txt(Rect2(card.position.x,y-8,side.x,59),label,29,GOLD if n else CREAM,1,true)
-			p.cards.paint(p,opt.card if n==0 else new_id,card,false,false,p.hover(card))
-			p.hit(card,"card_detail",index)
-		kit._chevron(p,Vector2(cx,y+61+side.y/2),23,GOLD)
-		var note="费用 %d 能"%original.cost if original.cost==updated.cost else "费用 %d 能降至 %d 能"%[original.cost,updated.cost]
-		if original.cost==updated.cost:note+="，升级后效果见右图"
-		if arriving!=before and not arriving.is_empty():note="下一战起手收到「"+p.book.card(arriving).name+"」"
-		p.txt(Rect2(cx-308,y+side.y+83,616,55),note,24,CREAM)
-	else:
-		var side=Vector2(310,443) if tall else Vector2(277,393)
-		var r=Rect2(cx-side.x*.5,y+3,side.x,side.y)
-		_face(p,opt.card,r,index,-.038)
-		kit._wax(p,r.end-Vector2(0,82),43,"退")
-		var count=0
-		var suits=[0,0,0]
-		var bare=opt.card.trim_suffix("+")
-		for id in p.v.d.deck:
-			if id.trim_suffix("+")==bare: count+=1
-			suits[p.book.card(id).suit]+=1
-		suits[original.suit]-=1
-		var note="移除后   刃 %d   ·   潮 %d   ·   星 %d"%suits
-		if before!=arriving:
-			note="下战只收回执，首轮仍多 1 能" if arriving.is_empty() else "下一战起手改收「"+p.book.card(arriving).name+"」"
-		elif not arriving.is_empty() and arriving.trim_suffix("+")==bare:
-			note="下一战仍会收到「"+p.book.card(arriving).name+"」"
-		var left="同名还剩 %d 张"%maxi(0,count-1)
-		if suits[original.suit]==0:left="这是最后一张%s牌"%p.SUITS[original.suit]
-		p.txt(Rect2(cx-312,r.end.y+23,624,50),left,26,GOLD,1,true)
-		p.txt(Rect2(cx-336,r.end.y+73,672,47),note,23,CREAM)
-	var button=Rect2(cx-258,footer,516,78)
-	var label=("确认升级" if upgrade else "确认移除")+"「"+original.name+"」"
-	_firm(p,button,label,"choose",index,opt.enabled,color)
+	var arriving=Fight.parcel_card(after,d.mail_id,d.mail_stars)
+	var note="点选左侧卡牌，再确认" if chosen<0 else "点右侧卡面或按 I 看详情"
+	if before!=arriving:
+		note="下战只收回执，首轮仍多 1 能" if arriving.is_empty() else "下一战起手改收「"+p.book.card(arriving).name+"」"
+	elif not arriving.is_empty() and arriving.trim_suffix("+")==opt.card.trim_suffix("+"):
+		note="下一战仍会收到「"+p.book.card(arriving).name+"」"
+	p.line(Vector2(1015,680),Vector2(1532,680),Color("d19d675e"),1.4)
+	p.txt(Rect2(1001,686,544,56),note,22,GOLD)
+	if chosen<0 or chosen!=index:
+		_firm(p,Rect2(1007,782,533,75),"确认升级" if upgrade else "确认移除","choose",-1,false)
+		return
+	var label=("确认升级" if upgrade else "确认移除")+"「"+p.book.card(opt.card).name+"」"
+	var fee=int(d.previous.get("fee",0))
+	if fee>0:label+=" · %d邮贝"%fee
+	elif fee<0:label+=" · %d血"%(-fee)
+	_firm(p,Rect2(1007,782,533,75),label,"choose",chosen,opt.enabled,VERDIGRIS if upgrade else STAMP)
 
 func deckpick(p,info):
 	var ids=[]
 	var back=-1
 	for i in info.options.size():
-		if info.options[i].has("card"):
-			ids.append(i)
-		elif info.options[i].get("foot",false):
-			back=i
-	var upgrade=info.kind=="upgrade"
-	var tall=p.portrait
-	var shown=8 if tall else 10
-	var page=clampi(p.overlay_page,0,maxi(0,ceili(ids.size()/float(shown))-1))
-	var start=page*shown
-	var index=p.overlay_index
-	if not index in ids.slice(start,start+shown):
-		index=-1
+		if info.options[i].has("card"):ids.append(i)
+		elif info.options[i].get("foot",false):back=i
+	var pages=maxi(1,ceili(ids.size()/float(LEAF)))
+	var page=clampi(p.overlay_page,0,pages-1)
+	var start=page*LEAF
+	var chosen=p.overlay_index if p.overlay_index in ids.slice(start,start+LEAF) else -1
 	_back(p,"deck")
 	kit._header(p,info.title,"装订簿   /   %d 张可选"%ids.size())
-	if tall:
-		kit._brush(p,Rect2(76,101,748,80),info.title,50,CREAM)
-	var s=info.subtitle+"    ·    选择后请确认"
-	p.txt(Rect2(68,172 if tall else 99,p.w-136,57),s,25,CREAM,1,true)
-	_ledger(p,info,ids,start,shown)
-	_proof(p,info,index,upgrade)
-	if back>=0:
-		var r=Rect2(61,1454,182,78) if tall else Rect2(63,772,182,74)
-		if tall: r=Rect2(33,1454,148,78)
-		_firm(p,r,"返回","choose",back,true,Color("443527"))
+	var index=_gallery(p,info,ids,start,chosen)
+	_proof(p,info,index,chosen)
+	if back>=0:_firm(p,Rect2(43,784,180,70),"返回","choose",back,true,Color("443527"))
+	_firm(p,Rect2(272,784,154,70),"上页","overlay_page",page-1,page>0,Color("3c3127"))
+	p.txt(Rect2(437,784,129,70),"%d / %d"%[page+1,pages],25,GOLD)
+	_firm(p,Rect2(577,784,154,70),"下页","overlay_page",page+1,page+1<pages,Color("3c3127"))
+	p.txt(Rect2(750,785,210,69),"滚轮或左右键翻页",21,CREAM)
+	if not p.cards.terms.peek(p,118):
+		p.txt(Rect2(110,84,1380,61),info.subtitle,26,CREAM,1,true)

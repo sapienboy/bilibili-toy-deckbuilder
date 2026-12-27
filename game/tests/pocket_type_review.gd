@@ -1,4 +1,4 @@
-extends "res://tests/intercept_review.gd"
+extends "res://tests/battle_bookmark_review.gd"
 ## Native landscape screenshots and printed sizes from the same draw pass.
 ## Pass a folder after -- to save the PNGs and a row per physical text line.
 

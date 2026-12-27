@@ -32,9 +32,10 @@ const BREATH=Rig.BREATH
 # floating lantern is a separate transparent island above the open palm.
 const CUTS=[
 	[
-		[0,148, 300,148, 300,300, 0,300],
+		[0,148, 300,148, 300,231, 202,231, 184,238, 184,300, 0,300],
 		[0,0, 300,0, 300,76, 220,76, 200,116, 200,147, 300,147, 300,154, 0,154],
-		[199,116, 219,76, 300,76, 300,148, 199,148]
+		[199,116, 219,76, 300,76, 300,148, 199,148],
+		[183,232, 201,225, 300,225, 300,300, 183,300]
 	],[
 		[0,197, 53,197, 58,179, 59,157, 171,157, 189,186, 202,202, 233,221, 245,245, 300,245, 300,300, 0,300],
 		[0,0, 300,0, 300,250, 239,250, 224,225, 198,206, 183,190, 162,164, 56,164, 55,149, 43,155, 0,160],
@@ -48,8 +49,30 @@ const CUTS=[
 		[217,99, 300,99, 300,150, 217,150]
 	]
 ]
+# Only for the opening stride. The hem sits over each ankle where the
+# illustrator already drew the edge of the robe. Animating the boots behind
+# this seam keeps the original weapon plates and all combat poses untouched.
+const STEP_CUTS={
+	0:[
+		[0,148, 300,148, 300,231, 202,231, 184,238, 184,300, 60,300, 60,255, 40,244, 26,244, 26,300, 0,300],
+		[], # The forward knee already has its own plate.
+		[20,237, 38,237, 57,247, 59,253, 59,300, 20,300]
+	],
+	1:[
+		[0,197, 53,197, 58,179, 59,157, 171,157, 189,186, 202,202, 233,221, 245,245, 233,245, 230,239, 191,247, 187,257, 187,300, 80,300, 80,255, 74,246, 38,238, 21,238, 21,300, 0,300],
+		[186,246, 229,234, 235,240, 244,243, 264,246, 264,300, 186,300],
+		[21,234, 42,232, 76,239, 80,248, 78,255, 78,300, 21,300]
+	],
+	3:[
+		[0,170, 300,170, 300,244, 211,244, 190,249, 189,300, 110,300, 105,249, 84,238, 41,239, 41,300, 0,300],
+		[188,243, 223,234, 256,234, 256,300, 188,300],
+		[52,233, 84,232, 106,243, 105,248, 105,300, 52,300]
+	]
+}
 var _plates={}
 var _canvas
+var _body_pass
+var _joint=Transform2D.IDENTITY
 var _bounds=Rect2()
 var _hero_side=true
 var _upper=Color.WHITE
@@ -60,6 +83,7 @@ var _pulse=0.0
 var _selection=0.0
 var _lighting={}
 var _landing=preload("res://scripts/cast_ground.gd").new()
+var arrivals=preload("res://scripts/arrivals.gd").new()
 var _visitor={}
 var _halo:GradientTexture2D
 var _floor:GradientTexture2D
@@ -145,7 +169,8 @@ func draw_polygon(points:PackedVector2Array,colours:PackedColorArray,uv:PackedVe
 	var offset=Vector2(width if _hero_side else -width,-width*.77)
 	var side=Transform2D(0,offset)
 	_canvas.draw_polygon(side*points,rim,uv,tex)
-	_canvas.draw_polygon(points,values,uv,tex)
+	if _body_pass==null or not _body_pass.append(points,uv,values,tex,_joint):
+		_canvas.draw_polygon(points,values,uv,tex)
 
 func _open(p,r:Rect2,left:bool,map_id:int,around_art:Transform2D,hit:float,cast:float):
 	_canvas=p
@@ -173,35 +198,87 @@ func _open(p,r:Rect2,left:bool,map_id:int,around_art:Transform2D,hit:float,cast:
 		_upper=_upper.lerp(Color(1.32,1.22,1.09),_selection*.36)
 		_outer=_outer.lerp(Color(1.14,1.11,1.00),_selection*.43)
 		_lower=_lower.lerp(Color(1.16,1.09,1.02),_selection*.37)
+	_body_pass=null
+	var stage=p.get("hd")
+	if stage!=null and stage.actors.start(r,left,hit,cast,_selection):_body_pass=stage.actors
 	_camera(p,around_art)
 
+func finish_ink():
+	if _body_pass!=null and _body_pass.flush(_canvas):
+		_body_pass=null
+		_camera(_canvas,_joint)
+
 func _camera(p,joint:Transform2D):
+	_joint=joint
 	p.draw_set_transform(p.offset+joint.origin*p.zoom,joint.get_rotation(),Vector2.ONE*p.zoom)
 
 func _close(p):
+	finish_ink()
+	_body_pass=null
 	p.draw_set_transform(p.offset,0,Vector2.ONE*p.zoom)
 	_canvas=null
+
+# Sample both sides at fixed instants on the same rigid rigs that are
+# about to be painted. No frame buffers and no mutable trail history.
+func _trace(p,s:Dictionary,a:Rect2,b:Rect2,events:Array,player:Dictionary,target:Dictionary,compact:bool):
+	if events.is_empty() or p.t-events.back().time>1.08:return
+	var who=int(s.hero)
+	var id=int(s.enemy)
+	var tips=PackedVector2Array()
+	var lamps=PackedVector2Array()
+	var primary=PackedVector2Array()
+	var secondary=PackedVector2Array()
+	var foe_moving=events.any(func(event):return event.action=="end" and p.t-event.time<=1.08)
+	for i in range(8,0,-1):
+		var time=p.t-i*.012
+		var hand=player
+		if not compact:
+			hand=Rig.hero(a,who,time,true,Rig.beats(events,time,true),p.portrait,Rig.current_form(events,time),Rig.accent(events,time))
+			tips.append(hand.tip)
+			if who==1:lamps.append(hand.lamp)
+		if foe_moving:
+			var actor=Rig.foe(b,id,target.phase,time,true,Rig.beats(events,time,false),p.portrait,compact)
+			preload("res://scripts/keeper_damage.gd").pose(actor,s)
+			Rig.advance(actor,hand,events,time,id)
+			primary.append(actor.fire)
+			secondary.append(actor.alt)
+	if not compact:
+		tips.append(player.tip)
+		player.points=tips
+		if who==1:
+			lamps.append(player.lamp)
+			player.lamp_points=lamps
+	if foe_moving:
+		primary.append(target.fire)
+		secondary.append(target.alt)
+		target.points=primary
+		target.alt_points=secondary
 
 func placement(p,s:Dictionary,a:Rect2,b:Rect2,events:Array,compact:bool=false)->Dictionary:
 	var foe=int(s.enemy)
 	var t=float(p.t)
-	_lighting=Sanctum.lights(s,t,p._motion) if Sanctum.INKS.has(foe) else {}
+	_lighting=Sanctum.lights(s,t,p._motion) if foe==112 or Sanctum.INKS.has(foe) else {}
 	var active=Rig.beats(events,t,true) if p._motion else Vector4.ZERO
 	var reaction=Rig.beats(events,t,false) if p._motion else Vector4.ZERO
-	var player=Rig.hero(a,int(s.hero),t,p._motion,active,p.portrait)
+	var player=Rig.hero(a,int(s.hero),t,p._motion,active,p.portrait,Rig.current_form(events,t),Rig.accent(events,t))
 	var target=Rig.foe(b,foe,int(s.get("phase",1)),t,p._motion,reaction,p.portrait,compact)
 	preload("res://scripts/keeper_damage.gd").pose(target,s)
+	if p._motion:
+		if compact and p.get("board")!=null:player=p.board._actor_pose.get("player",player)
+		if events.is_empty():arrivals.pose(t,s,player,target,compact,a,b)
+		Rig.advance(target,player,events,t,foe)
+		_trace(p,s,a,b,events,player,target,compact)
 	# Each squad lane places its own actor immediately before casting.
 	_visitor=target
 	var drive=Vector4(active.w,reaction.w,maxf(active.y,active.x*.7),maxf(reaction.y,reaction.x*.75))
 	return {"a":player.box,"b":target.box,"drive":drive,"player":player,"target":target}
 
 func _section(p,tex:Texture2D,box:Rect2,who:int,index:int,joint:Transform2D):
-	var key=who*4+index
+	var key=who*8+index
 	if not _plates.has(key):
 		var points=PackedVector2Array()
 		var uv=PackedVector2Array()
-		var row=CUTS[who][index]
+		var row=CUTS[who][index] if index<4 else STEP_CUTS[who][index-4]
 		var cell=tex.get_size()*.5
 		var frame=Rect2(Vector2(who%2,floori(who*.5))*cell,cell).grow(-1.)
 		for i in range(0,row.size(),2):
@@ -215,6 +292,7 @@ func _section(p,tex:Texture2D,box:Rect2,who:int,index:int,joint:Transform2D):
 	draw_polygon(fit*plane[0],PackedColorArray([Color.WHITE]),plane[1],tex)
 
 func enemy_shadow(p,s:Dictionary,r:Rect2,ground:float,map_id:int):
+	if _visitor.has("entry_home"):_visitor.ground=ground
 	_landing.paint(p,self,r,ground,_visitor,int(s.enemy),clampi(map_id,0,5),false,_lighting)
 
 func hero_floor(tall:bool)->float:
@@ -224,8 +302,8 @@ func boot_ratio(hero:int)->float:
 	return maxf(Rig.BOOT[hero].y,Rig.HIND[hero].y)/300.
 
 func shadows(p,s:Dictionary,poses:Dictionary,map_id:int,hero_only:bool=false):
-	_landing.paint(p,self,poses.a,hero_floor(p.portrait),poses.player,int(s.hero),clampi(map_id,0,5),true,_lighting)
-	if not hero_only:enemy_shadow(p,s,poses.b,673. if p.portrait else 554.,map_id)
+	_landing.paint(p,self,poses.a,poses.player.get("ground",hero_floor(p.portrait)),poses.player,int(s.hero),clampi(map_id,0,5),true,_lighting)
+	if not hero_only:enemy_shadow(p,s,poses.b,poses.target.get("ground",673. if p.portrait else 554.),map_id)
 
 func _ribbon(p,from:Vector2,to:Vector2,axis:Vector2,wind:float,bend:float,width:float,ink:Color,trim:Color):
 	var prior=from
@@ -274,7 +352,7 @@ func _hero_front(p,r:Rect2,hero:int,t:float,joints:Dictionary):
 	match hero:
 		0:
 			var guard=_mark(r,206,133)
-			var edge=_mark(r,295,86)
+			var edge=Rig.mark(r,Rig.TIP[0])
 			var pos=fposmod(t*.46,.999)
 			var at=guard.lerp(edge,pos)
 			var blaze=.43+.45*cast
@@ -286,7 +364,7 @@ func _hero_front(p,r:Rect2,hero:int,t:float,joints:Dictionary):
 			var ring=_mark(r,127,177)
 			Props.bob(p,ring,17*z,-.42+.24*sin(t*4.3)+swing,z,Props.RUST)
 		1:
-			var hub=_mark(r,251,143)
+			var hub=Rig.mark(r,Rig.TIP[1])
 			var r0=r.size.x*.105
 			_glow(p,hub,38*z,SUN,.12+.20*pulse+cast*.22)
 			for j in 6:
@@ -301,7 +379,7 @@ func _hero_front(p,r:Rect2,hero:int,t:float,joints:Dictionary):
 			_glow(p,eye,27*z,SUN,.15+pulse*.36)
 			_twinkle(p,eye,7*z,WHITE,.15+pulse*.59,-.31)
 		2:
-			var lamp=_mark(r,235,27)
+			var lamp=Rig.mark(r,Rig.TIP[2])
 			_glow(p,lamp,53*z,AQUA,.29+.28*pulse+cast*.35)
 			for j in 4:
 				var y=45+j*3
@@ -312,7 +390,7 @@ func _hero_front(p,r:Rect2,hero:int,t:float,joints:Dictionary):
 				var pos=lamp+Vector2(43*sin(j*11.23+u*2),44-76*u)*z
 				_twinkle(p,pos,(3+2*j%4)*z,AQUA,sin(u*PI)*.73)
 		3:
-			var tip=_mark(r,290,111)
+			var tip=Rig.mark(r,Rig.TIP[3])
 			_glow(p,tip,21*z,WHITE,.19+pulse*.38)
 			for j in 3:
 				var life=fposmod(.56*t+.333*j,1)
@@ -343,11 +421,18 @@ func hero(p,s:Dictionary,poses:Dictionary,map_id:int):
 		var box=Rect2(r.get_center()-art*.5,art)
 		if not p._motion:draw_texture_rect_region(tex,box,cut)
 		else:
-			_section(p,tex,box,i,0,joints.root)
+			if joints.has("heel"):
+				_section(p,tex,box,i,6,joints.heel)
+				_section(p,tex,box,i,3 if i==0 else 5,joints.knee)
+				_section(p,tex,box,i,4,joints.root)
+			else:
+				if i==0:_section(p,tex,box,i,3,joints.knee)
+				_section(p,tex,box,i,0,joints.root)
 			_section(p,tex,box,i,1,joints.tool if i==2 else joints.upper)
 			if i in [0,3]:_section(p,tex,box,i,2,joints.tool)
 			elif i==1:_section(p,tex,box,i,2,joints.lantern)
 	else:p.hero_art(r,i)
+	finish_ink()
 	_hero_front(p,r,i,time,joints)
 	_close(p)
 
@@ -387,6 +472,7 @@ func enemy(p,s:Dictionary,poses:Dictionary,map_id:int,director,boss:bool,elite:b
 	if boss:director.actor(p,r,s,poses.drive.w*.73,self)
 	else:
 		p.enemy_art(r,int(s.enemy),self)
+		finish_ink()
 		_flurry(p,r,int(s.enemy),time,elite)
 	if p._motion:
 		var phase=1 if boss and director.prior_form(p.t) else int(s.phase)

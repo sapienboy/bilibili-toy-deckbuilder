@@ -79,7 +79,7 @@ func _setup(hero:int,id:int,team:bool=false,phase:int=1):
 	stage.board._cached_index=-1
 	stage.board._cached_hand_rect=Rect2()
 	stage.board._last_fight=f.get_instance_id()
-	stage.board._enter_time=base-3.
+	stage.board._cast.arrivals.clear()
 	stage.board._curtain.enter(f.view(),base-3.,false)
 	stage.t=base
 
@@ -125,7 +125,6 @@ func _action(name:String,slot:int=-1):
 			if name=="combo":f.s.stamps=[0,0]
 		"tide":
 			f.s.hand[0]="%d_00"%who
-			f.s.tide=2
 			f.s.stamps=[0,0]
 	f._previews.clear()
 	var old=f.view().duplicate(true)

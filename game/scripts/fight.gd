@@ -1,4 +1,5 @@
 extends RefCounted
+const Pace=preload("res://scripts/keeper_pace.gd")
 ## Headless turn engine. All mutable state lives in s, including a portable RNG.
 const Trial=preload("res://scripts/sea_trials.gd")
 const Master=preload("res://scripts/master_orders.gd")
@@ -8,16 +9,20 @@ const Book = preload("res://scripts/book.gd")
 const Arts = preload("res://scripts/post_arts.gd")
 const Weave = preload("res://scripts/weave.gd")
 const Rel = preload("res://scripts/reliquary.gd")
-const Meter = preload("res://scripts/tide_meter.gd")
+const NextHand=preload("res://scripts/next_hand.gd")
+const Couriers=preload("res://scripts/courier_prints.gd")
+const Links=preload("res://scripts/card_links.gd")
+const Seal=preload("res://scripts/day_seal.gd")
+const Harbour=preload("res://scripts/harbour_prints.gd")
 const Powers = preload("res://scripts/powers.gd")
 const PowerSet = preload("res://scripts/power_set.gd")
-const Intercept = preload("res://scripts/intercept.gd")
-const Reply = preload("res://scripts/reply.gd")
 const Menagerie = preload("res://scripts/menagerie.gd")
 const Orders = preload("res://scripts/enemy_orders.gd")
 const Formation = preload("res://scripts/formation.gd")
 const SUITS = ["刃","潮","星"]
 const RESOURCE = ["锋","棘","墨","铃"]
+const Marks=preload("res://scripts/encounter_marks.gd")
+const SHIELD_AFTER_SLAM=40
 const METRICS = ["total_3colors","broken_bell","broken_wing","broken_mask","on_schedule","empty_swallow","clear_scales"]
 var book = Book.new()
 var s: Dictionary = {}
@@ -28,11 +33,11 @@ func start(run_data:Dictionary, enemy:int, elite:bool, battle_seed:int):
 	s = {
 		"hero":int(run_data.hero), "hp":int(run_data.hp), "max_hp":int(run_data.max_hp),
 		"chapter":int(run_data.chapter), "difficulty":int(run_data.difficulty),
-		"old_course":run_data.get("old_course",false),
+		"rules":int(run_data.get("rules",6)), "old_course":run_data.get("old_course",false),
 		"enemy":enemy, "base_enemy":Menagerie.base(enemy),
 		"elite":not Menagerie.boss(enemy) and (elite or enemy in range(30,48)),
 		"seed":posmod(battle_seed,2147483646)+1,
-		"relics":[], "draw":run_data.deck.duplicate(), "discard":[], "hand":[], "spent":[], "gone":[],
+		"relics":[], "draw":run_data.deck.duplicate(), "discard":[], "hand":[], "spent":[], "gone":[], "returning":[],
 		"stamps":[], "bonus_gold":0, "outcome":"", "phase":1, "pturn":0, "turn":0,
 		"block":0, "foe_block":0, "energy":0, "resource":0, "rage":0, "pow":0,
 		"weak":0, "open":0, "temp":0, "next":0, "extra":0, "future":0, "slow":0,
@@ -40,14 +45,19 @@ func start(run_data:Dictionary, enemy:int, elite:bool, battle_seed:int):
 		"speed":0, "case":0, "inkling":0, "plate":0, "rust":0, "dock":0, "mist":0,
 		"drip":0, "chime":0, "den":0, "zero":0, "swing":0, "stars":0,
 		"hurt":false, "clean":false, "used":[], "triggers":0, "total_played":0,
-		"sent":"", "delivered":"", "receipt":false, "reply_used":false
+		"sent":"", "delivered":"", "receipt":false
 	}
+	if s.enemy==Seal.ID:s.street=run_data.get("path",[0])[0]
+	# 按此战出发时的站点锁定招式。早期的战中存档没有这个字段，沿用原招。
+	if Trial.current(s) and s.chapter==1 and run_data.get("floor",0)>=2 and not s.elite and enemy in [0,1,4]:
+		s.patrol=true
+	if Trial.current(s) and s.enemy!=Seal.ID and (s.chapter>1 or s.base_enemy>=11 or s.elite or run_data.get("floor",0)>=2):
+		s.hazards=true
 	Arts.setup(s, run_data)
 	Weave.setup(s)
 	PowerSet.setup(s)
 	Rel.setup(s)
 	Orders.setup(s)
-	Meter.start(s,run_data)
 	for r in run_data.relics:
 		s.relics.append(int(r))
 	for metric in METRICS:
@@ -55,7 +65,7 @@ func start(run_data:Dictionary, enemy:int, elite:bool, battle_seed:int):
 	s.foe_max = Foes.max_health(s)
 	s.foe_hp = s.foe_max
 	Formation.start(s,run_data)
-	s.open = 2 if _has(16) else 0
+	s.open = book.values.hook if _has(16) else 0
 	_shuffle()
 	# Offer the introductory three-color combo on the first encounter only.
 	for suit in (3 if run_data.get("wins",0)==0 and s.chapter==1 else 0):
@@ -92,8 +102,23 @@ func _receive(id:String, stars_before:int):
 		s.delivered = s.draw.pop_at(index)
 		s.draw.append(s.delivered)
 
+func _has_next_battle()->bool:
+	return s.enemy!=Seal.ID and (s.base_enemy<15 or (s.chapter==3 and s.difficulty==5 and Trial.current(s)))
+
 func _can_mail() -> bool:
-	return s.outcome=="" and s.base_enemy<15 and s.sent=="" and s.energy>=1 and not s.hand.is_empty()
+	if s.outcome!="" or not _has_next_battle() or s.sent!="" or s.energy<1:return false
+	for i in s.hand.size():
+		if Marks.can_touch(s,i):return true
+	return false
+
+func can_use(index:int)->bool:
+	return _can_play(index)
+
+func can_mail(index:int)->bool:
+	return Marks.can_touch(s,index) and _can_mail()
+
+func _take(index:int)->String:
+	return Marks.take(s,index)
 
 func aim(index:int)->bool:
 	if s.is_empty() or s.outcome!="" or s.sides.is_empty() or index not in range(s.sides.size()+1):
@@ -112,27 +137,32 @@ func _log_break():
 
 func mail_preview(index:int) -> String:
 	if s.outcome!="": return "战斗已结束。"
-	if s.base_enemy>=15: return "这是最后一战，无法寄往下一站。"
+	if not _has_next_battle(): return "这是最后一战，无法寄往下一站。"
 	if s.sent!="": return "本战已寄出「"+book.card(s.sent).name+"」。"
 	if index<0 or index>=s.hand.size(): return "请选择要寄出的手牌。"
+	if not Marks.can_touch(s,index):return Marks.reason(s,index)
 	if s.energy<1: return "投递需要1能量。"
-	return "花1能将「"+book.card(s.hand[index]).name+"」移出本战，得3盾。下战起手抽到它，首轮多1能。"
+	var flame="火星折返，主敌受12点穿盾伤。" if s.get("kindled",-1)==index and s.foe_hp>0 else ""
+	return "花1能将「"+book.card(s.hand[index]).name+"」移出本战，得3盾。"+flame+"下战起手抽到它，首轮多1能。"
 
 func mail(index:int) -> bool:
-	if not _can_mail() or index<0 or index>=s.hand.size():
+	if not can_mail(index):
 		return false
 	_previews.clear()
-	s.sent = s.hand.pop_at(index)
+	var fire=s.get("kindled",-1)==index and s.foe_hp>0
+	s.sent = _take(index)
 	s.gone.append(s.sent)
 	s.energy -= 1
 	s.combo = ""
 	s.last_break=""
 	_shield(3)
 	Rel.mail(self)
+	if fire:_damage(Marks.SINGE,true,0)
+	Foes.update_stars(s,book)
 	_track_energy()
 	if s.outcome=="win":
 		_count_counter()
-	s.log = "已寄「"+book.card(s.sent).name+"」 · 护盾+3，下战首轮多1能"
+	s.log = "已寄「"+book.card(s.sent).name+"」 · 护盾+3，下战首轮多1能"+(" · 回火12伤" if fire else "")
 	_log_break()
 	return true
 
@@ -142,21 +172,11 @@ func rules() -> String:
 func save_data() -> Dictionary:
 	return s.duplicate(true)
 
-func intercept_info()->Dictionary:
-	return Intercept.info(self)
-
-func intercept(target:int)->bool:
-	if not Intercept.apply(self,target):return false
-	_track_energy()
-	_previews.clear()
-	if s.outcome=="win":_count_counter()
-	_log_break()
-	return true
-
 func ability_info() -> Dictionary:
 	return Arts.info(self)
 
 func ability(index:int) -> bool:
+	var energy_before=s.energy
 	var prior=s.last_break
 	s.last_break=""
 	_count_hits=true
@@ -166,7 +186,8 @@ func ability(index:int) -> bool:
 		s.last_break=prior
 		return false
 	PowerSet.art(self,index)
-	Rel.ability(self,index)
+	Rel.ability(self,index,energy_before)
+	Foes.update_stars(s,book)
 	_track_energy()
 	_previews.clear()
 	if s.outcome=="win":
@@ -177,13 +198,19 @@ func ability(index:int) -> bool:
 func load_data(data: Dictionary) -> bool:
 	if not Trial.whole_number(data.get("difficulty")) or not Trial.whole_number(data.get("hero")):return false
 	if not data.get("old_course",false) is bool or (data.get("old_course",false) and int(data.difficulty) not in [0,1,4]):return false
+	if not Trial.whole_number(data.get("rules",6)) or int(data.get("rules",6)) not in [6,7]:return false
 	var saved = _restore(data)
-	saved.merge({"sent":"","delivered":"","receipt":false,"reply_used":false})
+	# Old mid-turn saves already contain the health, hand, and stamp
+	# changes of the retired letter. Never pay, undo or replay that action.
+	if saved.has("intercepted") and str(saved.get("log","")).begins_with("自拆"):saved.log=""
+	if saved.has("intercepted") and str(saved.get("log","")).begins_with("撕去"):saved.log=""
+	for key in ["reply_used","tide","tide_bursts","intercepted"]:saved.erase(key)
+	saved.merge({"returning":[]})
+	saved.merge({"sent":"","delivered":"","receipt":false,"rules":6})
 	Arts.setup(saved)
 	Weave.setup(saved)
 	Rel.setup(saved)
 	Orders.setup(saved)
-	if not Meter.restore(saved):return false
 	if not saved.get("enemy") is int or not Menagerie.legal(saved.enemy):return false
 	saved.base_enemy=Menagerie.base(saved.enemy)
 	for metric in METRICS:
@@ -194,6 +221,7 @@ func load_data(data: Dictionary) -> bool:
 	if not _valid(saved) or not Arts.valid(saved):
 		return false
 	if not Master.valid(saved):return false
+	if not Foes.valid_stars(saved,book):return false
 	if not saved.has("energy_capacity"):
 		# Old saves did not record peaks. Recover guaranteed opening bonuses
 		# without counting refunded cards twice or altering playable energy.
@@ -205,7 +233,6 @@ func load_data(data: Dictionary) -> bool:
 		return false
 	else:
 		saved.energy_capacity=maxi(saved.energy_capacity,saved.energy)
-	if not Intercept.valid(saved):return false
 	if not PowerSet.restore(saved,Powers.active(book,saved)):
 		return false
 	if saved.draw.is_empty() or saved.draw.back()!=saved.known_top:
@@ -215,6 +242,8 @@ func load_data(data: Dictionary) -> bool:
 	return true
 
 func _valid(d:Dictionary) -> bool:
+	if d.has("patrol") and (not d.patrol is bool or not Trial.current(d) or d.get("chapter")!=1 or d.get("elite")!=false or d.get("enemy") not in [0,1,4]):
+		return false
 	for key in ["hero","hp","max_hp","chapter","difficulty","enemy","seed","bonus_gold","phase",
 			"pturn","turn","block","foe_block","foe_hp","foe_max","energy","resource","rage","pow",
 			"weak","open","temp","next","extra","future","slow","hold","stay","delay","repeat",
@@ -222,15 +251,20 @@ func _valid(d:Dictionary) -> bool:
 			"zero","swing","stars","triggers","total_played","cut","played","last","free","combos",
 			"flashes","chimes","bells","taken","scales","need","ticks"]:
 		if not (d.get(key) is int): return false
-	for key in ["elite","clean","hurt","receipt","used_block","first_hit","reply_used"]:
+	for key in ["elite","clean","hurt","receipt","used_block","first_hit"]:
 		if not (d.get(key) is bool): return false
 	for key in ["log","combo","sent","delivered"]:
 		if not (d.get(key) is String): return false
-	for key in ["relics","used","draw","discard","hand","spent","gone","stamps","seen","suits","plan","order"]:
+	for key in ["relics","used","draw","discard","hand","spent","gone","returning","stamps","seen","suits","plan","order"]:
 		if not (d.get(key) is Array): return false
-	if d.hero not in range(4) or not Menagerie.legal(d.enemy) or d.chapter not in range(1,4) or d.difficulty not in range(6):
+	if d.hero not in range(4) or not Menagerie.legal(d.enemy) or d.chapter not in range(1,5) or d.difficulty not in range(6):
 		return false
-	if d.get("outcome") not in ["","win","lose"] or d.turn<1 or d.pturn<1 or d.phase not in [1,2]:
+	if (d.enemy==Seal.ID)!=(d.chapter==4):return false
+	if d.enemy==Seal.ID:
+		if not Trial.current(d) or d.difficulty!=5 or d.get("street") not in range(3) or d.elite or d.foe_max!=Seal.HP:return false
+		if not d.get("stamp_in_ink",false) is bool or d.phase not in [1,2,3]:return false
+	elif d.phase not in [1,2] or d.has("street") or d.has("stamp_in_ink"):return false
+	if d.get("outcome") not in ["","win","lose"] or d.turn<1 or d.pturn<1:
 		return false
 	if d.hp<0 or d.hp>d.max_hp or d.foe_hp<0 or d.foe_hp>d.foe_max or d.energy<0 or d.seed<=0:
 		return false
@@ -241,16 +275,41 @@ func _valid(d:Dictionary) -> bool:
 	for key in ["extra_turn","extra_once"]:
 		if not d[key] is Array:return false
 	for i in d.relics + d.used + d.extra_turn + d.extra_once:
-		if i not in range(78): return false
+		if i not in range(Foundation.RELICS): return false
+		if (Rel.Gifts.valid(i) or Rel.Shore.is_gift(i)) and i not in d.relics:return false
 	for value in d.stamps + d.order + d.seen:
 		if value not in range(3): return false
 	for n in d.suits:
 		if not (n is int) or n<0: return false
-	for id in d.hand + d.draw + d.discard + d.spent + d.gone:
+	if not d.has("last_attack") or not Marks.valid(d,book):return false
+	for id in d.hand:
+		if id!=Marks.Wet and not book.is_card(id,d.hero):return false
+	for id in d.draw + d.discard + d.spent + d.gone:
 		if not book.is_card(id,d.hero): return false
+	if not d.get("three_this_turn",false) is bool:return false
+	if d.enemy==Seal.ID and d.get("kept_suits")!=Seal.remaining(d.hand,book):return false
+	if d.has("recent_blade"):
+		if not book.is_card(d.recent_blade,0) or Links.last_blade(d)=="" or d.played<=0:return false
+		var blade=book.card(d.recent_blade)
+		if blade.kind=="power" or blade.fx.any(func(op):return op[0]=="ex"):return false
+	if not d.returning.is_empty():
+		var unclaimed=d.spent.duplicate()
+		var berths=0
+		if d.hero==1:
+			for gone in d.gone:
+				if book.card(gone).fx.any(func(op):return op[0]=="stow"):berths+=1
+		for id in d.returning:
+			if id not in unclaimed:return false
+			var face=book.card(id)
+			if not face.fx.any(func(op):return op[0]=="returnhand"):
+				if berths<=0 or face.cost<=0:return false
+				berths-=1
+			unclaimed.erase(id)
 	if d.sent!="" and d.sent not in d.gone: return false
 	if d.delivered!="" and not book.is_card(d.delivered,d.hero): return false
 	if not (d.played_colors is Array and d.last_attack is Dictionary and d.combo_strike is bool):return false
+	if d.last_attack.has("rewind") and (not d.last_attack.rewind is bool or d.enemy!=14 or not Trial.current(d)):return false
+	if d.last_attack.has("second_order") and (d.last_attack.second_order!=true or d.phase!=2 or d.enemy not in [12,101] or not Trial.current(d)):return false
 	for suit in d.played_colors:
 		if suit not in range(3):return false
 	for key in ["paid_sum","impacts","heavy_count"]:
@@ -311,25 +370,26 @@ func _draw(count:int):
 
 static func _opening_energy(d:Dictionary)->int:
 	var bonus=(0 in d.relics and d.turn==1) or (12 in d.relics and d.turn%3==0)
-	return Foundation.BASE_ENERGY+int(bonus)
+	return Foundation.BASE_ENERGY+int(bonus)+int(d.turn==1 and d.get("street",-1)==2)
 
 # Display the high water mark of a settled turn. It never limits a refund or
 # pays for a card. Observe whole actions, including bell and postmark procs.
 func _track_energy():
+	if s.enemy==Seal.ID:s.kept_suits=Seal.remaining(s.hand,book)
 	s.energy_capacity=maxi(s.energy_capacity,s.energy)
 
 func _begin():
 	s.turn += 1
-	s.erase("intercepted")
-	s.reply_used=false
 	Arts.reset(s)
 	s.energy = _opening_energy(s)+s.future
 	s.future = 0
 	s.cut = 0
+	s.erase("three_this_turn")
 	s.temp = 0
 	Master.begin(s)
 	s.played = 0
 	s.last = -1
+	s.erase("recent_blade")
 	s.free = 0
 	s.combo = ""
 	s.combos = 0
@@ -345,6 +405,7 @@ func _begin():
 	Foes.begin(s)
 	if s.rust+s.mist>0:
 		_gain(s.rust+s.mist)
+	if s.turn==1 and s.get("street",-1)==0:_shield(14)
 	if s.turn==1 and _has(6):
 		_shield(12)
 	if _has(21) and (s.turn==1 or s.clean):
@@ -352,11 +413,17 @@ func _begin():
 	_shield(s.slow)
 	s.slow = 0
 	if _has(22) and Formation.armor(s,s.target)>0:
-		_damage(6,true)
+		_damage(book.values.needle,true)
 	if s.delay>0:
+		# Resolve the actual target after ink, thorns, guard and retargeting.
+		# A delayed strike and a reflection can hit two different bodies.
+		var at=s.target
+		var prior=Formation.hp(s,at)
 		_damage(s.delay,true)
+		var loss=prior-Formation.hp(s,at)
+		if loss>0 and s.turn>1:s.last_attack.deferred_hit={"index":at,"loss":loss,"down":prior==loss}
 	s.delay = 0
-	_draw(5 + int(_has(15)) + s.extra)
+	_draw(Marks.draw_quota(s,5 + int(_has(15)) + s.extra))
 	s.extra = 0
 	PowerSet.begin(self)
 	var stock=PowerSet.stock(s)
@@ -366,6 +433,9 @@ func _begin():
 	Arts.begin(self)
 	if sleeping and s.dream==0:PowerSet.dream_burst(self)
 	Rel.begin(self)
+	Marks.marked(s,book)
+	Foes.update_stars(s,book)
+	if s.enemy==Seal.ID:s.kept_suits=Seal.remaining(s.hand,book)
 	s.energy_capacity=s.energy
 
 func _heal(n:int):
@@ -378,6 +448,7 @@ func _damage(n:int,piercing:bool=false,against:int=-1):
 	var index=s.target if against<0 else against
 	if Formation.hp(s,index)<=0:return
 	if _count_hits:
+		if s.get("weakened",0)>0:n=maxi(1,floori(n*.75))
 		s.impacts+=1
 		if s.combos>0:s.combo_strike=true
 	var absorbed = 0 if piercing else mini(n,Formation.armor(s,index))
@@ -410,11 +481,14 @@ func _injury(n:int,piercing:bool=false,through:int=0):
 	n -= absorbed
 	if n<=0:
 		return
-	s.taken += n
+	# Only lost life can be mended. An emergency mask keeps its last point.
+	var saved=s.hp
 	s.hp = maxi(0,s.hp-n)
+	s.taken+=saved-s.hp
 	if s.hp==0:
 		if _first(10):
-			s.hp = 1
+			s.hp=1
+			s.taken-=1
 			_shield(15)
 		else:
 			s.outcome = "lose"
@@ -441,7 +515,7 @@ func _strike(base:int,times:int=1,piercing:bool=false):
 		var n = base+s.pow+s.temp+s.next
 		s.next = 0
 		if s.first_hit and _has(17):
-			n += 5
+			n += book.values.flag
 		s.first_hit = false
 		if s.open>0:
 			n = floori(n*1.5)
@@ -470,8 +544,8 @@ func _flash():
 	if s.outcome!="":
 		return
 	s.flashes += 1
-	_damage(10+s.speed)
-	_shield(3+s.case)
+	_damage(book.values.flash+s.speed)
+	_shield(book.values.guard+s.case)
 	_draw(s.inkling)
 	PowerSet.follow(s)
 
@@ -499,6 +573,7 @@ func _stamp(suit: int):
 			amount = 2 if s.stamps.count(i)==3 else 1
 	s.stamps.clear()
 	var pure = amount==2
+	if pure and s.enemy==Seal.ID:s.stamp_in_ink=true
 	s.combo = ["刃邮","潮邮","星邮","截击"][posmod(major,4)]
 	if amount==2:
 		s.combo = "纯"+s.combo
@@ -508,11 +583,16 @@ func _stamp(suit: int):
 	var previous_follow_up=s.combo_strike
 	s.combos += 1
 	s.triggers += 1
-	if s.enemy==15:
+	if s.enemy==15 and (not s.has("opening_stars") or Formation.broken(s,1)):
 		s.stars = maxi(0,s.stars-1)
 	Orders.after_combo(s)
 	Master.stamped(s,pure,major<0)
-	Meter.marked(self)
+	Marks.set_complete(self,major<0)
+	_pay_postmark(major,amount,pure)
+	# The mark discharge itself is not a follow-up hit.
+	s.combo_strike=previous_follow_up
+
+func _pay_postmark(major:int,amount:int,pure:bool):
 	if _has(18) and s.combos==1:
 		_draw(1)
 	match major:
@@ -524,6 +604,7 @@ func _stamp(suit: int):
 		_:
 			s.cut += 10*amount
 			s.total_3colors += 1
+			s.three_this_turn=true
 			if _first(11):
 				_heal(4)
 	_damage(s.combo_damage)
@@ -534,8 +615,6 @@ func _stamp(suit: int):
 	Rel.combo(self,major)
 	if s.feather<old_feather:PowerSet.spent(self,old_feather)
 	PowerSet.combo(self,pure,major<0)
-	# The mark discharge itself is not a follow-up hit.
-	s.combo_strike=previous_follow_up
 
 func _when(test:String) -> bool:
 	match test:
@@ -557,10 +636,10 @@ func _when(test:String) -> bool:
 		"heavy": return s.resource>=5
 		"bare": return s.block==0
 		"safe": return s.block>0
-		"cross": return s.cut>0
+		"cross": return s.get("three_this_turn",false)
 		"dry": return s.energy<=0
 		"tiny": return s.hand.size()<3
-	return Weave.when(s,test)
+	return Weave.when(s,test) or Couriers.when(s,test) or Harbour.when(s,test)
 
 func _effect(code:String,n:int,suit:int):
 	var stock=PowerSet.stock(s)
@@ -599,7 +678,11 @@ func _effect(code:String,n:int,suit:int):
 			for i in n:
 				_flash()
 		"bash": _strike(floori(s.block/2.0))
-		"slam": _strike(s.block)
+		"slam":
+			# A repeated blow is one discharge. Use the full value for all
+			# its hits, then let later cards and carry-over use the remainder.
+			_strike(s.block)
+			s.block=mini(s.block,SHIELD_AFTER_SLAM)
 		"ram":
 			var value = s.block
 			s.block = 0
@@ -630,30 +713,36 @@ func _effect(code:String,n:int,suit:int):
 		_:
 			if PowerSet.TERMS.has(code):
 				PowerSet.install(s,code,n)
-			elif not Weave.apply(self,code,n,suit):
+			elif not Weave.apply(self,code,n,suit) and not Couriers.apply(self,code,n,suit) and not Harbour.apply(self,code,n,suit) and not Links.apply(self,code,n,suit):
 				push_error("Unknown card effect "+code)
 	PowerSet.spent(self,stock,old_resource)
 
 func _can_play(index:int) -> bool:
-	return s.outcome=="" and index>=0 and index<s.hand.size() and book.card(s.hand[index]).cost<=s.energy
+	return s.outcome=="" and Marks.can_touch(s,index) and book.card(s.hand[index]).cost<=s.energy
 
-func reply_info(index:int)->Dictionary:
-	return Reply.info(self,index)
-
-func play(index:int,return_to_sender:bool=false) -> bool:
+func play(index:int) -> bool:
 	if not _can_play(index):
 		return false
-	if return_to_sender and not reply_info(index).get("enabled",false):return false
 	_previews.clear()
-	_play(index,return_to_sender)
+	_play(index)
 	_track_energy()
 	return true
 
-func _play(index:int,return_to_sender:bool=false):
+func _apply_card_print(card:Dictionary,color:int):
+	for fx in card.fx:
+		if fx[0]=="ex" or fx[2]=="left" or s.outcome!="" or not _when(fx[2]):continue
+		if fx[0]=="returnhand":
+			# A reservation points at one *spent* copy. It only moves to the
+			# next hand when this turn closes, never back into its own combo.
+			s.returning.append(card.id)
+		else:_effect(fx[0],fx[1],color)
+
+func _play(index:int):
 	var marks=s.impacts
+	var prior={"hand":s.hand.size(),"reserved":s.returning.size(),"combos":s.combos}
 	_count_hits=true
 	s.last_break=""
-	var id = s.hand.pop_at(index)
+	var id = _take(index)
 	var card = book.card(id)
 	var color = s.stance if s.hero==0 and s.stance>=0 else card.suit
 	Orders.note_card(s,card,color)
@@ -662,7 +751,6 @@ func _play(index:int,return_to_sender:bool=false):
 	var defense = s.block
 	var lost = s.hp
 	var old_flashes = s.flashes
-	var old_tide=s.tide_bursts
 	var old_bells = s.chimes
 	s.energy -= card.cost
 	s.combo = ""
@@ -677,12 +765,8 @@ func _play(index:int,return_to_sender:bool=false):
 		s.gone.append(id)
 	else:
 		s.spent.append(id)
-	if return_to_sender:
-		Reply.send(self,card)
-	else:
-		for fx in card.fx:
-			if fx[0]!="ex" and s.outcome=="" and _when(fx[2]):
-				_effect(fx[0],fx[1],color)
+	var reserved_before=s.returning.size()
+	_apply_card_print(card,color)
 	PowerSet.after_text(self,card,color)
 	Arts.settle_stance(self)
 	# Resolve hero abilities after text, so the pre-play resource can be spent.
@@ -692,16 +776,16 @@ func _play(index:int,return_to_sender:bool=false):
 		if s.drip>0:
 			_gain(s.drip)
 		if _has(2) and s.suits[0]==0:
-			_damage(4)
+			_damage(book.values.seal)
 	if color==1:
 		_shield(s.plate)
 		if _has(9) and s.suits[1]==0:
-			_shield(4)
+			_shield(book.values.umbrella)
 	if color==2 and s.suits[2]==0:
 		if _has(1):
 			_draw(1)
 		if s.hero==2:
-			_gain(3)
+			_gain(book.values.ink)
 	if card.cost==0:
 		if s.hero==3:
 			_gain(1)
@@ -712,17 +796,22 @@ func _play(index:int,return_to_sender:bool=false):
 	s.played += 1
 	s.total_played += 1
 	s.suits[color] += 1
+	if s.hero==0 and color==0 and not exhaust and reserved_before==s.returning.size():
+		s.recent_blade=id
+	else:s.erase("recent_blade")
 	s.last = color
 	Foes.record_suit(s,color)
 	if s.played==4 and _has(20):
 		_damage(7)
 	_stamp(color)
-	Rel.played(self,card,color)
+	Rel.played(self,card,color,prior)
 	_count_hits=false
 	Master.played(s,id,s.impacts>marks)
+	Foes.update_stars(s,book)
+	if s.enemy==Seal.ID:s.kept_suits=Seal.remaining(s.hand,book)
 	var surge=Foes.surge_guard(s) if s.played==4 and s.outcome=="" else 0
 	s.foe_block+=surge
-	var effects = ["回函 · "+Reply.label(card) if return_to_sender else card.name]
+	var effects = [card.name]
 	var dealt=before-Formation.health_total(s)
 	if dealt>0:effects.append("伤%d"%dealt)
 	if defense<s.block:
@@ -735,7 +824,6 @@ func _play(index:int,return_to_sender:bool=false):
 		effects.append("响铃")
 	if s.combo!="":
 		effects.append(s.combo)
-	if s.tide_bursts>old_tide:effects.append(Meter.TITLES[s.hero])
 	if surge>0:
 		effects.append("潮甲+%d"%surge)
 	s.log = " · ".join(effects)
@@ -780,8 +868,6 @@ func _receive_hits(dmg:int,hits:int,index:int)->Dictionary:
 	var counter=0
 	var hp_lost=false
 	var pierced=0
-	dmg=Intercept.strength(s,index,dmg)
-	hits=Intercept.segments(s,index,hits)
 	for i in hits:
 		if dmg<=0 or s.outcome!="" or Formation.hp(s,index)<=0:break
 		count+=1
@@ -807,7 +893,7 @@ func _lead_status(hp_lost:bool):
 		"drain":
 			if hp_lost:
 				s.future -= 1
-				s.log += " · 麻痹"
+				s.log += " · 少1能"
 		"buff":
 			if Orders.can_buff(s):s.rage+=1
 			else:s.log+=" · 蓄势打断"
@@ -826,14 +912,16 @@ func _lead_status(hp_lost:bool):
 		"mask":
 			if s.need<s.order.size() and not Formation.broken(s,2):
 				s.future -= 1
-				s.log += " · 锁能"
+				s.log += " · 少1能"
 		"swallow": s.stars = 0
 	Orders.punish(self,hp_lost)
 
-func _enemy_action():
+func _enemy_action(shown:Dictionary={}):
 	var initial_hp=s.hp
 	var taken_before=s.taken
 	var main=s.foe_hp>0
+	var ambush=Marks.Orders.forecast(s,book)
+	var wounded=false
 	var dmg=Foes.attack(s) if main else 0
 	var actions=[]
 	var counter=0
@@ -842,15 +930,17 @@ func _enemy_action():
 	var main_kind=Orders.kind(s.plan[3])
 	s.log=""
 	if main:
-		var stats=_receive_hits(dmg,s.plan[1],0)
+		var action=Seal.live_plan(s) if s.enemy==Seal.ID else Pace.live(s)
+		if Formation.squad(s):shown[0]=dmg
+		var stats=_receive_hits(dmg,action[1],0)
+		wounded=stats.hp_lost
 		engaged=stats.count>0
 		counter=stats.counter
 		reflected_kill=s.foe_hp==0
 		var entry={"index":0,"id":s.enemy,"kind":main_kind,"hits":stats.count,
 			"per_hit":dmg,"reflected":stats.counter,"interrupted":dmg==0 and s.plan[0]>0,
-			"intent":Foes.describe(s.plan,dmg)}
+			"intent":Foes.describe(action,dmg)}
 		if stats.pierced>0:entry.pierced=stats.pierced
-		Intercept.describe(s,0,entry,true)
 		s.log=entry.intent
 		if s.outcome=="" and s.foe_hp>0:_lead_status(stats.hp_lost)
 		entry.loss=maxi(0,initial_hp-s.hp)
@@ -860,8 +950,7 @@ func _enemy_action():
 		for i in range(1,s.sides.size()+1):
 			if s.outcome!="":break
 			if Formation.hp(s,i)<=0:continue
-			var extra=Formation.resolve(self,i)
-			Intercept.describe(s,i,extra,true)
+			var extra=Formation.resolve(self,i,shown)
 			actions.append(extra)
 			engaged=engaged or extra.hits>0
 			counter+=extra.reflected
@@ -875,14 +964,17 @@ func _enemy_action():
 		Rel.after_attack(self)
 		PowerSet.after_attack(self)
 	var first=actions[0] if not actions.is_empty() else {"kind":main_kind,"hits":0,"per_hit":0,"interrupted":true}
+	var winding=Pace.winds(s)
 	s.last_attack={"kind":first.kind,"hits":first.hits,"per_hit":first.per_hit,
 		"loss":maxi(0,initial_hp-s.hp),"reflected":counter,"ink":0,
 		"interrupted":first.interrupted,"ink_kill":false,"reflected_kill":reflected_kill or s.outcome=="win",
 		"actions":actions}
+	if not ambush.is_empty():s.last_attack.hazard=Marks.contact(s,ambush,wounded)
+	if winding:s.last_attack["rewind"]=true
 	if first.has("pierced"):s.last_attack.pierced=first.pierced
 	if first.has("hit_values"):s.last_attack.hit_values=first.hit_values.duplicate()
 
-func _resolve_turn():
+func _resolve_turn(shown:Dictionary={}):
 	var ink=mini(s.resource,Formation.hp(s,s.target)) if s.hero==2 else 0
 	var ink_target=s.target
 	var killed=false
@@ -895,10 +987,35 @@ func _resolve_turn():
 				"loss":0,"reflected":0,"ink":ink,"interrupted":true,"ink_kill":true,
 				"reflected_kill":false,"ink_target":ink_target,"actions":[]}
 			return
-	_enemy_action()
+	_enemy_action(shown)
 	s.last_attack.ink=ink
 	s.last_attack.ink_target=ink_target
 	s.last_attack.ink_kill=killed
+
+# Only cards physically left in hand can grant their end-of-turn text.
+# A mailed card, a paid card and a card moved to the deck all forfeit it.
+func _pass_hand():
+	Marks.pass_hand(s)
+	for slot in s.hand.size():
+		if slot==s.get("sealed",-1):continue
+		var id=s.hand[slot]
+		var card=book.card(id)
+		for fx in card.fx:
+			if fx[2]=="left":_effect(fx[0],fx[1],card.suit)
+	s.discard.append_array(s.hand)
+	s.hand.clear()
+	s.erase("sealed")
+	var overflow=[]
+	for id in s.returning:
+		s.spent.erase(id)
+		if s.hand.size()<Book.HAND_LIMIT:s.hand.append(id)
+		else:overflow.push_front(id)
+	if not overflow.is_empty():
+		s.draw.append_array(overflow)
+		s.known_top=s.draw.back()
+	s.returning.clear()
+	s.discard.append_array(s.spent)
+	s.spent.clear()
 
 func end_turn() -> bool:
 	if s.outcome!="":
@@ -928,14 +1045,11 @@ func end_turn() -> bool:
 	s.weak = maxi(0,s.weak-1)
 	if _has(23) and s.energy>0:
 		s.future += 1
-	s.discard.append_array(s.hand)
-	s.discard.append_array(s.spent)
-	s.hand.clear()
-	s.spent.clear()
+	_pass_hand()
 	var phase = s.phase
 	_begin()
 	if phase!=s.phase:
-		s.log = book.enemy(s.enemy).name+" · 第二阶段！"+s.log
+		s.log = book.enemy(s.enemy).name+(" · "+Seal.STEPS[s.phase-1]+"。 " if s.enemy==Seal.ID else " · 第二阶段！")+s.log
 	return true
 
 # Project using the actual enemy sequence. This includes multi-hit counters,
@@ -945,16 +1059,29 @@ func _project_loss() -> int:
 		return 0
 	var old = s
 	s = s.duplicate(true)
-	_resolve_turn()
+	# Capture the order as each actor starts. Prior ink, thorns or a fallen
+	# partner may change it. Do not reveal truncated hits or projected HP.
+	_previews[-3]={}
+	_resolve_turn(_previews[-3])
 	var loss = maxi(0,old.hp-s.hp)
+	_previews[-2]=s.last_attack.get("hazard",{}).duplicate()
+	# A fatal exchange can end before a mark is applied. It never counts as a counter.
+	if s.outcome=="lose":_previews[-2].ended=true
 	s = old
 	return loss
 
 func preview(index:int) -> String:
 	if s.outcome!="" or index<0 or index>=s.hand.size():
 		return ""
+	if not Marks.can_touch(s,index):return Marks.reason(s,index)
 	if not _can_play(index):
 		return "能量不足，还差%d点。"%(book.card(s.hand[index]).cost-s.energy)
+	# An unplayed toss must not reveal the seeded roll by way of the preview.
+	# Only a face the player has already seen makes a read predictable.
+	for fx in book.card(s.hand[index]).fx:
+		if fx[0]=="read_coin" and not Couriers.when(s,"shown"):
+			return "未亮牌顶，伤或盾各占一半。"
+		if fx[0]=="coin":return "每次随机，伤或盾各占一半。"
 	if _previews.has(index):
 		return _previews[index]
 	var old = s
@@ -970,7 +1097,6 @@ func preview(index:int) -> String:
 	else:
 		if s.combo!="":
 			details.append(s.combo)
-		if s.tide_bursts>old.tide_bursts:details.append(Meter.TITLES[s.hero])
 		if s.last_break!="":details.append(s.last_break)
 		var damage=Formation.health_total(old)-Formation.health_total(s)
 		var armor=Formation.armor(old,old.target)-Formation.armor(s,old.target)
@@ -978,13 +1104,20 @@ func preview(index:int) -> String:
 		elif armor>0:details.append("破盾%d"%armor)
 		if s.block>old.block:
 			details.append("盾+%d"%(s.block-old.block))
+		var link=Links.note(book,old,s,index)
+		if link!="":details.append(link)
 		if details.is_empty():details.append(book.card(old.hand[index]).name)
 	s = old
 	_previews[index] = " · ".join(details)
 	return _previews[index]
 
-func _buffs() -> Array:
+func _buffs(waiting:Array) -> Array:
 	var entries = []
+	if s.get("fragile",0)>0:entries.append("易伤 · 本轮敌人每段攻击提高25%，向上取整。")
+	if s.get("weakened",0)>0:entries.append("虚弱 · 本轮打牌造成的每段伤害降低25%，最低1点。反击、轮末墨伤不受影响。")
+	if s.has("sealed"):entries.append("锁牌 · 「"+book.card(s.hand[s.sealed]).name+"」无法打出或寄走，留手也不生效。集齐一组邮戳解锁。")
+	if Marks.Wet in s.hand:entries.append("湿信 · 这封信沾水了。三色截击可洗去并补抽1张，留到轮末会散去。")
+	if s.has("singed"):entries.append("已烧毁 · "+NextHand._titles(book,s.singed)+"。下一战归还。")
 	if not s.sides.is_empty():
 		if Formation.squad(s):
 			entries.append("合击 · 点击敌人切换目标。消灭全队才能取胜。")
@@ -996,7 +1129,7 @@ func _buffs() -> Array:
 		entries.append("多段伤害在击破后自动转向存活目标。反击回敬攻击者，墨伤落在结束时选中的目标。")
 	match s.hero:
 		0:
-			entries.append("追斩 · 再蓄%d锋，造成%d伤并得%d盾。"%[4-s.resource,10+s.speed,3+s.case])
+			entries.append("追斩 · 再蓄%d锋，造成%d伤并得%d盾。"%[4-s.resource,book.values.flash+s.speed,book.values.guard+s.case])
 			if s.inkling>0:
 				entries.append("追风 · 本战每次追斩抽%d张。"%s.inkling)
 		1:
@@ -1012,7 +1145,7 @@ func _buffs() -> Array:
 		2:
 			entries.append("墨潮 · 敌人行动前先受%d穿盾伤。"%s.resource)
 			if s.suits[2]==0:
-				entries.append("落墨 · 本轮首张星牌施3墨。")
+				entries.append("落墨 · 本轮首张星牌施%d墨。"%book.values.ink)
 			if s.mist>0:
 				entries.append("梦雾 · 本战每轮开始施%d墨。"%s.mist)
 			if s.drip>0:
@@ -1039,7 +1172,7 @@ func _buffs() -> Array:
 	if s.temp+s.pow>0:
 		entries.append("力量 · 本轮每段牌击多%d伤。"%(s.temp+s.pow))
 	if s.next>0:
-		entries.append("蓄力 · 下一次牌击加%d伤。"%s.next)
+		entries.append("下击 · 下一次牌击加%d伤。"%s.next)
 	if s.future!=0:
 		entries.append("调度 · 下轮能量%+d。"%s.future)
 	if s.extra>0:
@@ -1067,7 +1200,9 @@ func _buffs() -> Array:
 	if s.awakening>=0:entries.append(book.talent(s.hero,2,s.awakening).name+" · "+book.talent(s.hero,2,s.awakening).text)
 	entries.append_array(Arts.buffs(s))
 	entries.append_array(Weave.buffs(s))
-	entries.insert(1,Meter.description(s))
+	if not waiting.is_empty() or not s.returning.is_empty():
+		var pending=NextHand.detail(book,waiting,s.returning)
+		for i in range(pending.size()-1,-1,-1):entries.insert(1,pending[i])
 	return entries
 
 func view() -> Dictionary:
@@ -1077,7 +1212,9 @@ func view() -> Dictionary:
 	if s.pow+s.temp>0: status.append("力%d"%(s.pow+s.temp))
 	if s.hold>0: status.append("留盾%d"%s.hold)
 	if s.future!=0: status.append("下轮能%+d"%s.future)
-	if s.next>0: status.append("蓄%d"%s.next)
+	if s.next>0: status.append("下击+%d"%s.next)
+	if s.extra>0:status.append("下轮抽+%d"%s.extra)
+	if s.returning:status.append("收回%d"%s.returning.size())
 	if s.feather>0: status.append("羽%d"%s.feather)
 	if s.ash>0: status.append("烬%d"%s.ash)
 	if s.chips>0: status.append("筹%d"%s.chips)
@@ -1090,45 +1227,56 @@ func view() -> Dictionary:
 	var gauge = RESOURCE[s.hero]+" "+str(s.resource)
 	if s.hero==0: gauge+="/4"
 	if s.hero==3: gauge+="/4"
-	var dmg = Foes.attack(s)
+	var contact=Pace.at_contact(s,book)
+	var dmg = Foes.attack(contact)
+	var live=Seal.live_plan(s) if s.enemy==Seal.ID else Pace.live(contact)
 	if s.outcome!="":
 		_previews[-1]=0
 	elif not _previews.has(-1):
 		_previews[-1] = _project_loss()
+	var shown=_previews.get(-3,{}) if s.outcome=="" else {}
+	dmg=shown.get(0,dmg)
+	var hazard=Marks.current(contact,book,_previews.get(-2,{}))
+	var hand_left=[]
+	for i in s.hand.size():
+		if not Marks.can_touch(s,i):continue
+		if i==s.get("kindled",-1) and hazard.get("pending",false):continue
+		hand_left.append(s.hand[i])
+	var waiting=NextHand.pending(book,hand_left) if s.outcome=="" else []
 	var result = {"hand":s.hand.duplicate(), "hero":s.hero,"hp":s.hp,"max_hp":s.max_hp,
 		"block":s.block,"enemy":s.enemy,"base_enemy":s.base_enemy,"foe_hp":s.foe_hp,"foe_max":s.foe_max,
 		"impacts":s.impacts,
-		"tide":s.tide,"tide_max":Meter.MAXIMUM,"tide_bursts":s.tide_bursts,
-		"tide_name":Meter.TITLES[s.hero],"tide_text":Meter.EFFECTS[s.hero],
+		"recent_blade":Links.last_blade(s),"returning":s.returning.duplicate(),"future":s.future,"extra":s.extra,"slow":s.slow,"delay":s.delay,
+		"known_top":s.known_top if s.draw and s.draw.back()==s.known_top else "",
 		"foe_block":s.foe_block,"energy":s.energy,"energy_capacity":s.energy_capacity,
 		"turn":s.turn,"draw":s.draw.size(),
 		"discard":s.discard.size(),"spent":s.spent.size(),"stamps":s.stamps.duplicate(),
 		"resource":gauge,"status":" ".join(status),"foe_status":" ".join(other),
-		"intent":Foes.describe(s.plan,dmg),"next_intent":Foes.forecast(s),
-		"mechanic":Foes.hint(s,book),"phase":s.phase,"log":s.log,
+		"intent":Foes.describe(live,dmg),"next_intent":Foes.forecast(contact),
+		"mechanic":Foes.hint(contact,book),"phase":s.phase,"log":s.log,
 		"outcome":s.outcome,"bonus_gold":s.bonus_gold,"combo":s.combo,
 		"incoming":_previews[-1],
-		"combo_count":s.triggers,"plays":s.total_played,
+		"combo_count":s.triggers,"plays":s.total_played,"flashes":s.flashes,"chimes":s.chimes,
 		"marks":s.seen.duplicate(),"order":s.order.slice(s.need),"ticks":s.ticks,
 		"played":s.played,"stars":s.stars,"scales":s.scales,"ban":Foes.forbidden(s),
-		"pattern":s.plan[3],"hits":s.plan[1],"per_hit":dmg,"cut":s.cut,
+		"pattern":s.plan[3],"hits":live[1],"per_hit":dmg,"cut":s.cut,"three_this_turn":s.get("three_this_turn",false),
 		"attack_kind":Orders.kind(s.plan[3]),"mechanic_progress":Orders.progress(s),
 		"next_danger":Orders.is_warning(Foes.upcoming(s)),"phase_warning":Foes.shifting(s),
-		"last_attack":s.last_attack.duplicate(true),
-		"buffs":_buffs(),
+		"last_attack":s.last_attack.duplicate(true),"threat":hazard,
+		"sealed":s.get("sealed",-1),"kindled":s.get("kindled",-1),
+		"fragile":s.get("fragile",0),"weakened":s.get("weakened",0),
+		"buffs":_buffs(waiting),"waiting":waiting,
 		"stance":s.stance, "art_count":s.art_count,"art_used":s.art_used,
 		"cargo":s.cargo,"dream":s.dream,"dream_age":s.dream_age,"luck":s.luck,"win_bet":s.win_bet,
-		"sent":s.sent,"delivered":s.delivered,"can_mail":_can_mail(),"reply_used":s.reply_used}
-	result.intercept=intercept_info()
-	Intercept.describe(s,0,result)
-	var first_pierce=mini(Trial.piercing(s),result.per_hit)
+		"sent":s.sent,"delivered":s.delivered,"can_mail":_can_mail(),"last_battle":not _has_next_battle()}
+	if s.enemy==Seal.ID:
+		result.ink_colors=Seal.hits_by_colour(s)
+		result.kept_suits=s.kept_suits.duplicate()
+		result.pure_stamp=s.get("stamp_in_ink",false)
+	var first_pierce=mini(Trial.piercing(contact),result.per_hit)
 	if s.foe_hp>0 and first_pierce>0 and result.hits>0:
 		result.intent+=" · 首击穿盾%d"%first_pierce
-	result.targets=Formation.describe(s,book,result)
-	if not result.targets.is_empty():
-		if result.has("hit_values"):result.targets[0].hit_values=result.hit_values.duplicate()
-		for i in range(1,result.targets.size()):
-			Intercept.describe(s,i,result.targets[i])
+	result.targets=Formation.describe(s,book,result,shown)
 	result.powers=Powers.active(book,s)
 	result.target=s.target
 	result.wind_goal=Formation.wind_goal(s)

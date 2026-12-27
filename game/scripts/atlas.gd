@@ -1,6 +1,8 @@
 extends RefCounted
 ## 航路、海域与信件共用纸张纤维和铜件。墨迹与地形按海域预印，航迹根据本局选择描绘。
 const Fight=preload("res://scripts/fight.gd")
+const Shore=preload("res://scripts/shore_return.gd")
+const ALONGSHORE=["kite_story","shore_story"]
 const INK = Color("302720")
 const COAST = Color("2c534f")
 const BLUE = Color("183b42")
@@ -501,6 +503,35 @@ func _geo(tall:bool):
 	_charts[tall]=ImageTexture.create_from_image(im)
 	return _charts[tall]
 
+static func port_choice(p,index:int)->bool:
+	# Number keys use chart positions, not the compact list of reachable
+	# options. Enter can only depart from a numbered preview on this row.
+	if p.screen!="run" or p.modal not in ["","port"] or p.v.d.get("stage")!="map":return false
+	var d=p.v.d
+	if d.floor<0 or d.floor>=d.rows.size():return false
+	var row=d.rows[d.floor]
+	var depart=index==-1
+	if depart:
+		if p.modal!="port" or p.overlay_index<0:return false
+		index=p.overlay_index
+	if index<0 or index>=row.size():return false
+	var options=p.v.info().options
+	for n in options.size():
+		var opt=options[n]
+		if opt.arg!=index or opt.action!="voy_node" or not opt.get("enabled",true):continue
+		if depart:
+			if not is_same(row[index],p.port_tip):return false
+			p.close_overlay()
+			p.act("choose",n)
+		else:
+			if p.modal=="":p.act("port",d.floor*10+index)
+			else:p.port_tip=row[index]
+			if p.modal!="port":return false
+			p.overlay_index=index
+		p.queue_redraw()
+		return true
+	return false
+
 func _pt(row:int,col:int,n:int,total:int,tall:bool) -> Vector2:
 	var sign_col=float(col)-(n-1)*.5
 	var t=float(row)/(total-1)
@@ -508,8 +539,13 @@ func _pt(row:int,col:int,n:int,total:int,tall:bool) -> Vector2:
 		var x=450+sign_col*265+sin(row*2.13+1.4)*38
 		var y=230+848*t+sin(row*3.8+col*1.87)*7
 		return Vector2(x,y)
-	var x=134+1328*t+sin(row*4.61+col*3.02)*14
-	var y=414+sign_col*155+sin(row*1.7+col*.78)*24
+	# Keep one axis per station. A row must not wander into a neighbour's
+	# text or input area even on a chart with three berths at all nine forks.
+	var x=134+1328*t+sin(row*4.61)*6
+	if total>=10:
+		x=119.+149.3*row+sin(row*4.61)*2.
+		if row==total-1:x+=14.
+	var y=417+sign_col*(159. if n==3 else 211.)+sin(row*1.7)*8.
 	return Vector2(x,y)
 
 func _trail(p,a:Vector2,b:Vector2,tall:bool,mode:int):
@@ -535,102 +571,80 @@ func _trail(p,a:Vector2,b:Vector2,tall:bool,mode:int):
 		var y=v.orthogonal()*.7
 		p.poly(PackedVector2Array([m+v,m-v+y,m-v*.65,m-v-y]),color)
 
-func _glyph(p,c:Vector2,kind:String,col:Color):
-	if kind=="dock":
-		p.draw_arc(c-Vector2(0,14),5,0,TAU,20,col,2.8,true)
-		p.line(c-Vector2(0,9),c+Vector2(0,16),col,3.8)
-		p.line(c-Vector2(10,6),c+Vector2(10,-6),col,3.4)
-		p.draw_arc(c-Vector2(0,2),18,0,PI,24,col,3.3,true)
-		for k in [-1,1]:
-			var v=c+Vector2(17*k,-1)
-			p.poly(PackedVector2Array([v+Vector2(0,-7),v+Vector2(-6,4),v+Vector2(6,4)]),col)
-	elif kind=="ferry":
-		p.poly(PackedVector2Array([c+Vector2(-20,6),c+Vector2(20,6),c+Vector2(11,15),c+Vector2(-11,15)]),col)
-		p.line(c-Vector2(2,20),c+Vector2(-2,8),col,2.6)
-		p.poly(PackedVector2Array([c+Vector2(-5,-14),c+Vector2(-5,2),c+Vector2(-18,2)]),col)
-		p.poly(PackedVector2Array([c+Vector2(2,-18),c+Vector2(2,2),c+Vector2(17,2)]),col)
-	elif kind=="event":
-		p.icon_mail(c,41,col)
-		p.dot(c+Vector2(0,6),6,SEAL)
-		p.draw_arc(c+Vector2(0,6),5,0,TAU,20,GILT,1.3,true)
-	elif kind=="camp":
-		for i in [-1,1]:
-			p.line(c+Vector2(-15,15*i*.34+14),c+Vector2(15,-15*i*.34+14),col,3.7)
-		p.poly(PackedVector2Array([c+Vector2(-14,-2),c+Vector2(-8,-10),c+Vector2(-6,-3),c+Vector2(3,-24),c+Vector2(6,-10),c+Vector2(14,-13),c+Vector2(13,4),c+Vector2(6,8),c+Vector2(-8,7)]),col)
-		p.poly(PackedVector2Array([c+Vector2(-5,7),c+Vector2(2,-7),c+Vector2(6,7)]),SEAL)
-	elif kind=="shop":
-		p.poly(PackedVector2Array([c+Vector2(-22,-1),c+Vector2(-15,-14),c+Vector2(15,-14),c+Vector2(22,-1)]),col)
-		for j in 5:
-			p.dot(c+Vector2((j-2)*8,0),4.3,col)
-			p.line(c+Vector2((j-2)*8.5-4,-1),c+Vector2((j-2)*6-3,-13),BLUE,1.2)
-		p.draw_rect(Rect2(c-Vector2(16,2),Vector2(32,18)),col,false,2.5,true)
-		p.draw_rect(Rect2(c+Vector2(-5,6),Vector2(11,10)),col)
-	elif kind=="chest":
-		p.draw_rect(Rect2(c-Vector2(19,11),Vector2(38,25)),col,false,3,true)
-		p.draw_arc(c+Vector2(0,-6),15,PI,TAU,30,col,2.5,true)
-		p.line(c-Vector2(19,0),c+Vector2(19,0),col,3.2)
-		p.diamond(c,6,col)
+const Mist=preload("res://scripts/mist_chart.gd")
+const BASE_INK=Color("020817")
+var _emblems={}
+
+func marker(p,node:Dictionary,c:Vector2,radius:float):
+	var boss=node.kind=="boss"
+	var elite=node.kind=="elite"
+	var slot=Mist.index(node)
+	var index=slot-8 if boss else slot
+	var cols=6 if boss else 4
+	var sheet="seaemblems" if boss else "waymarks"
+	var tex=p._tex(sheet)
+	if index<0 or tex==null:
+		push_error("Missing chart emblem "+str(slot))
+		return
+	var r=radius-3
+	var line=Color("a96923") if boss else (Color("a53619") if elite else Color("765127"))
+	p.dot(c+Vector2(1,2.6),radius+2,Color("31190762"))
+	p.dot(c,radius+1.,line)
+	p.dot(c,radius-.7,GILT)
+	p.dot(c,radius-2.,BASE_INK)
+	if not _emblems.has(slot):
+		var area=Vector2(1./cols,1./3.)
+		var origin=Vector2(index%cols,floori(float(index)/cols))*area
+		var cell=Rect2(origin,area)
+		var inset=([.88,1.,1.,1.,.91,.98,.99,.93][index] if not boss else [.92,.94,.84,.91,.94,.80,.92,.91,.88,.91,.87,.89,.91,.91,.88,.92,.89,.90][index])
+		var points=PackedVector2Array()
+		var uv=PackedVector2Array()
+		for j in 60:
+			var axis=Vector2.from_angle(TAU*j/60.)
+			var edge=axis*minf(.992,inset*.984/maxf(absf(axis.x),absf(axis.y)))
+			points.append(edge)
+			uv.append(cell.get_center()+edge*area*(.5/inset))
+		_emblems[slot]=[points,uv]
+	var plate=_emblems[slot]
+	p.draw_polygon(Transform2D(0,Vector2.ONE*r,0,c)*plate[0],PackedColorArray([Color.WHITE]),plate[1],tex)
+	if boss:
+		p.draw_arc(c,radius+4.5,0,TAU,60,SEAL,2.,true)
+		for i in 8:
+			var pt=c+Vector2.from_angle(TAU*i/8.)*(radius+5.)
+			p.diamond(pt,5.,SEAL)
+			p.diamond(pt,2.8,GILT)
+	elif elite:
+		for direction in [-1.,1.]:
+			var at=c+Vector2(radius*direction,0)
+			p.diamond(at,5.8,SEAL)
+			p.diamond(at,3.1,GILT)
 
 func _pin(p,c:Vector2,node:Dictionary,focus:bool,done:bool,future:bool,row:int,idx:int,index:int):
 	var boss=node.kind=="boss"
-	var elite=node.kind=="elite"
-	var tall=p.portrait
-	var radius= (48 if tall else 64) if boss else (34 if tall else 39)
-	var label=node.label
-	var location=node.desc.split(" · ")[0]
-	var text=location if node.kind!="event" else (label if node.has("dock") else location)
-	if done and node.kind=="event" and not node.has("dock"):
-		text=preload("res://scripts/shore_events.gd").ENTRIES[node.event][0]
-	if node.get("crossing",false) or elite:
-		text=label+"·"+location
-	if node.has("formation"):
-		text=label+" · "+("双敌" if node.formation.size()==2 else "三敌")
-	var length=168 if not tall else 181
-	var label_height=33 if tall else 36
-	var hitrect=Rect2(c-Vector2(length*.50,radius+3),Vector2(length,2*radius+label_height+10))
+	var radius=(48. if p.portrait else 64.) if boss else (35. if p.portrait else 38.)
+	var edge=radius+14.
+	var hitrect=Rect2(c-Vector2.ONE*edge,Vector2.ONE*edge*2.)
 	var hovered=p.hover(hitrect) and (focus or future)
-	var accent=Color("ae382a") if focus else (Color("1b4549") if future else Color("685543"))
-	if done:
-		accent=Color("a94430")
-	var ground=Color("ffedbc") if focus or hovered else Color("eed39c")
+	var r=radius+(2. if hovered else 0.)
+	var masked=Mist.visible(node)
 	if focus:
-		var wave=2+1.9*sin(p.t*3) if p._motion else 2
-		p.draw_arc(c,radius+9+wave,0,TAU,56,Color("af34267f"),2.8,true)
-		for angle in [PI,TAU]:
-			p.diamond(c+Vector2.from_angle(angle)*(radius+12),5.5,accent)
-		p.poly(PackedVector2Array([c+Vector2(-10,-radius-23),c+Vector2(10,-radius-23),c+Vector2(0,-radius-11)]),SEAL)
-	p.dot(c+Vector2(1,5),radius+2,Color("4d301f41"))
-	p.dot(c,radius+2,CREAM)
-	p.dot(c,radius,accent)
-	p.draw_arc(c,radius-3,0,TAU,48,Color("ffd185") if focus else Color("e6bd7c"),1.7,true)
-	if node.has("enemy"):
-		p.dot(c,radius-6,ground if not boss else Color("60342c"))
-		if elite:
-			for k in range(5):
-				var at=c+Vector2.from_angle(PI+k*PI*.25)*(radius+3)
-				p.diamond(at,6,SEAL)
-		var ext=radius*(2.19 if not boss else 2.20)
-		if hovered:
-			ext+=6
-		p.enemy_art(Rect2(c-Vector2(ext,ext)*.5,Vector2(ext,ext)),node.enemy)
-		if node.has("formation") and not done:
-			var total=node.formation.size()
-			var pt=c+Vector2(radius*.84,-radius*.56)
-			p.dot(pt,16,Color("f9d684"))
-			p.dot(pt,14,Color("853021"))
-			p.txt(Rect2(pt-Vector2(13,15),Vector2(26,30)),str(total),20,CREAM,1,true)
-	else:
-		_glyph(p,c,["dock","ferry"][node.dock] if node.has("dock") else node.kind,CREAM)
+		var wave=1.5*sin(p.t*2.72) if p._motion else 0.
+		p.dot(c,r+10.,Color("ffedbfce"))
+		p.draw_arc(c,r+9.+wave,0,TAU,60,Color("ac392bcf"),2.6,true)
+		for side in [-1,1]:
+			p.diamond(c+Vector2((r+11.)*side,0),5.5,SEAL)
+		p.poly(PackedVector2Array([c+Vector2(-10,-r-24),c+Vector2(10,-r-24),c+Vector2(0,-r-11)]),SEAL)
+	marker(p,masked,c,r)
 	if done:
-		p.dot(c,radius-3,Color("e8be83be"))
-		_wax(p,c,radius*.83,"到")
-	# A small rice-paper label sits over the route rather than boxing in the illustration.
-	var tw=minf(length,p._width(text,24)+29)
-	var r=Rect2(c.x-tw*.5,c.y+radius-2,tw,label_height)
-	var tone=accent if focus or hovered else Color("f6e3b2ed")
-	p.poly(PackedVector2Array([r.position+Vector2(3,0), Vector2(r.end.x-2,r.position.y),r.end-Vector2(0,5),r.end-Vector2(5,0),Vector2(r.position.x,r.end.y),r.position+Vector2(5,18),r.position+Vector2(0,7)]),tone)
-	p.txt(r.grow(-3),text,22 if tall else 23,CREAM if focus or hovered else (SEPIA if done else INK),1,focus or boss)
+		p.dot(c,r-2.,Color("d6b174bc"))
+		_wax(p,c,r*.81,"到")
+	elif not focus and not future:
+		p.dot(c,r+2.,Color("e3c58a86"))
 	if focus:
+		var pos=c+Vector2(-r*.84,-r*.68)
+		p.dot(pos,16.5,GILT)
+		p.dot(pos,14.,SEAL)
+		p.txt(Rect2(pos-Vector2(13,15),Vector2(26,30)),str(idx+1),21,CREAM,1,true)
 		p.hit(hitrect,"choose",index)
 	elif future:
 		p.hit(hitrect,"port",row*10+idx)
@@ -664,7 +678,8 @@ func chart(p,info):
 	_ribbon(p,hmeta,LACQUER[d.hero],METAL[d.hero])
 	_brush(p,hmeta.grow(-7),info.title,40,CREAM)
 	var details=Rect2(321,hmeta.position.y,373 if tall else 944,62)
-	var hint="点守门人应战" if d.floor+1==info.rows.size() else "点红签出发"
+	var hint="点守门人应战" if d.floor+1==info.rows.size() else "点亮起的印记出发"
+	if not tall:hint+="，数字键预览"
 	if not d.mail_id.is_empty():
 		var next=Fight.parcel_card(d.deck,d.mail_id,d.mail_stars)
 		var parcel_name="回执在途" if next.is_empty() else "在途 · "+p.book.card(next).name
@@ -673,7 +688,7 @@ func chart(p,info):
 			p.icon_mail(Vector2(967,133),25,SEAL)
 			p.txt(Rect2(1000,107,273,53),parcel_name,25,SEAL,0,true)
 	elif not tall:
-		p.txt(Rect2(939,107,308,53),"点远处泊位可预览",23,SEPIA,2)
+		p.txt(Rect2(939,107,308,53),"点印记认路",23,SEPIA,2)
 	p.txt(details,"第 %d / %d 站    ·    %s"%[d.floor+1,info.rows.size(),hint],24,INK,0,true)
 	var rows=info.rows
 	var route=info.path
@@ -686,8 +701,7 @@ func chart(p,info):
 		for j in rows[i].size():
 			var loc=_pt(i,j,rows[i].size(),rows.size(),tall)
 			if slip>0:
-				var start=225. if tall else 196.
-				loc.y-=slip*clampf((loc.y-start)/(858. if tall else 407.),0.,1.)
+				loc.y-=slip*clampf((loc.y-225.)/858.,0.,1.) if tall else 14.
 			column.append(loc)
 		locs.append(column)
 	for pass_id in range(2):
@@ -727,6 +741,8 @@ func chart(p,info):
 	p.txt(Rect2(45,bottom+7,p.w-90,49),info.text,24,GILT,1)
 	for j in count:
 		var opt=info.options[j]
+		var caption=str(opt.arg+1)+"  "+opt.label if not tall else opt.label
+		if opt.get("detour",false):caption="近道 · "+caption
 		var width=(p.w-110)/count
 		var step = minf(150,356.0/count)
 		var at=Rect2(46,bottom+56+(356-step*count)*.5+j*step,810,step-3) if tall else Rect2(56+j*width,bottom+52,width-6,112)
@@ -737,75 +753,15 @@ func chart(p,info):
 			else: p.line(at.position+Vector2(0,16),Vector2(at.position.x,at.end.y-12),Color("b8946096"),1.3)
 		var cy=at.get_center().y
 		var x=at.position.x
-		if opt.has("formation"):
-			var n=opt.formation.size()
-			var band_names=[]
-			for k in n:
-				var size=66 if n==2 else 60
-				var xy=Vector2(x+3+41*(n-k-1),cy-size*.5+9*(k%2))
-				p.enemy_art(Rect2(xy,Vector2.ONE*size),opt.formation[n-1-k])
-			for id in opt.formation:band_names.append(p.book.enemy(id).name)
-			var start=x+58+36*n
-			var ww=at.end.x-start-48
-			p.txt(Rect2(start,cy-47,ww,42),opt.label+"  ·  "+("双敌" if n==2 else "三敌"),28,GILT,0,true)
-			p.wrap(Rect2(start,cy-2,ww,56),"、".join(band_names)+"  /  "+("多得14邮贝，不选牌" if n==2 else "升级牌三选一，无信物"),22,CREAM)
-			_chevron(p,Vector2(at.end.x-30,cy),14,GILT)
-			p.hit(at,"choose",j)
-			continue
-		if opt.get("kind")=="boss" and tall:
-			p.enemy_art(Rect2(at.position.x-3,cy-95,171,194),opt.enemy)
-			p.txt(Rect2(x+177,cy-100,at.size.x-239,57),"守门人 · "+p.book.enemy(opt.enemy).name,32,CREAM,0,true)
-			p.wrap(Rect2(x+177,cy-34,at.size.x-239,80),p.book.enemy(opt.enemy).trait,26,Color("c9e0d4"),0)
-			p.txt(Rect2(x+177,cy+59,at.size.x-239,45),"靠岸后可接委托",23,GILT,0)
-			_chevron(p,Vector2(at.end.x-31,cy),16,GILT)
-			p.hit(Rect2(at.position-Vector2(0,45),at.size+Vector2(0,90)),"choose",j)
-			continue
-		elif opt.has("enemy"):
-			p.enemy_art(Rect2(x+15,cy-43,88,86),opt.enemy)
-		else:
-			if opt.kind=="event" and not opt.has("dock"):
-				_badge(p,Vector2(x+57,cy),43)
-			else:
-				p.dot(Vector2(x+57,cy),36,CABIN[d.hero])
-				p.draw_arc(Vector2(x+57,cy),34,0,TAU,40,METAL[d.hero],2,true)
-				_glyph(p,Vector2(x+57,cy),["dock","ferry"][opt.dock] if opt.has("dock") else opt.kind,CREAM)
-		p.txt(Rect2(x+119,cy-45,at.size.x-169,42),("近道 · " if opt.get("detour",false) else "")+opt.label,28,CREAM,0,true)
-		p.wrap(Rect2(x+119,cy-4,at.size.x-170,55),opt.desc,22,Color("c9e0d4"))
-		_chevron(p,Vector2(at.end.x-31,cy),14,GILT)
+		var masked=Mist.visible(opt)
+		caption=str(opt.arg+1)+"  "+masked.label
+		if opt.get("detour",false):caption+="   ·   近道"
+		var width_needed=p._width(caption,31)+104.
+		var x0=at.get_center().x-width_needed*.5
+		marker(p,masked,Vector2(x0+30,cy),41.)
+		p.txt(Rect2(x0+91,cy-33,at.end.x-x0-133,66),caption,31,CREAM,0,true)
+		_chevron(p,Vector2(at.end.x-30,cy),14,GILT)
 		p.hit(at,"choose",j)
-
-func _slant_plan(p,id:int,idx:int,y:float,h:float):
-	# 双景以不对称斜线拼合，中缝是指南针吊绳。竖屏直接分层呈现。
-	var tex
-	var atlas_area=Rect2(0,0,1,1)
-	if p._tex("sea"+str(id))!=null:
-		tex=p._tex("sea"+str(id))
-	elif id%2==1:
-		tex=p._tex("islands")
-		atlas_area=Rect2(0,floori(id/2.0)/3.0+.004,1,1.0/3-.008)
-	else:
-		tex=p._tex("print"+str(id))
-		if tex==null:
-			if not _surface.has(id):
-				var im=Image.new()
-				if im.load_svg_from_string(p.seascapes.svg(id))==OK:
-					_surface[id]=ImageTexture.create_from_image(im)
-			tex=_surface.get(id)
-	if tex==null:
-		p.scene_art(Rect2(800*idx,y,800,h),id)
-		return
-	var left=0 if idx==0 else 746
-	var top=Vector2(858,y)
-	var bottom=Vector2(746,y+h)
-	var pts=PackedVector2Array([Vector2(0,y),top,bottom,Vector2(0,y+h)]) if idx==0 else PackedVector2Array([top,Vector2(1600,y),Vector2(1600,y+h),bottom])
-	var uv=PackedVector2Array()
-	var widths=tex.get_size()*atlas_area.size
-	var source=Vector2(858,h)
-	var crop=source/maxf(source.x/widths.x,source.y/widths.y)
-	for v in pts:
-		var normal=(v-Vector2(left,y))/source
-		uv.append(atlas_area.get_center()+(normal-Vector2(.5,.5))*crop/tex.get_size())
-	p.draw_polygon(pts,PackedColorArray([Color.WHITE]),uv,tex)
 
 func _choice_bar(p,r:Rect2,label:String,highlighted:bool):
 	_ribbon(p,r,Color("ac392b") if highlighted else LACQUER[p.v.d.hero],METAL[p.v.d.hero])
@@ -814,76 +770,35 @@ func _choice_bar(p,r:Rect2,label:String,highlighted:bool):
 	_chevron(p,r.end-Vector2(40,r.size.y*.5),17,GILT)
 
 func region(p,info):
-	var tall=p.portrait
 	var d=p.v.d
+	var tall=p.portrait
+	var chosen=0
+	if info.options.size()>1:chosen=Mist.sea(d.seed_value,d.chapter)%2
+	var id=info.options[chosen].map_id
+	var zone=p.v.region(id)
+	var h=813. if tall else 571.
 	p.draw_rect(Rect2(0,0,p.w,p.h),CABIN[d.hero])
-	if not tall:
-		for i in 2:
-			_slant_plan(p,info.options[i].map_id,i,77,467)
-		p.shade(Rect2(0,76,1600,179),Color("071625ee"),Color("08162c00"))
-		p.shade(Rect2(0,282,1600,252),Color("09171d00"),Color("051326e6"))
-		for delta in [-3,2]:
-			p.line(Vector2(858+delta,78),Vector2(746+delta,544),Color("ffdc9a"),2.4)
-		p.line(Vector2(858,77),Vector2(746,544),Color("784021"),3.2)
-		_lanyard(p,Vector2(835,167),Vector2(746,536),26)
-		_badge(p,Vector2(792,355),76)
-		_torn(p,Rect2(25,523,1550,353),410,LETTERHEAD[d.hero])
-		_border(p,Rect2(25,523,1550,353),true)
-		p.line(Vector2(800,553),Vector2(800,848),Color("9f643f89"),1.7)
-		for y in [569,837]:
-			p.diamond(Vector2(800,y),7,SEPIA)
-		p.shade(Rect2(91,100,1418,64),Color("06162580"),Color("0b161922"))
-		p.txt(Rect2(120,94,1360,65),info.text,25,CREAM,1,true)
+	p.picture(Rect2(0,72,p.w,h),"sea"+str(id))
+	p.shade(Rect2(0,72,p.w,138),Color("091931ad"),Color("07162500"))
+	p.shade(Rect2(0,h-224,p.w,296),Color("09192400"),Color("040d1bd4"))
+	var sky=Rect2(78,h-172,p.w-156,110)
+	_brush(p,sky.grow(2),zone.name,79,Color("082032dd"),0)
+	_brush(p,sky,zone.name,78,CREAM,0)
+	p.txt(Rect2(84,h-68,p.w-168,51),zone.subtitle,31,GILT,0,true)
+	var letter=Rect2(28,h+31,p.w-56,p.h-h-56)
+	_torn(p,letter,431+id,LETTERHEAD[d.hero])
+	_border(p,letter,true)
+	var endorsed=not zone.boon.is_empty()
+	if tall:
+		p.wrap(letter.grow_individual(-52,-56,-52,-368 if endorsed else -195),info.text+"\n"+zone.text,32,INK,0)
+		if endorsed:p.txt(Rect2(79,p.h-304,p.w-158,78),zone.boon,31,BLUE,1,true)
 	else:
-		p.wrap(Rect2(47,110,806,85),info.text,25,CREAM,1)
-	for i in 2:
-		var id=info.options[i].map_id
-		var zone=p.v.region(id)
-		var name=p.book.enemy(zone.boss).name
-		var pane=Rect2(0,211+i*685,900,679) if tall else Rect2(i*800,169,800,710)
-		var hovered=p.hover(pane)
-		var x=pane.position.x+(55 if tall else 78)
-		var y=pane.position.y+(290 if tall else 354)
-		var width=790 if tall else 655
-		if tall:
-			p.scene_art(Rect2(0,pane.position.y,900,340),id)
-			p.shade(Rect2(0,pane.position.y,900,297),Color("07192711"),Color("0c142fdb"))
-			_torn(p,Rect2(19,y,862,365),432+i,LETTERHEAD[d.hero])
-			_border(p,Rect2(19,y,862,365),true)
-			_badge(p,Vector2(816,y),51)
-		var cx=x+(22 if tall else 25)
-		var angle=(-.10 if i==0 else .08)
-		var chop=Rect2(cx-4,y-163,60,104)
-		_tilt(p,chop.get_center(),angle)
-		p.draw_rect(chop,LACQUER[d.hero])
-		p.draw_rect(chop.grow(-5),GILT,false,1.6)
-		p.txt(Rect2(chop.position+Vector2(8,6),Vector2(44,46)),"海",33,CREAM,1,true)
-		p.txt(Rect2(chop.position+Vector2(8,49),Vector2(44,46)),NUMBERS[i],33,CREAM,1,true)
-		_reset(p)
-		var title_size=73 if tall or zone.name.length()<4 else 61
-		var main_title=Rect2(x+98,y-193,width*.52,102)
-		_brush(p,Rect2(main_title.position+Vector2(2,5),main_title.size),zone.name,title_size+7,Color("0c1328c0"),0)
-		_brush(p,main_title,zone.name,title_size+7,CREAM,0)
-		p.txt(Rect2(x+101,y-99,width*.54,51),zone.subtitle,29,GILT,0,true)
-		var ext=318 if tall else (310 if zone.name.length()>=4 else 335)
-		var center_x=pane.end.x-(199 if tall else (213 if i==0 else 185))
-		var img_center=Vector2(center_x,y-(132 if tall else 151))
-		if hovered and p._motion:
-			img_center.y-=5
-		p.enemy_art(Rect2(img_center-Vector2.ONE*ext*.5,Vector2.ONE*ext),zone.boss)
-		p.wrap(Rect2(x,y+42,width,89),zone.text,28,INK,0,true)
-		p.line(Vector2(x,y+143),Vector2(x+width,y+143),Color("85522a7a"),1.2)
-		p.txt(Rect2(x,y+151,132,45),"海域恩惠",23,Color("22594b"),0,true)
-		p.txt(Rect2(x+139,y+151,width-139,45),zone.boon,23,BLUE,0)
-		p.txt(Rect2(x,y+197,132,45),name,23,SEAL,0,true)
-		p.txt(Rect2(x+139,y+197,width-139,45),zone.risk,23,SEPIA,0)
-		var bar=Rect2(x,y+258,width,73)
-		_choice_bar(p,bar,"驶往"+zone.name,hovered)
-		if tall:
-			p.hit(pane,"choose",i)
-		else:
-			p.hit(Rect2(858*i,169,742,354),"choose",i)
-			p.hit(Rect2(i*800,523,800,348),"choose",i)
+		p.wrap(Rect2(86,h+84,842,145),info.text+"\n"+zone.text,26,INK,0)
+		p.line(Vector2(997,h+70),Vector2(997,p.h-70),Color("a86c3c69"),1.6)
+		if endorsed:p.txt(Rect2(1043,h+69,468,70),zone.boon,26,BLUE,1,true)
+	var bar=Rect2(109,p.h-174,p.w-218,92) if tall else Rect2(1050,h+156 if endorsed else h+111,459,83)
+	_choice_bar(p,bar,"启航",p.hover(bar))
+	p.hit(bar,"choose",chosen)
 	_header(p,info.title,info.subtitle)
 
 func _specimen(p,c:Vector2,id:int,radius:float):
@@ -897,6 +812,30 @@ func _specimen(p,c:Vector2,id:int,radius:float):
 	var size=tex.get_size()
 	var origin=Vector2((id%4+.5)*size.x/4.0,(edge[row]+edge[row+1])*.5)
 	var extent=minf(size.x/4.,edge[row+1]-edge[row])*.49
+	_porthole(p,c,radius,tex,origin,extent)
+
+func _shore_memory(p,c:Vector2,id:int,radius:float):
+	var page=id-Shore.FIRST
+	var chart=0 if page<3 else 1
+	var tex=p._tex(ALONGSHORE[chart])
+	if tex==null:
+		push_error("Missing story painting "+str(id))
+		return
+	var size=tex.get_size()
+	var cell=size/Vector2(3,1 if chart==0 else 3)
+	var row=0 if page<3 else floori(page/3.)-1
+	var origin=Vector2(page%3+.5,row+.5)*cell
+	_porthole(p,c,radius,tex,origin,minf(cell.x,cell.y)*.487)
+	if page==1:
+		# 两张作业各有一个月字。保留纸缝，留到孩子们揭晓怎么拼。
+		for j in 2:
+			var at=c+radius*[Vector2(-.32,.19),Vector2(.203,.275)][j]
+			_tilt(p,at,.19 if j==0 else .103)
+			p.brush(Rect2(at-Vector2(32,32),Vector2(64,64)),"月",39 if j==0 else 36,Color("392329e8"))
+			_reset(p)
+
+func _porthole(p,c:Vector2,radius:float,tex:Texture2D,origin:Vector2,extent:float):
+	var size=tex.get_size()
 	var pts=PackedVector2Array()
 	var uv=PackedVector2Array()
 	for i in 84:
@@ -934,6 +873,31 @@ func _letter(p,center:Vector2,size:float):
 	p.line(Vector2(b.x,a.y),center+Vector2(0,30),SEPIA,2.4)
 	_badge(p,center+Vector2(0,8),size*.141)
 	_reset(p)
+
+func _talent_order(p,r:Rect2,opt:Dictionary):
+	# 旧存档可能停在领悟页。按选项的原编号读现行文字，不改保存的选项。
+	var talent=p.book.talent(p.v.d.hero,p.v.d.chapter,opt.arg)
+	var x=r.position.x+142.
+	var y=r.position.y
+	var width=r.size.x-201.
+	p.txt(Rect2(x,y+12,width,52),talent.name,38,INK,0,true)
+	p.line(Vector2(x,y+70),Vector2(x+width,y+70),Color(SEPIA,.34),1.5)
+	# 每句话的第一处逗号分开动作与收益。小本生意有两个独立的条件。
+	var clauses=talent.text.split("。",false)
+	var pairs=[]
+	var column=0.
+	for clause in clauses:
+		var pair=clause.split("，",true,1)
+		pairs.append(pair)
+		column=maxf(column,p._width(pair[0],29)+22.)
+	for j in pairs.size():
+		var pair=pairs[j]
+		var row=y+79+j*48.
+		var beside=pairs.size()>1
+		p.txt(Rect2(x,row,column if beside else width,44),pair[0],29 if beside else 31,SEAL,0)
+		if pair.size()>1:
+			var dx=column if beside else 0.
+			p.txt(Rect2(x+dx,row+(0 if beside else 48),width-dx,44),pair[1]+"。",28,INK,0)
 
 func _choice_order(p,r:Rect2,opt:Dictionary,index:int,seq:int,letter:bool):
 	var target=r
@@ -974,7 +938,9 @@ func _choice_order(p,r:Rect2,opt:Dictionary,index:int,seq:int,letter:bool):
 	var width=r.size.x-201
 	var y=r.position.y
 	var cost=" · %d 邮贝"%opt.price if opt.has("price") else ""
-	if opt.action=="voy_event":
+	if opt.action=="voy_talent":
+		_talent_order(p,r,opt)
+	elif opt.action=="voy_event":
 		var paid=not opt.desc.is_empty()
 		var detail=opt.desc if opt.enabled else (opt.desc+" · 暂不可选" if paid else "眼下办不到")
 		var quiet=detail.is_empty()
@@ -1042,6 +1008,8 @@ func story(p,info):
 		_specimen(p,focus-Vector2(0,14),[8,1,6,15,9][info.payout],156 if tall else 163)
 	elif motif=="event" and info.get("event_id",-1) in [16,17,18]:
 		_lampfish(p,focus,info.event_id-16,tall)
+	elif motif=="event" and Shore.is_page(info.get("event_id")):
+		_shore_memory(p,focus-Vector2(0,14),info.event_id,156 if tall else 172)
 	elif motif=="event" and info.get("event_id",12) not in range(12,16):
 		var samples=[8,6,1,9,10,15,2,2,10,11,0,6,1,1,1,1,4,4,3,1,5,9,14,6]
 		_specimen(p,focus-Vector2(0,14),samples[info.event_id%samples.size()],156 if tall else 163)
@@ -1064,12 +1032,14 @@ func story(p,info):
 	var top_y=859 if tall else 130
 	var end_y=p.h-(142 if tail.size() else 67)
 	var step=minf(200 if tall else 199,(end_y-top_y)/main.size())
+	if motif=="talent":step=222.
 	var start_y=top_y+(end_y-top_y-step*main.size())*.5
 	var rw=777 if tall else 670
 	var dx=60 if tall else 838
 	for j in main.size():
 		var i=main[j]
 		var r=Rect2(dx+[0,19,5][j],start_y+j*step,rw-[0,41,14][j],step-27)
+		if motif=="talent":r=Rect2(dx,start_y+j*step,rw,step-27)
 		_choice_order(p,r,info.options[i],i,j,motif=="letter")
 	for k in tail.size():
 		var i=tail[k]

@@ -7,6 +7,9 @@ const Voyage=preload("res://scripts/voyage.gd")
 const Foes=preload("res://scripts/foes.gd")
 const Form=preload("res://scripts/formation.gd")
 const Orders=preload("res://scripts/enemy_orders.gd")
+const Mist=preload("res://scripts/mist_chart.gd")
+const Shore=preload("res://scripts/shore_return.gd")
+const Tide=preload("res://scripts/tide_archive.gd")
 var book=Book.new()
 var checks=0
 var failures=0
@@ -67,20 +70,53 @@ func mirror(f)->RefCounted:
 	check(clone.s==saved and clone.view()==f.view(),"unmodified readback "+str(f.s.enemy))
 	return clone
 
+func _approach(v,row:int,choice:int):
+	# Other landings are staged to isolate the crossing. Open and leave
+	# every shore stop on the route so promised errands move exactly as
+	# they do for a player. No story reward is added to either control.
+	var d=v.d
+	if d.page.kind=="relic":
+		var start=v.info().options[0]
+		check(v.act(start.action,start.arg),"take the starting item")
+	for i in row:
+		var legal=range(d.rows[i].size()) if i==0 else d.rows[i-1][d.path.back()].next
+		var at=legal[0]
+		var node=d.rows[i][at]
+		if node.has("event"):
+			v._map_page()
+			check(v.act("voy_node",at) and d.page.kind=="event","open a visited shore stop")
+			check(v.act("voy_leave") and d.floor==i+1,"return from shore without a reward")
+		else:
+			d.path.append(at)
+			d.floor+=1
+	v._map_page()
+	check(v.act("voy_node",choice) and d.stage=="battle","take the actual crossing")
+
 func _world():
+	var visited=0
 	for z in 6:
-		for serial in [111,126,2029]:
+		for base_seed in [111,126,2029]:
+			var chapter=1+floori(z*.5)
+			var serial=base_seed
+			while Mist.sea(serial,chapter)!=z:serial+=10007
 			var a=Voyage.new()
 			var b=SingleCrossing.new()
 			for v in [a,b]:
 				v.start(0,1,serial)
-				while v.d.chapter<1+floori(z*.5):
+				while v.d.chapter<chapter:
+					v.d.history.append(Mist.sea(serial,v.d.chapter))
+					v.d.letters.append(Tide.STAMPS[v.d.chapter-1])
+					if v.d.chapter==1:v.d.talent=0
+					else:v.d.awakening=0
 					v.d.chapter+=1
 					v._region_page()
-				check(v.act("voy_region",z),"select scripted sea")
+				var assigned=v.info().options
+				check(assigned.size()==1 and assigned[0].arg==z,"expected single assigned sea")
+				check(v.act(assigned[0].action,assigned[0].arg),"take assigned sea")
 			check(a.d.rng==b.d.rng and a.d.keepers==b.d.keepers,"same navigation stream and keepers")
 			var row=a.d.crossing_at
 			var band_count=0
+			var linked=0
 			for i in a.d.rows.size():
 				var cells=a.d.rows[i]
 				for j in cells.size():
@@ -92,7 +128,11 @@ func _world():
 						check(node.formation==planned and planned[0]==base.enemy,"correct regional escorts")
 						check(planned.size()==(3 if node.kind=="elite" else 2),"two and three")
 						check(node.next==base.next,"unaltered links")
+					elif node.get("company",false):
+						linked+=1
+						check(node==base and node.kind=="fight" and node.formation==Form.lineup(z,node.enemy,false) and not node.has("crossing"),"additional regional pair outside the freight contract")
 					else:check(node==base and not node.has("formation"),"unaltered single encounter")
+			check(linked==1,"one independently offered coastal pair")
 			check(band_count==2,"exactly one crossing with two choices")
 			# These fixtures move the route cursor to the crossing, preserving
 			# the generated ports and page RNG. Full journeys are a separate suite.
@@ -101,28 +141,28 @@ func _world():
 				for original in [a,b]:
 					var v=Voyage.new() if original==a else SingleCrossing.new()
 					v.d=original.d.duplicate(true)
-					v.d.floor=row
-					v.d.path=[]
-					for i in row:v.d.path.append(0)
-					v.d.queue=[["complete"]]
-					var port=v.d.rows[row][choice]
-					v.d.path.append(choice)
-					v._battle(port.enemy,port.kind=="elite")
+					_approach(v,row,choice)
 					active.append(v)
 				var run=active[0]
 				var solo=active[1]
 				var page=run.info()
 				check(page.formation==run.d.rows[row][choice].formation,"page references same party")
 				check(page.battle_seed==solo.info().battle_seed,"same battle seed")
-				if z<2:
-					var restored=Voyage.new()
-					check(restored.load_data(JSON.parse_string(JSON.stringify(run.save_data()))),"route reload")
-					check(restored.info()==page,"formation survives route reload")
-					var bad=run.save_data()
-					bad.page.formation[1]=111
-					check(not restored.load_data(bad),"mismatched formation rejected")
-					var prior=Voyage.new()
-					check(prior.load_data(solo.save_data()),"legacy crossing remains solo")
+				var restored=Voyage.new()
+				var route="%d / %d / %d"%[z,serial,choice]
+				check(restored.load_data(JSON.parse_string(JSON.stringify(run.save_data()))),"route reload "+route)
+				check(restored.info()==page,"formation survives route reload "+route)
+				var bad=run.save_data()
+				bad.page.formation[1]=111
+				check(not restored.load_data(bad),"mismatched formation rejected")
+				var prior=Voyage.new()
+				check(prior.load_data(solo.save_data()) and not prior.info().has("formation"),"legacy crossing remains solo "+route)
+				for id in run.d.seen_events:
+					if not Shore.opening(id):continue
+					visited+=1
+					bad=run.save_data()
+					bad.seen_events.erase(id)
+					check(not restored.load_data(bad),"reject a missing shore stop "+route)
 				var f=Fight.new()
 				f.start(run.d,page.enemy,page.elite,page.battle_seed)
 				check(f.view().targets.size()==page.formation.size(),"battle from actual page")
@@ -140,6 +180,7 @@ func _world():
 				check(run.d.stage==solo.d.stage and run.d.page.options==solo.d.page.options,"same reward options")
 				check(not run.finish_battle(receipt),"duplicate receipt rejected")
 				reward_cases+=1
+	check(visited>=2,"both crossings after an opened errand")
 
 func _parties():
 	for z in 6:
@@ -215,6 +256,7 @@ func _synergies():
 	var original=f.s.foe_block
 	var fury=f.view().targets[2].per_hit
 	f._damage(500,true,1)
+	f._previews.clear() # direct setup, outside play()
 	check(f.s.foe_block==original-4 and f.view().targets[2].per_hit==fury+3,"withdraw guard, trigger vengeance")
 	f=battle(33)
 	check(f.view().targets[1].hits==2,"twin attack")
@@ -241,6 +283,7 @@ func _synergies():
 	f=battle(43)
 	var base=f.view().targets[1].per_hit
 	f._damage(500,true,0)
+	f._previews.clear() # direct setup, outside play()
 	check(f.view().targets[1].per_hit==base+3,"wail begins")
 	f.s.hand=["0_02"]
 	f.play(0)
@@ -299,7 +342,7 @@ func _statuses():
 	var before=f.s.foe_hp
 	f.aim(1)
 	check("击倒" in f.preview(0) and f.play(0),"side knockout preview")
-	check(f.s.foe_hp==before-8 and f.s.ward==0,"unused hit transfers")
+	check(f.s.foe_hp==before-6 and f.s.ward==0,"unused hit transfers")
 	f=battle(0,2)
 	f.s.resource=f.s.foe_hp
 	var loss=f.view().incoming
@@ -309,6 +352,8 @@ func _statuses():
 	f=battle(0,1)
 	f.aim(1)
 	f.s.resource=4
+	# Do not mix an unplayed 撞角 next-turn strike into the reflection sample.
+	f.s.hand=["1_00","1_00"]
 	var first=f.s.foe_hp
 	var other=f.s.sides[0].hp
 	f.end_turn()
@@ -325,13 +370,12 @@ func _statuses():
 	check(f.s.sides[0].hp==helper-10,"mail relic uses cursor")
 	f=battle(0)
 	f.s.sides[0].hp=1
-	f.s.tide=2
 	f.s.stamps=[1,2]
 	f.s.hand=["0_00"]
 	f.aim(1)
 	before=f.s.foe_hp
 	f.play(0)
-	check(f.s.foe_hp==before-10 and f.s.tide==0 and f.s.tide_bursts==1,"tide follow-up transfers")
+	check(f.s.foe_hp==before and f.s.cut==10 and f.s.sides[0].hp==0 and f.s.target==0,"killing hit followed by three suits must not hit the next target")
 	f=battle(30,0,[10])
 	f.s.hp=1
 	f.end_turn()

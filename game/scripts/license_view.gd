@@ -26,6 +26,9 @@ static func copy_for(group:int)->String:
 			notices.append(label+"\n\n"+FileAccess.get_file_as_string("res://assets/fonts/"+fonts[label]+".txt"))
 		return "\n\n".join(notices)
 	var rows=PackedStringArray()
+	if OS.has_feature("web"):
+		rows.append(FileAccess.get_file_as_string("res://credits/WEB-UNPACK.txt"))
+		rows.append("")
 	for library in Engine.get_copyright_info():
 		rows.append(library.name)
 		for entry in library.parts:

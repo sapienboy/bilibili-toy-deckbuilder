@@ -1,5 +1,7 @@
 extends RefCounted
 ## These objects add situational conversions without changing draw order at reward time.
+const Shore=preload("res://scripts/shore_return.gd")
+const Gifts=preload("res://scripts/keeper_gifts.gd")
 const ITEMS=[
 ["余烬火柴","付费牌结算后若能量为零，得3盾。每轮限一次。","来借火的姑娘浑身滴水。她划着一根，照了照那条鱼，又吹了。“它亮着呢，省一根。”"],
 ["空潮瓶","每轮首张牌若是零费，得5盾。","瓶口朝东，能听见退潮后的沙滩。朝西试试，那个卖蛤蜊的可会讲价了。"],
@@ -62,10 +64,23 @@ static func pool(hero:int,unlocks:Dictionary={}) -> Array:
 	for i in KEEPERS.size():
 		if KEEPERS[i] in unlocks.get("bosses",[]):ids.append(60+i)
 	return ids
+static func keeper(i:int)->int:
+	if Gifts.valid(i):return Gifts.owner(i)
+	return KEEPERS[i-60] if i>=60 and i<78 else -1
+
 static func item(i:int) -> Dictionary:
+	if Shore.is_gift(i):
+		return preload("res://scripts/relic_qualities.gd").entry(i,Shore.ITEMS[i-Shore.GIFT],3)
+	if Gifts.valid(i):
+		var info=Gifts.item(i)
+		var quality=preload("res://scripts/relic_qualities.gd")
+		var rank=Gifts.rank(i)
+		return quality.entry(i,[info.name,info.text],rank)
 	var a=ITEMS[i-24]
-	return {"name":a[0],"text":a[1]}
+	return preload("res://scripts/relic_qualities.gd").entry(i,a)
 static func fragment(i:int) -> String:
+	if Shore.is_gift(i):return Shore.ITEMS[i-Shore.GIFT][2]
+	if Gifts.valid(i):return Gifts.item(i).lore
 	return ITEMS[i-24][2]
 static func setup(s:Dictionary):
 	s.merge({"extra_once":[],"extra_turn":[]},false)
@@ -93,9 +108,11 @@ static func begin(f):
 	if 75 in s.relics and s.turn==3:
 		f._draw(2)
 		f._shield(5)
+	Gifts.begin(f)
 static func broken_guard(f):
 	if _first(f.s,60,false):f._shield(6)
-static func played(f,card:Dictionary,color:int):
+	Gifts.broken_guard(f)
+static func played(f,card:Dictionary,color:int,prior:Dictionary):
 	var s=f.s
 	if s.outcome!="":return
 	if s.energy==0 and card.cost>0 and _first(s,24):f._shield(3)
@@ -119,6 +136,15 @@ static func played(f,card:Dictionary,color:int):
 	if s.hand.is_empty() and _first(s,71):f._draw(1)
 	if card.cost==3 and _first(s,72,false):f._shield(12)
 	if s.played==3 and 73 in s.relics:s.next+=4
+	if 186 in s.relics and s.played==3 and s.played_colors.size()==3 and s.played_colors[0]==color and s.played_colors[1]!=color:
+		f._draw(1)
+		s.cut+=5
+	if 188 in s.relics and s.played==1 and s.art_used:
+		if color==0:f._damage(9,true)
+		else:
+			f._shield(5)
+			f._draw(1)
+	Gifts.played(f,card,color,prior)
 static func combo(f,major:int):
 	var s=f.s
 	if s.outcome!="":return
@@ -140,7 +166,8 @@ static func combo(f,major:int):
 	if _first(s,77,false):
 		s.energy+=1
 		s.next+=6
-static func ability(f,i:int):
+	Gifts.combo(f,major)
+static func ability(f,i:int,energy_before:int):
 	var s=f.s
 	if s.outcome!="":return
 	if 30 in s.relics and not s.played:
@@ -176,6 +203,7 @@ static func ability(f,i:int):
 				f._shield(6)
 				s.next+=4
 			if s.chimes>0 and _first(s,58):f._shield(5)
+	Gifts.ability(f,i,energy_before)
 static func mail(f):
 	if 74 in f.s.relics:f._damage(10,true)
 	if 31 in f.s.relics:
@@ -184,6 +212,7 @@ static func mail(f):
 	if 46 in f.s.relics:
 		f._gain(3)
 		f.s.stay=maxi(1,f.s.stay)
+	Gifts.mail(f)
 static func after_attack(f):
 	var s=f.s
 	if s.outcome!="":return
@@ -193,7 +222,13 @@ static func after_attack(f):
 	if 51 in s.relics:s.slow+=floori(s.ash/3.0)*3
 	if s.taken>0 and _first(s,76,false):s.slow+=12
 	if s.block>0 and 29 in s.relics:f._damage(5,true)
+	if s.taken>0 and _first(s,187,false):
+		s.slow+=mini(18,s.taken)
+		s.extra+=1
+	if 189 in s.relics and s.stamps.size()==1:s.future+=1
+	Gifts.after_attack(f)
 static func win(f):
 	var s=f.s
 	if 33 in s.relics and s.hp*2<s.max_hp:f._heal(6)
 	if 34 in s.relics:s.bonus_gold+=mini(10,s.gone.size()*2)
+	Gifts.win(f)

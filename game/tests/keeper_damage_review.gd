@@ -169,7 +169,10 @@ func _field(id:int,bits:int):
 			var result=app.at(target.aim*app.zoom+app.offset)
 			var picked=result and result[1]=="aim" and result[2]==i
 			expect(bool(picked)==(not bool(bits&(1<<(i-1)))),"stale part hit")
-			app.aim_hover=app._aim_at(target.plate.get_center()*app.zoom+app.offset)
+			# Keep the mouse and dragged cursor over the same physical part, even
+			# when a native focus notification clears the drag between frames.
+			app.mouse=target.plate.get_center()
+			app.aim_hover=app._aim_at(app.mouse*app.zoom+app.offset)
 			expect((app.aim_hover==i)==target.live,"nameplate hit after damage")
 			app.board._aim.focused.clear()
 			app.board._aim.sparks.clear()
@@ -177,6 +180,7 @@ func _field(id:int,bits:int):
 			expect((app.board._aim.focus==i)==target.live,"incorrect part selected")
 			_check_focus()
 		app.aim_hover=-1
+		app.mouse=Vector2(-50,-50)
 		expect(checkpoint==f.save_data(),"drawing modified fight")
 
 func _start():

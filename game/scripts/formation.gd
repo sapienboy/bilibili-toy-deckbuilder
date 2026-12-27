@@ -288,9 +288,11 @@ static func support(s:Dictionary,i:int)->Dictionary:
 				if lit:hits=2
 				kind="volley"
 	if n>0:
+		if s.get("rules",6)==7:n+=s.chapter
 		n+=maxi(0,s.turn-6)
-		n=maxi(1,roundi(n*preload("res://scripts/sea_trials.gd").PARTNER[s.difficulty]))
+		n=maxi(1,roundi(n*preload("res://scripts/sea_trials.gd").partner(s)))
 		if s.weak>0:n=maxi(1,floori(n*.75))
+		if s.get("fragile",0)>0:n=ceili(n*1.25)
 	if hits>0:
 		var strike=str(n)+("×%d"%hits if hits>1 else "")
 		if n==0:phrase="已打断"
@@ -298,9 +300,10 @@ static func support(s:Dictionary,i:int)->Dictionary:
 		else:phrase+=" · "+strike
 	return {"per_hit":n,"hits":hits,"attack_kind":kind,"intent":phrase,"trait":hint,"heal":heal,"recipient":who}
 
-static func resolve(f,i:int)->Dictionary:
+static func resolve(f,i:int,shown:Dictionary={})->Dictionary:
 	var s=f.s
 	var order=support(s,i)
+	shown[i]=order
 	var actor=s.sides[i-1]
 	var before=s.hp
 	var stats=f._receive_hits(order.per_hit,order.hits,i)
@@ -318,7 +321,7 @@ static func resolve(f,i:int)->Dictionary:
 		"interrupted":order.per_hit==0 and order.hits>0,"healed":healed,"recipient":order.recipient,
 		"intent":order.intent}
 
-static func describe(s:Dictionary,book,main:Dictionary)->Array:
+static func describe(s:Dictionary,book,main:Dictionary,shown:Dictionary={})->Array:
 	if s.sides.is_empty():return []
 	var first=book.enemy(s.enemy)
 	var result=[{"id":s.enemy,"name":first.name,"kind":"main","hp":s.foe_hp,
@@ -330,10 +333,16 @@ static func describe(s:Dictionary,book,main:Dictionary)->Array:
 		var item={"id":slot.id,"name":title(s,book,i),"hp":slot.hp,"max_hp":slot.max_hp,
 			"block":slot.block,"kind":"ally" if squad(s) else "part","alive":slot.hp>0}
 		if squad(s):
-			item.merge(support(s,i))
+			item.merge(shown[i] if shown.has(i) else support(s,i))
 		else:
 			var details=PARTS[s.enemy-11][i-1]
-			item.merge({"trait":details[2],"intent":details[1] if slot.hp>0 else "已破坏",
+			var line=details[2]
+			if Orders.current(s):
+				if s.enemy==12 and i==1:line+="断翼后若金翎冠还在，换幕后先扫三次。"
+				if s.enemy==12 and i==2:line+="破冠可把断翼后的三扫减为一次。"
+				if s.enemy==14 and i==1:line+="时针还在时，错过刻度下轮会补摆。"
+				if s.enemy==14 and i==2:line+="折断即免补摆的第二击。"
+			item.merge({"trait":line,"intent":details[1] if slot.hp>0 else "已破坏",
 				"attack_kind":"charge","hits":0,"per_hit":0})
 		result.append(item)
 	return result

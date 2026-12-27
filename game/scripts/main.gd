@@ -5,6 +5,7 @@ const SaveSlots=preload("res://scripts/save_slots.gd")
 const SLOT="user://voyage.json"
 var slots=SaveSlots.new()
 var _preserve_backup={}
+var _web_saves
 const SETTINGS = "user://logbook.json"
 const Registry=preload("res://scripts/registry.gd")
 const Reliquary=preload("res://scripts/reliquary.gd")
@@ -37,7 +38,6 @@ var cards
 var board
 var intel=preload("res://scripts/intel.gd").new()
 var relics=preload("res://scripts/relic_rack.gd").new()
-var intercepts=preload("res://scripts/intercept_view.gd").new()
 var panels
 var library
 var notices
@@ -117,7 +117,6 @@ func _fit_display():
 	var area=Vector2(extent.y,extent.x) if sideways else extent
 	if rotated_for_touch!=sideways or size!=area:
 		release_pointer()
-		intercepts.cancel()
 	rotated_for_touch=sideways
 	pivot_offset=Vector2.ZERO
 	rotation=PI*.5 if sideways else 0.
@@ -130,6 +129,12 @@ func _attach_display():
 	if not get_viewport().size_changed.is_connected(_fit_display):
 		get_viewport().size_changed.connect(_fit_display)
 	_fit_display()
+
+func make_voyage():
+	return preload("res://scripts/voyage.gd").new()
+
+func make_fight():
+	return preload("res://scripts/stage_fight.gd").new()
 
 func _ready():
 	init_canvas()
@@ -167,6 +172,7 @@ func _ready():
 	add_child(_bed)
 	_solo=AudioStreamPlayer.new()
 	add_child(_solo)
+	if OS.has_feature("web"):_web_saves=JavaScriptBridge.get_interface("WhalefallSaves")
 	_record=_read(SETTINGS)
 	if native and not _touch_host() and (get_tree().current_scene==self or scene_file_path=="res://main.tscn") and DisplayServer.get_name()!="headless":video.attach(get_window(),_record)
 	muted=_record.get("muted",false)
@@ -180,8 +186,8 @@ func _ready():
 	_can_continue=not saved.entry.empty
 	if saved.entry.get("previous",false):note("自动档已从上次备份恢复")
 	elif saved.entry.broken:note("自动档无法读取，请查看其他存档")
-	v=load("res://scripts/voyage.gd").new()
-	fight=load("res://scripts/fight.gd").new()
+	v=make_voyage()
+	fight=make_fight()
 	cards=load("res://scripts/cards_view.gd").new()
 	board=load("res://scripts/battle_view.gd").new()
 	panels=load("res://scripts/pages.gd").new()
@@ -207,9 +213,14 @@ func _read(path):
 	var candidates=[path,path+".bak"] if path==SETTINGS else [path]
 	for key in candidates:
 		var file=_profile_path(key)
-		if not FileAccess.file_exists(file):continue
+		var encoded=null
+		if _web_saves!=null:encoded=_web_saves.read(file.trim_suffix(".bak"),file.ends_with(".bak"))
+		if encoded==null:
+			if not FileAccess.file_exists(file):continue
+			encoded=FileAccess.get_file_as_string(file)
+		elif encoded=="":continue
 		var json=JSON.new()
-		if json.parse(FileAccess.get_file_as_string(file))==OK and json.data is Dictionary:
+		if json.parse(encoded)==OK and json.data is Dictionary:
 			if key!=path:_preserve_backup[path]=true
 			return json.data
 		if path!=SETTINGS:return {"broken":true}
@@ -237,6 +248,10 @@ func _write(key,data):
 	if DirAccess.rename_absolute(incoming,path)!=OK:
 		if replacing:DirAccess.rename_absolute(previous,path)
 		return _failed_write(key)
+	if _web_saves!=null:
+		var backup=path+".bak"
+		var prior=FileAccess.get_file_as_string(backup) if FileAccess.file_exists(backup) else ""
+		_web_saves.commit(path,encoded,prior,_preserve_backup.has(key),key==SLOT and data.is_empty())
 	_preserve_backup.erase(key)
 	_failed_files.erase(key)
 	_progress_error=not _failed_files.is_empty()
@@ -455,11 +470,7 @@ func _draw():
 		"run":
 			if v.d.stage=="battle":
 				board.paint(self,fight,scrub_index if scrub_index>=0 else selected)
-				if modal=="":
-					if not intercepts.active():
-						_reply_target(scrub_index if scrub_index>=0 else selected)
-						intel.paint(self,fight.view())
-					intercepts.paint(self,fight.view())
+				if modal=="":intel.paint(self,fight.view())
 				if lifting and scrub_index>=0:draw_held()
 				elif modal=="" and (not sliding or _reading_card) and _hold_start>=0 and scrub_index>=0 and _touch_mode and t-_hold_start>=.34:draw_magnified()
 			else:
@@ -498,7 +509,6 @@ func note(message:String):
 func release_pointer():
 	_hold_start=-1.
 	_reading_card=false
-	intercepts.dragging=false
 	_pressed=[]
 	pointer_id=-2
 	scrub_index=-1
@@ -508,9 +518,12 @@ func release_pointer():
 
 func at(point:Vector2):
 	var surface=super.at(point)
-	if not _init_ok or not _on_board() or lifting or intercepts.active():return surface
+	if not _init_ok or not _on_board() or lifting:return surface
 	if not surface.is_empty() and surface[1]!="hand":return surface
-	var raised=board.raised_at((point-offset)/maxf(.001,zoom),not surface.is_empty())
+	var logical=(point-offset)/maxf(.001,zoom)
+	if not _touch_mode and pointer_id==-2 and logical.distance_squared_to(mouse)<=1 and board.lift_index>=0 and cards.keeps_word(self,board.lift_index,board.lift_rect):
+		return [board.lift_rect,"hand",board.lift_index]
+	var raised=board.raised_at(logical,not surface.is_empty())
 	return raised if not raised.is_empty() else surface
 
 func _release_height()->float:
@@ -526,51 +539,11 @@ func _inside_field(point:Vector2) -> bool:
 	if point.y>=_release_height():return false
 	if scrub_index>=0:
 		var control=super.at(offset+point*zoom)
-		if control and control[1] not in ["aim","intent","reply"]:return false
+		if control and control[1] not in ["aim","intent"]:return false
 	return true
 
 func _on_board()->bool:
 	return screen=="run" and v.d.stage=="battle" and modal=="" and _battle_result.is_empty()
-
-# A small, deliberate target around the courier's torso. Pulling a card just
-# past the hand always plays the front, including under the courier's feet.
-func _reply_zones(state:Dictionary)->Array:
-	var stage=board._character_positions(self,862. if portrait else 590.,book.is_boss(state.enemy),false,state)
-	var figure=stage[0]
-	var area=Rect2(figure.position+figure.size*Vector2(.15,.13),figure.size*Vector2(.7,.68))
-	var width=320. if portrait else 300.
-	if portrait and state.has_squad:width=267.
-	var start=390. if portrait and book.is_boss(state.enemy) else (265. if portrait else (187. if book.is_boss(state.enemy) else 200.))
-	var tag=Rect2(clampf(area.get_center().x-width*.5,12.,w-width-12.),maxf(start,figure.position.y-35.),width,44.)
-	return [area,tag]
-
-func _over_reply(index:int,point:Vector2)->bool:
-	if not _on_board() or index<0 or fight.reply_info(index).is_empty():return false
-	for area in _reply_zones(fight.view()):
-		if area.has_point(point):return true
-	return false
-
-func _reply_target(index:int):
-	if not _on_board() or index<0:return
-	var info=fight.reply_info(index)
-	if info.is_empty():return
-	var state=fight.view()
-	var sites=_reply_zones(state)
-	var tag=sites[1]
-	var hot=_over_reply(index,finger_pos) if lifting else hover(sites[0]) or hover(tag)
-	var color=(GOLD if hot else ACCENTS[state.hero]) if info.enabled else MUTED
-	var copy=("松手回函  " if lifting and hot else "回函  ")+info.line if info.enabled else info.reason
-	box(tag,Color("071829ef"),color,10,2 if hot else 1)
-	txt(tag.grow(-5),copy,22 if portrait else 20,color,1,true)
-	if lifting or hot:
-		var c=sites[0].get_center()
-		var radius=sites[0].size.x*.45
-		for j in 4:
-			var a=j*PI*.5+.36
-			draw_arc(c,radius,a,a+.80,20,Color(color,.90 if hot else .56),3. if hot else 2.,true)
-		if hot:dot(c,4.,color)
-	hit(sites[0],"reply",index)
-	hit(tag,"reply",index)
 
 func _aim_at(location:Vector2)->int:
 	if not _on_board():return -1
@@ -593,16 +566,10 @@ func _cycle_target(step:int):
 	var choices=state.get("targets",[])
 	if choices.size()<2:return
 	intel.clear()
-	var start=intercepts.recipient(state) if intercepts.armed else state.target
 	for n in range(1,choices.size()):
-		var index=posmod(start+step*n,choices.size())
+		var index=posmod(state.target+step*n,choices.size())
 		if choices[index].alive:
-			if intercepts.armed:
-				intercepts.proposal=index
-				aim_hover=-1
-				queue_redraw()
-			else:
-				_aim(index)
+			_aim(index)
 			return
 
 func _pointer_down(id:int,location:Vector2):
@@ -615,7 +582,6 @@ func _pointer_down(id:int,location:Vector2):
 	if not target:
 		if screen=="run" and modal in ["owned","relic_detail"] and not library.folio_bounds(self).has_point((location-offset)/zoom):
 			act("back")
-		elif intercepts.active():intercepts.cancel()
 		return
 	pointer_id=id
 	down_at=location
@@ -628,20 +594,11 @@ func _pointer_down(id:int,location:Vector2):
 	queue_redraw()
 
 func _at_mail(point:Vector2)->bool:
-	return scrub_index>=0 and _on_board() and board.mail_zone(self).has_point(point) and fight._can_mail()
+	return scrub_index>=0 and _on_board() and board.mail_zone(self).has_point(point) and fight.can_mail(scrub_index)
 
 func _pointer_move(id:int,location:Vector2):
 	if id==pointer_id or (id==-1 and pointer_id==-2):
 		aim_hover=_aim_at(location)
-		if intercepts.active() and aim_hover>=0:intercepts.proposal=aim_hover
-	if id==pointer_id and not _pressed.is_empty() and _pressed[1]=="intercept":
-		finger_pos=(location-offset)/zoom
-		if (location-down_at).length()>maxf(7.,12.*zoom):
-			intercepts.dragging=true
-			if aim_hover>=0:intercepts.proposal=aim_hover
-			selected=-1
-		queue_redraw()
-		return
 	if id!=pointer_id or scrub_index<0:return
 	var movement=location-down_at
 	finger_pos=(location-offset)/zoom
@@ -666,13 +623,6 @@ func _pointer_up(id:int,location:Vector2):
 	_pointer_move(id,location)
 	var target=at(location)
 	var original=_pressed
-	if intercepts.dragging:
-		var delivery=intercepts.drop(self,finger_pos,target)
-		release_pointer()
-		intercepts.cancel()
-		if delivery>=-1 and _on_board():act("intercept_to",delivery)
-		queue_redraw()
-		return
 	var i=scrub_index
 	var aimed=aim_hover
 	var drag=lifting
@@ -680,7 +630,6 @@ func _pointer_up(id:int,location:Vector2):
 	var reading=_reading_card and not lifting
 	var to_mail=drag and _at_mail(finger_pos)
 	var in_field=_inside_field(finger_pos)
-	var to_self=drag and in_field and _over_reply(i,finger_pos)
 	release_pointer()
 	if original.is_empty():return
 	if i>=0 and screen=="run" and modal=="" and v.d.stage=="battle":
@@ -690,12 +639,19 @@ func _pointer_up(id:int,location:Vector2):
 		elif drag:
 			if in_field:
 				selected=i
-				if book.card(fight.view().hand[i]).cost<=fight.view().energy:
-					if to_self:act("reply",i)
-					else:
-						if aimed>=0:_aim(aimed,false)
-						act("play")
-				else: note("能量不足，牌已收回")
+				if fight.can_use(i):
+					if aimed>=0:_aim(aimed,false)
+					if _motion:
+						var held=board.hand_size(self)
+						var origin=finger_pos-Vector2(0,held.y*.28)
+						origin.x=clampf(origin.x,12.+held.x*.5,w-12.-held.x*.5)
+						origin.y=clampf(origin.y,85.+held.y*.5,h-12.-held.y*.5)
+						board.sheets.release_at(i,origin,t)
+					act("play")
+				else:
+					var reason=fight.Marks.reason(fight.s,i)
+					if reason.is_empty():note("能量不足，牌已收回")
+					else:selected=i
 			else:selected=_before_pick
 		elif reading:
 			selected=_before_pick
@@ -709,7 +665,7 @@ func _pointer_up(id:int,location:Vector2):
 
 func draw_magnified():
 	# Hold the whole printed card above the finger, without recomposing its
-	# type, changing the fixed swipe lanes or intercepting a subsequent drag.
+	# type, changing the fixed swipe lanes or blocking a subsequent drag.
 	if pointer_id<0 or scrub_index<0 or scrub_index>=fight.s.hand.size():return
 	_reading_card=true
 	var sheet=board.hand_size(self)
@@ -719,18 +675,17 @@ func draw_magnified():
 	var area=Rect2(pos,sheet*factor)
 	box(area.grow(14.),Color("0b0c22ba"),Color.TRANSPARENT,22.)
 	set_print_transform(offset+pos*zoom,0.,Vector2.ONE*zoom*factor)
-	cards.paint(self,fight.s.hand[scrub_index],Rect2(Vector2.ZERO,sheet),false,false,false)
+	cards.paint_hand(self,fight.s.hand[scrub_index],Rect2(Vector2.ZERO,sheet),scrub_index,false,false,false)
 	set_print_transform(offset,0.,Vector2.ONE*zoom)
+	cards.read_notes(self,fight.s.hand[scrub_index],area,scrub_index)
 
 func draw_held():
 	var s=fight.view()
 	if scrub_index>=s.hand.size():return
 	var id=s.hand[scrub_index]
 	var mailing=_at_mail(finger_pos)
-	var valid=mailing or book.card(id).cost<=s.energy
+	var valid=mailing or fight.can_use(scrub_index)
 	var firing=not mailing and _inside_field(finger_pos)
-	var to_self=firing and _over_reply(scrub_index,finger_pos)
-	if to_self:return
 	var tone=RED if not valid else (JADE if firing else GOLD)
 	var cutoff=_release_height()
 	shade(Rect2(0,cutoff-130,w,130),Color(tone,0),Color(tone,.20))
@@ -742,9 +697,11 @@ func draw_held():
 		pos=Vector2(zone.get_center().x-sz.x*.5,zone.position.y-sz.y-17.)
 	pos.x=clampf(pos.x,12,w-sz.x-12)
 	pos.y=clampf(pos.y,85,h-sz.y-12)
-	cards.paint(self,id,Rect2(pos,sz),true,not valid,false)
+	cards.paint_hand(self,id,Rect2(pos,sz),scrub_index,true,not valid,false)
 	var tip="能量不足" if not valid else ("松手打出" if firing else "向上拖出  ·  松手取消")
-	if mailing:tip="松手预览寄信"
+	if id=="wet":tip="湿信 · 集齐三色可洗去"
+	elif s.get("sealed",-1)==scrub_index:tip="锁住 · 集戳可解"
+	elif mailing:tip="松手预览寄信"
 	if firing and valid and s.get("targets",[]).size()>1:
 		var focused=aim_hover if aim_hover>=0 else s.target
 		if focused in range(s.targets.size()):tip="打向  "+s.targets[focused].name
@@ -778,18 +735,20 @@ func _input(event):
 				KEY_0,KEY_1,KEY_2,KEY_3,KEY_4:
 					if modal in ["save","load"]:act("slot_pick",event.keycode-KEY_0)
 			return
-		if event.keycode in [KEY_F5,KEY_F9] and modal in ["","pause"] and not intercepts.active():
+		if event.keycode in [KEY_F5,KEY_F9] and modal in ["","pause"]:
 			get_viewport().set_input_as_handled()
 			if event.keycode==KEY_F5:act("quick_save")
 			else:act("quick_load")
 			return
 	if screen=="run" and v.d.stage=="battle" and modal=="" and _motion:
 		var press=(event is InputEventScreenTouch and event.pressed) or (event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT and event.pressed) or (event is InputEventKey and event.pressed and not event.echo)
+		var in_scene=board._cast.arrivals.active(t)
 		if press and board.skip_intro(t):
-			release_pointer()
-			_until=t
+			_until=maxf(t,board.turn_ready)
 			queue_redraw()
-			return
+			if not in_scene:
+				release_pointer()
+				return
 	if event is InputEventScreenTouch:
 		if not _touch_mode:needle.reset()
 		_touch_mode=true
@@ -806,7 +765,6 @@ func _input(event):
 		if event.button_index==MOUSE_BUTTON_RIGHT:
 			if event.pressed:
 				if pointer_id!=-2:release_pointer()
-				elif intercepts.active():intercepts.cancel()
 				elif modal!="":act("back")
 				elif _on_board():
 					selected=-1
@@ -817,6 +775,7 @@ func _input(event):
 				if modal=="help" and overlay_index!=-2:
 					var page=overlay_page+step
 					if page in range(library.MANUAL.size()):act("overlay_page",page)
+				elif modal=="" and screen=="run" and v.d.stage=="deckpick":panels._get_counter().deck_step(self,step)
 				else:_cycle_target(step)
 		elif event.button_index==MOUSE_BUTTON_LEFT:
 			if event.pressed:_pointer_down(-1,event.position)
@@ -825,18 +784,14 @@ func _input(event):
 		if pointer_id!=-2:
 			if event.keycode==KEY_ESCAPE:release_pointer()
 			return
-		if intercepts.armed and _on_board():
-			match event.keycode:
-				KEY_F,KEY_ESCAPE:act("intercept_cancel")
-				KEY_R:act("intercept_keep")
-				KEY_I:act("intent",intercepts.recipient(fight.view()))
-				KEY_TAB:_cycle_target(-1 if event.shift_pressed else 1)
-				KEY_SPACE,KEY_ENTER,KEY_KP_ENTER:act("intercept_to",intercepts.recipient(fight.view()))
-				KEY_M:act("sound")
-			return
+		if screen=="run" and v.d.stage=="map" and modal in ["","port"]:
+			var chart=preload("res://scripts/atlas.gd")
+			if event.keycode in [KEY_1,KEY_2,KEY_3] and chart.port_choice(self,event.keycode-KEY_1):return
+			if event.keycode in [KEY_ENTER,KEY_KP_ENTER] and chart.port_choice(self,-1):return
+		if modal=="" and screen=="run" and v.d.stage=="choice" and v.d.page.kind=="fourth" and preload("res://scripts/last_chapter_page.gd").key(self,v.info(),event.keycode):return
+		if modal=="" and screen=="run" and v.d.stage=="choice" and panels._get_counter().keeper_key(self,event.keycode):return
+		if modal=="" and screen=="run" and v.d.stage=="deckpick" and panels._get_counter().deck_key(self,event.keycode):return
 		match event.keycode:
-			KEY_F:
-				if _on_board():act("intercept")
 			KEY_L:
 				if modal=="owned":act("back")
 				elif modal=="" and screen=="run" and v.d.stage!="ending":act("owned")
@@ -865,8 +820,6 @@ func _input(event):
 				if _on_board() and not fight.view().powers.is_empty():
 					act("power",(intel.pin_slot+1)%fight.view().powers.size() if intel.pinned=="power" else 0)
 			KEY_M: act("sound")
-			KEY_R:
-				if _on_board() and selected>=0:act("reply",selected)
 			KEY_Q:
 				if screen=="run" and v.d.stage=="battle" and modal=="":act("ability")
 			KEY_SPACE,KEY_ENTER,KEY_KP_ENTER:
@@ -901,7 +854,7 @@ func start_run():
 	if preview_level!=0 or not Trial.allowed(_record,crew,difficulty):return
 	new_rank=0
 	crew=clampi(crew,0,3)
-	v=load("res://scripts/voyage.gd").new()
+	v=make_voyage()
 	sailing_seconds=0
 	v.start(crew,difficulty,_voyage_seed())
 	v.d.unlocks=Registry.snapshot(_record,crew)
@@ -917,12 +870,29 @@ func restore():
 	if not _resume_world(world):
 		note("续航记录异常，请尝试其他存档")
 
+func _restart_encounter():
+	if screen!="home" or modal!="retry" or not _can_continue:return
+	# The voyage owns the entry deck, cargo, hp and encounter seed.
+	# Re-entering must never reroll a route or settle a reward.
+	var world=SaveSlots.decode(self,_checkpoint)
+	if world.is_empty() or world.voyage.d.stage!="battle":
+		close_overlay()
+		note("这一场的记录有损，请查看其他存档")
+		return
+	var d=world.voyage.d
+	var opening=make_fight()
+	opening.start(d,d.page.enemy,d.page.elite,d.page.battle_seed)
+	world.fight=opening
+	if _resume_world(world):
+		board.arm_arrival()
+		score.begin(self,fight.view())
+		save_run()
+
 func _resume_world(world:Dictionary)->bool:
 	if world.is_empty():return false
 	new_rank=0
 	preview_level=0
 	release_pointer()
-	intercepts.reset()
 	intel.clear()
 	relics.dismiss(self)
 	_battle_result.clear()
@@ -945,7 +915,6 @@ func _resume_world(world:Dictionary)->bool:
 	return true
 
 func enter_stage():
-	intercepts.reset()
 	intel.clear()
 	selected=-1
 	overlay_page=0
@@ -957,6 +926,7 @@ func enter_stage():
 		var f=v.info()
 		board=load("res://scripts/battle_view.gd").new()
 		fight.start(v.d,f.enemy,f.elite,f.battle_seed)
+		board.arm_arrival()
 		score.begin(self,fight.view())
 	elif v.d.stage=="region" and v.d.chapter==3 and not _record.get("seen_1",false):
 		_reel(1)
@@ -993,46 +963,33 @@ func enter_stage():
 func _play(action,arg=-1):
 	if screen!="run" or v.d.stage!="battle":return
 	var before=fight.view().duplicate(true)
+	if action=="play" and (selected<0 or selected>=before.hand.size()):return
+	if action in ["play","mail"]:
+		var reason=fight.Marks.reason(fight.s,selected)
+		if reason!="":return # The selected hand already opens its own explanation.
+	var filming=_motion and fight.has_method("start_contacts")
+	if filming:fight.start_contacts(action=="end")
 	var ok=false
-	if action in ["play","reply"]:
-		if selected<0 or selected>=before.hand.size():return
-		if action=="reply":
-			var info=fight.reply_info(selected)
-			if info.is_empty():return
-			if not info.enabled:
-				note(info.reason)
-				return
-		ok=fight.play(selected,action=="reply")
-	elif action=="redirect":
-		if not intercepts.available(before):return
-		if arg==-1 and not before.intercept.can_keep:
-			note("自拆后至少要留1点生命")
-			return
-		if arg>=0 and not before.intercept.can_send:
-			note("转投需要最后一枚是"+SUITS[before.intercept.suit]+"戳")
-			return
-		ok=fight.intercept(arg)
-		if ok:
-			intercepts.fired(self,before,arg)
-			if arg>=0:before.target=arg
+	if action=="play":
+		ok=fight.play(selected)
 	elif action=="mail":
 		ok=fight.mail(selected)
 	elif action=="art":
 		ok=fight.ability(arg)
-	else:
+	elif action=="end":
 		ok=fight.end_turn()
+	var contacts=fight.take_contacts() if filming else []
 	if not ok:
 		note("暂时不能这样出牌")
 		return
 	var now=fight.view()
-	var index=arg if action in ["art","redirect"] else selected
+	var index=arg if action =="art" else selected
 	score.cue(self,before,now,action,index)
 	if now.phase>before.phase:update_music()
 	selected=-1
 	_until=t+(.14 if action=="play" else .38)
-	if action=="end" and _motion and before.get("has_squad",false):
-		_until=t+.58
-	if _motion: board.feedback(before,now,action,t,index)
+	if _motion: board.feedback(before,now,action,t,index,contacts)
+	if action=="end":_until=maxf(t,board.turn_ready) if _motion else t
 	if now.outcome!="":
 		_battle_result=now.duplicate(true)
 		_until=t+(.94 if _motion else .26)
@@ -1072,13 +1029,8 @@ func act(action:String,arg:int=-1):
 	if t<_until or not _battle_result.is_empty():return
 	var prev=screen
 	var old_modal=modal
-	if intercepts.armed:
-		if action=="aim":action="intercept_to"
-		elif action=="intent":intercepts.cancel()
-		elif action=="back":action="intercept_cancel"
-		elif action not in ["intercept","intercept_to","intercept_keep","intercept_cancel","sound"]:return
 	if action not in ["power","intent","aim"]:intel.clear()
-	if not action in ["play","reply","hand","end","sound","crew","aim","intent","power","art","confirm_mail","intercept_to","intercept_keep","album_call"]: sound("click",-10)
+	if not action in ["play","hand","end","sound","crew","aim","intent","power","art","confirm_mail","album_call"]: sound("click",-10)
 	match action:
 		"quit":
 			if screen=="home" and modal=="options":_quit_game()
@@ -1089,16 +1041,6 @@ func act(action:String,arg:int=-1):
 		"quick_save":
 			if not slots.store(self,1) and not slots.can_save(self):note("出海后才可快速存档")
 		"quick_load":slots.quick_load(self)
-		"intercept":
-			if _on_board() and intercepts.available(fight.view()):
-				if intercepts.armed:intercepts.cancel()
-				else:
-					intercepts.armed=true
-					intercepts.proposal=aim_hover
-				selected=-1
-		"intercept_cancel":intercepts.cancel()
-		"intercept_to","intercept_keep":
-			if _on_board():_play("redirect",-1 if action=="intercept_keep" else arg)
 		"power","intent":
 			if _on_board():
 				relics.dismiss(self)
@@ -1202,12 +1144,15 @@ func act(action:String,arg:int=-1):
 		"confirm_start":
 			if screen=="crew" and modal=="replace":start_run()
 		"resume": restore()
+		"retry_battle":
+			if screen=="home" and modal=="" and _can_continue and _checkpoint.has("fight") and _checkpoint.voyage.stage=="battle":_modal("retry")
+		"confirm_retry":_restart_encounter()
 		"archive":
 			screen="archive"
 			cat_page=0
 			cat_item=""
 		"listen":
-			if screen=="archive" and modal=="" and book.is_boss(arg):
+			if screen=="archive" and modal=="" and arg in album_room.KEEPER:
 				album_room.pick(arg,t)
 				_modal("listening")
 		"album_step":
@@ -1267,9 +1212,10 @@ func act(action:String,arg:int=-1):
 			port_tip=v.d.rows[int(arg/10.0)][arg%10]
 			_modal("port")
 		"mail":
-			if _on_board() and fight._can_mail():
-				if selected>=0:_modal("send")
-				else:note("先点一张手牌，或直接拖到信封")
+			if _on_board():
+				if selected<0 and fight._can_mail():note("先点一张手牌，或直接拖到信封")
+				elif fight.can_mail(selected):_modal("send")
+				elif selected>=0 and fight.Marks.can_touch(fight.s,selected):note(fight.mail_preview(selected))
 		"confirm_mail": close_overlay(); _play("mail")
 		"overlay_page": overlay_page=maxi(0,arg); overlay_index=-1
 		"inspect": overlay_index=arg if overlay_index!=arg else -1
@@ -1299,13 +1245,19 @@ func act(action:String,arg:int=-1):
 				selected=arg
 				sound("card",-7)
 		"play","end": _play(action)
-		"reply":
-			if _on_board() and selected==arg:_play(action)
 		"choose":
 			var options=v.info().options
 			if arg>=0 and arg<options.size():
 				var opt=options[arg]
 				if opt.get("enabled",true) and v.act(opt.action,opt.get("arg",-1)):
+					if opt.action=="voy_event" and v.d.has("errand") and v.d.errand.picks.size()==3:
+						var found=_record.get("shore_gifts",[])
+						if not found is Array:found=[]
+						for item in v.d.relics:
+							if item in range(186,190) and item not in found:
+								found.append(item)
+								_record["shore_gifts"]=found
+								save_settings()
 					enter_stage()
 	if screen!=prev:
 		if prev=="crew":

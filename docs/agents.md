@@ -13,12 +13,12 @@
 | 负责人 | 负责的内容 | 交付时附上 |
 | --- | --- | --- |
 | 战斗策划 | [战斗结算](../game/scripts/fight.gd)、[敌招](../game/scripts/enemy_orders.gd)、[部位和阵型](../game/scripts/formation.gd) | 正常打法、合理反制、故意失误的同档数字 |
-| 角色与数值 | [牌库](../game/scripts/mail_cards.gd)、[能力](../game/scripts/power_set.gd)、[战技](../game/scripts/post_arts.gd)、[信物](../game/scripts/reliquary.gd) | 取得条件、费用、升级和两种交互，旧存档可继续 |
+| 角色与数值 | [牌库](../game/scripts/mail_cards.gd)、[剑与铃](../game/scripts/courier_prints.gd)、[船与梦](../game/scripts/harbour_prints.gd)、[能力](../game/scripts/power_set.gd)、[战技](../game/scripts/post_arts.gd)、[信物](../game/scripts/reliquary.gd) | 取得条件、费用、升级和两种交互，旧存档可继续 |
 | 剧情策划 | [信件与结案](../game/scripts/tide_archive.gd)、[奇遇](../game/scripts/shore_events.gd)、[编剧笔记](story.md) | 线索出现时机、代价和后文回响，玩家手册单列无剧透版 |
-| 画面与动作 | [首领坐标](../game/scripts/boss_plates.gd)、[登场](../game/scripts/stagecraft.gd)、[动作](../game/scripts/battle_fx.gd) | 同一角色从待机到命中的实拍，含受损和第二幕 |
+| 画面与动作 | [首领坐标](../game/scripts/boss_plates.gd)、[登场](../game/scripts/arrivals.gd)、[首领序幕](../game/scripts/stagecraft.gd)、[动作](../game/scripts/battle_fx.gd) | 同一角色从待机到命中的实拍，含受损和第二幕 |
 | 界面与无障碍 | [战斗桌面](../game/scripts/battle_view.gd)、[输入](../game/scripts/main.gd)、[中文排版](typography.md) | 窄屏、点按、拖回、快捷键、读档后的状态 |
 | 音乐与音效 | [播放调度](../game/scripts/score.gd)、[两幕编排](../game/scripts/soundstage.gd) | 原曲与复用清单、静音和音量分轨、循环接缝与实听结果 |
-| 关卡测试员 | [固定航程](../game/tests/level_review.gd)、[分支对照](../game/tests/intercept_routes.gd)、[五档回放](../game/tests/trial_campaign.gd)、[同档对照](difficulty-measurement.md) | 种子、航图、手牌、顺序、结果及失败点 |
+| 关卡测试员 | [五档回放](../game/tests/trial_campaign.gd)、[同档对照](balance.md)、[手牌与跨轮收益](../game/tests/hand_order_test.gd)、[旧航程](../game/tests/level_review.gd) | 种子、航图、手牌、顺序、结果及失败点 |
 | 主代理 | 共享入口、构建和审阅 | 修改范围、可运行包、复验结果、已知局限 |
 
 ## 一次可操作的交接

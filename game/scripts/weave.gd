@@ -3,7 +3,7 @@ extends RefCounted
 ## cash it out. All mutations go through fight's normal resolution primitives.
 const RULES={
 	"feather":"得#羽", "flock":"清羽，每羽#伤", "wing":"每羽#盾", "fletch":"花1羽追斩#次",
-	"dives":"每羽使下击+#伤", "bird":"本战集戳得#羽", "frag":"破绽时追斩#次",
+	"dives":"每羽使下次牌击+#伤", "bird":"本战集戳得#羽", "frag":"破绽时追斩#次",
 	"alt":"接异色得#羽", "stitch":"花2羽回#能", "quill":"花1羽延长破绽#轮",
 	"ballast":"装#舱", "store":"移至多#盾入舱", "launch":"清舱，每舱#伤",
 	"double":"每4舱得#棘", "pump":"花4舱得#盾", "drain":"清棘，每棘装#舱",
@@ -20,10 +20,10 @@ const RULES={
 	"deal":"花1筹抽#张", "roll":"最贵手牌置顶得#铃"
 }
 const CONDITIONS={
-	"stance":"用剑式时", "winged":"至少2羽", "follow":"本轮追斩后", "swinging":"本轮换式后",
+	"stance":"本牌用剑式", "winged":"至少2羽", "follow":"本轮已追斩", "swinging":"本轮已换式",
 	"heavyhold":"至少8舱", "emptyhold":"空舱", "spiked":"至少3棘", "anchored":"本轮用船技后",
 	"asleep":"有梦种", "spentash":"至少3烬", "mature":"梦龄至少1", "woke":"本轮用梦术后",
-	"betok":"押中", "betfail":"押错", "freeplay":"出过零费", "bigrack":"至少4张手牌", "bellrang":"响铃后"
+	"betok":"本轮押中", "betfail":"本轮押错", "freeplay":"本轮出过零费牌", "bigrack":"余牌至少4张", "bellrang":"本轮响铃后"
 }
 
 static func setup(s:Dictionary):
@@ -178,11 +178,9 @@ static func apply(f,code:String,n:int,suit:int) -> bool:
 				s.chips-=1
 				f._draw(n)
 		"roll":
-			if not s.hand.is_empty():
-				var pos=0
-				for j in s.hand.size():
-					if f.book.card(s.hand[j]).cost>f.book.card(s.hand[pos]).cost:pos=j
-				s.draw.append(s.hand.pop_at(pos))
+			var pos=preload("res://scripts/card_links.gd").heaviest(f.book,s.hand,-1,s.get("sealed",-1))
+			if pos>=0:
+				s.draw.append(f._take(pos))
 				s.known_top=s.draw.back()
 				f._gain(n)
 		_: return false

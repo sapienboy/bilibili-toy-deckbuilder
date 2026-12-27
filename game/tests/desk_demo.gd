@@ -19,7 +19,7 @@ class Recording extends "res://scripts/main.gd":
 		super._draw()
 		if cursor.x>0:
 			var actor=crew if screen in ["run","crew"] else 0
-			var texture=needle.icon(actor,lifting or aim_hover>=0 or intercepts.dragging)
+			var texture=needle.icon(actor,lifting or aim_hover>=0)
 			draw_texture_rect(texture,Rect2(cursor-Vector2(2.,2.),Vector2(40.,40.)),false)
 		if cover>0:draw_rect(Rect2(0,0,w,h),Color("06101d",cover))
 
@@ -78,7 +78,6 @@ func take(tag:String,index:int=0):
 	app._modal_stack.clear()
 	app._battle_result={}
 	app.modal=""
-	app.intercepts.reset()
 	app.intel.clear()
 	app.cursor=Vector2(-999,-999)
 	app._solo.stop()
@@ -190,8 +189,7 @@ func run():
 		await lampfish()
 		await take("G1.7",7)
 		await pause(.81)
-		await drag("intercept",-1,pos("aim",1))
-		expect(app.fight.s.has("intercepted"),"armor letter")
+		await click("aim",1)
 		await pause(.62)
 		await drag("hand",3,Vector2(736,429))
 		expect(not app.fight.view().powers.is_empty(),"market power")
@@ -202,12 +200,8 @@ func run():
 		await pause(.64)
 		await drag("hand",1,Vector2(1170,388))
 		await pause(.65)
-		expect(app.fight.intercept_info().can_send,"red stamp")
-		await click("intercept")
-		await pause(1.35)
-		await click("intercept_keep")
-		point(Vector2(-999.,-999.))
-		await pause(1.55)
+		await go(pos("intent",0),.30)
+		await pause(.88)
 		await take("F1.8")
 		await pause(1.88)
 		await drag("hand",0,Vector2(1190,365))
@@ -240,23 +234,10 @@ func run():
 	await pause(.83)
 	await go(pos("intent",0),.35)
 	await pause(1.42)
-	await click("intercept",-1,.57)
-	await pause(2.25)
-	await go(pos("intercept_keep"),.38)
-	await pause(.34)
-	await click("intercept_keep",-2,.04)
 	point(Vector2(-999.,-999.))
-	await pause(1.39)
-	expect(app.fight.s.hp==59 and app.fight.s.energy==2,"pure star exchange")
-	var slot=-1
-	for i in app.fight.s.hand.size():
-		if app.book.card(app.fight.s.hand[i]).name=="断龙骨+":slot=i
-	expect(slot>=0,"missing finisher")
-	await click("hand",slot)
-	await pause(1.23)
-	await drag("hand",slot,pos("aim",0))
-	expect(app.fight.s.outcome=="win","missing final hit")
-	await pause(2.11)
+	await click("end")
+	await pause(1.06)
+	expect(app.fight.s.turn>1,"missing next hand")
 	for k in 22:
 		app.cover=k/21.
 		for voice in app._voices:

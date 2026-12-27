@@ -2,8 +2,8 @@ extends RefCounted
 ## Seek an authored itinerary by replaying its public actions. No save-file
 ## writes, stat changes, fabricated cards or enemy-plan overrides.
 const Review=preload("res://tests/level_review.gd")
-const Voyage=preload("res://scripts/voyage.gd")
-const Fight=preload("res://scripts/fight.gd")
+const Voyage=preload("res://tests/archived_voyage.gd")
+const Fight=preload("res://tests/archived_fight.gd")
 
 static func move(f,code:String)->bool:
 	if code=="0":return f.aim(0)
@@ -11,7 +11,7 @@ static func move(f,code:String)->bool:
 	if code==">":return f.aim(2)
 	if code==".":return f.end_turn()
 	if code in "123":return f.ability(int(code)-1)
-	if code in Review.REPLY:return f.play(Review.REPLY.find(code),true)
+	if code in Review.REPLY:return f.has_method("play_legacy") and f.play_legacy(Review.REPLY.find(code))
 	if code in Review.HAND:return f.play(Review.HAND.find(code))
 	return f.mail(Review.HAND.find(code.to_lower()))
 

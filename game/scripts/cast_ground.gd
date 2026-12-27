@@ -6,6 +6,7 @@ const Rig=preload("res://scripts/combat_pose.gd")
 # (x, sole y, half-width) on the original 300-square proof. The floor can
 # meet several points of a shell or a hem, rather than a pair of human feet.
 const SOLES={
+	112:[[87,293,57],[202,293,57]],
 	0:[[84,273,25],[195,277,12],[260,274,7]],
 	2:[[24,274,10],[78,274,9],[140,279,10],[210,276,9]],
 	5:[[139,289,36],[207,291,34]],7:[[155,280,64]],
@@ -35,6 +36,7 @@ var width:float
 var lateral:float
 var wet:float
 var weight:float
+var shadow_length=.11
 
 func _tex(key:String):
 	return canvas._tex(key)
@@ -65,7 +67,12 @@ func paint(p,brush,r:Rect2,ground:float,frame:Dictionary,id:int,region:int,hero:
 		wet=smoothstep(.5,.64,float(hd.ZONES[region][7]))
 	var source=sky.get("source",Vector2(.5,.4))
 	var glow=sky.get("glow",brush.LANTERNS[region])
-	lateral=clampf((center.x/p.w-source.x)*1.12,-.38,.38)
+	var skimming=[1.53,1.06,.84,1.25,1.38,1.17][region]
+	lateral=clampf((center.x/p.w-source.x)*skimming,-.51,.51)
+	shadow_length=.102 if ground>532. else .173
+	if hd!=null:
+		var flash=hd.impact_point
+		lateral=lerpf(lateral,clampf((center.x/p.w-flash.x)*1.57,-.48,.48),minf(1.,flash.z*.49))
 	var softness=1. if flying else 0.
 	var lift=0.
 	var support=[]
@@ -131,8 +138,8 @@ func draw_polygon(points:PackedVector2Array,_colours:PackedColorArray,uv:PackedV
 	for j in points.size():
 		var q=joint*points[j]
 		var height=_level(q.x)-q.y
-		cast.append(Vector2(q.x+lateral*height,_level(q.x)+height*.084))
-		wash.append(Color(.032,.028,.082,weight*clampf(.48-height/width*.31,.14,.48)))
+		cast.append(Vector2(q.x+lateral*height,_level(q.x)+height*shadow_length))
+		wash.append(Color(.032,.028,.082,weight*clampf(.52-height/width*.28,.19,.52)))
 		if wet>0.:hull.append(Vector4(q.x,height,uv[j].x,uv[j].y))
 	canvas.draw_polygon(cast,wash,uv,tex)
 	if wet<=0.:return

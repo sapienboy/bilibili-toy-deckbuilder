@@ -44,6 +44,12 @@ var _tiled=Image.new()
 # Coordinates cover the scene viewport, not the whole UI. No texture required.
 static func lights(s:Dictionary,t:float=0.0,motion:bool=true)->Dictionary:
 	var who=int(s.get("enemy",11))
+	if who==112:
+		var beat=sin(t*.96)*.055 if motion else 0.
+		var heat=clampf((float(s.phase)-1.)*.5,0.,1.)
+		return {"ambient":Color("31404a").lerp(Color("553432"),heat),
+			"rim":Color("ffe1a5").lerp(Color("ff9954"),heat),"glow":Color("86daca").lerp(Color("f97b55"),heat),
+			"power":.97+.28*heat+beat,"source":Vector2(.505+beat*.2,.42)}
 	var palette=INKS.get(who,INKS[11])
 	var zone=Menagerie.base(who)-11 if INKS.has(who) else 0
 	var touch=t if motion else 0.0

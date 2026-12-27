@@ -1,10 +1,11 @@
 extends SceneTree
-## 从头到尾固定选择每一种跨章航线，实际打出手牌，检查投递、跨章、胜败和保存。
-## 命令末尾可加 -- 2 1 1 表示每条路线玩 2 次、难度 1、主动投递。
-## 仅作自动回归。此处玩家只看费用、邮戳、牌面和当前受击预览，不代表真人胜率。
-const Voyage = preload("res://scripts/voyage.gd")
-const Battle = preload("res://scripts/fight.gd")
-var book = preload("res://scripts/book.gd").new()
+## 0.6 存档兼容回归。仅在这里手选八条旧航线，复核旧牌、托运和跨章读档。
+## -- 2 1 1 表示每条路线跑 2 次、旧难度 1、主动投递。旧难度编号为 0 / 1 / 2。
+## 此处结果不纳入现行难度统计。新海图用 difficulty_panel.gd，逐档晋级用 trial_campaign.gd。
+const Voyage = preload("res://tests/archived_voyage.gd")
+const Battle = preload("res://tests/archived_fight.gd")
+const Trial = preload("res://scripts/sea_trials.gd")
+var book = preload("res://tests/archived_book.gd").new()
 var chooser = RandomNumberGenerator.new()
 var difficulty = 1
 var cycles = 1
@@ -206,7 +207,10 @@ func _run(hero:int, route:int, k:int):
 	var serial = 90804 + hero*287 + k*12661
 	chooser.seed=serial
 	var v=Voyage.new()
-	v.start(hero,difficulty,serial)
+	v._start_chart(hero,Trial.legacy_rank(difficulty),serial,difficulty==2)
+	if v.d.rules!=6 or v.d.stations!=8 or v.info().options.size()!=2:
+		_fail("expected the archived chart")
+		return
 	for _decision in 180:
 		if v.d.stage=="ending":
 			var tally=outcomes[route]
@@ -236,6 +240,7 @@ func _run(hero:int, route:int, k:int):
 	_fail("over 180 choices in one voyage")
 
 func _init():
+	print("0.6 存档兼容回归，勿与现行海况数据合并。")
 	var args=OS.get_cmdline_user_args()
 	if args.size()>=1:
 		cycles=maxi(1,int(args[0]))

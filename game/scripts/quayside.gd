@@ -100,70 +100,6 @@ func rail(o:Vector3,span:float,zone:int,tall:bool):
 				if zone==1 and j%3==0:pendulum(point,.028)
 				last=point
 
-func lamp(o:Vector3,zone:int):
-	var square=zone in [0,5]
-	var count=4 if square else 10
-	var wide=1.20 if square else 1.
-	var r=wide*(.195 if zone==2 else .155)
-	var inner=Color("fff0ba") if zone not in [3,4] else Color("c6ffff")
-	if zone==3:
-		# Two open bronze meridians hold the clock's escapement.
-		stud(o,.124,glass,1.)
-		for arc in 2:
-			var r1=.215+.044*arc
-			var axis=Vector3(1,.47 if arc==1 else -.47,.28).normalized()
-			var prev=o+Vector3.UP*r1
-			for i in range(1,25):
-				var a=TAU*i/24.
-				var q=o+(Vector3.UP*cos(a)+axis*sin(a))*r1
-				rod(prev,q,.018,GOLD,.07)
-				if i%4==0 and arc:stud(q,.028,HONEY,.5)
-				prev=q
-		bevel(o,.26,.052,0.,.115,HONEY)
-	elif zone==4:
-		# A glass fishing float. Its ribs run up from a shell cradle.
-		bevel(o,-.19,.063,.138,.16,glass,8,.72)
-		bevel(o,-.03,.138,.015,.27,inner,8,.87)
-		for i in 5:
-			var a=i*TAU/5.
-			var tip=o+Vector3(cos(a)*.193,.04+.08*cos(4.*a),sin(a)*.176)
-			rod(o-Vector3.UP*.18,tip,.015,VERDIGRIS)
-			rod(tip,o+Vector3.UP*.145,.011,GOLD)
-			stud(tip,.023,glass,.6)
-	else:
-		var body=Color("ea2d18") if zone==2 else glass
-		var centre=Color("ff8844") if zone==2 else inner
-		bevel(o,-.183,r*.67,r,.107,body,count,.54)
-		bevel(o,-.076,r,r,.154,centre,count,.86)
-		bevel(o,.078,r,r*.68,.108,body,count,.61)
-		for i in count:
-			var a=TAU*(i-.5)/count
-			var axis=Vector3(sin(a),0,cos(a))
-			var near=o+axis*r
-			var far=o+axis*(r*.68)
-			rod(near-Vector3.UP*.076,near+Vector3.UP*.078,.007,dye)
-			rod(far-Vector3.UP*.183,near-Vector3.UP*.076,.006,INK)
-			rod(near+Vector3.UP*.078,far+Vector3.UP*.186,.006,INK)
-		for j in [-1.,1.]:
-			bevel(o,.18*j-.014,r*.77,r*.77,.030,GOLD,count)
-			bevel(o,.156*j-.01,r*.82,r*.82,.021,dye,count)
-		if zone==2:
-			rod(o+Vector3.UP*.16,o+Vector3.UP*5.,.012,GOLD)
-			pendulum(o-Vector3.UP*.20,.20)
-			for j in [-1.,1.]:pendulum(o+Vector3(j*.084,-.20,.021),.096)
-		else:
-			var roof=r*1.56
-			bevel(o,.183,roof,roof*.97,.033,INK,count)
-			bevel(o,.216,roof,roof*.80,.022,GOLD,count)
-			bevel(o,.238,roof*.8,roof*.20,.115,dye,count)
-			stud(o+Vector3.UP*.373,.049,GOLD,.13)
-			if square:
-				for j in [-1.,1.]:
-					var eave=o+Vector3(roof*.84*j,.255,roof*.76)
-					rod(o+Vector3(.04*j,.25,.083),eave,.02,GOLD)
-					stud(eave,.024,HONEY,.27)
-					if zone==5:pendulum(eave,.086)
-
 # The two nearest mooring bollards frame the performers, deliberately
 # outside their plane of focus. The cable continues out of shot.
 func foreground(zone:int,x:float,scale:float):
@@ -195,17 +131,8 @@ func build(zone:int,x:float,scale:float,tall:bool)->ArrayMesh:
 		side=sign_
 		var origin=Vector3(x*side/scale,0.,-1.45/scale)
 		rail(origin,clampf(x*(.26 if not tall else .20)/scale,.65,2.3),zone,tall)
-		if zone!=2:
-			var m=6 if zone in [0,3,4] else 4
-			bevel(origin,0.,.167,.14,.103,dye,m)
-			bevel(origin,.103,.159,.115,.041,GOLD,m)
-			bevel(origin,.144,.106,.072,.782,dye,m)
-			for j in [.212,.265,.803,.901]:
-				bevel(origin,j,.112,.115,.018 if j==.265 else .036,GOLD,m)
-			bevel(origin,.938,.114,.166,.046,dye,m)
-			bevel(origin,.984,.18,.121,.034,GOLD,m)
-		lamp(origin+Vector3.UP*1.18,zone)
-		foreground(zone,x,scale)
+		# The other corner is occupied by its local rigging.
+		if (zone%2==0)==(sign_>0):foreground(zone,x,scale)
 	pen.generate_normals()
 	var mesh=pen.commit()
 	pen=null

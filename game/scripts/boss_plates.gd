@@ -2,6 +2,14 @@ extends RefCounted
 ## The cut-in, field and archive share one pose. The first five seas use
 ## 2x2 atlases. The last sea has four independent, unwarped illustrations.
 ## Texture lifetime belongs to canvas._tex, never to the pose.
+const SEAL=112
+const IMPRESSIONS=["dayseal","dayseal2","dayseal3"]
+# Sockets are the paw on the paper, the ink-stained claw and the mouth.
+const SEAL_MARKS=[
+	[Vector2(50,194),Vector2(145,139),Vector2(140,208),Vector2(66,127)],
+	[Vector2(40,124),Vector2(151,121),Vector2(40,124),Vector2(93,51)],
+	[Vector2(35,35),Vector2(105,121),Vector2(35,35),Vector2(65,21)]
+]
 const ORIGINAL=11
 const VARIANT=100
 const CLOCK=14
@@ -60,6 +68,7 @@ const MARKS={
 
 static func marks(id:int,phase:int)->Array:
 	if not available(id,phase):return []
+	if id==SEAL:return SEAL_MARKS[clampi(phase,1,3)-1]
 	if single(id,phase):return DRAGON_MARKS.get(key(id,phase),[])
 	return MARKS.get(2000+id if phase>1 and id<VARIANT else id,[])
 
@@ -72,11 +81,13 @@ static func pearl_offset(t:float,motion:bool)->Vector2:
 	return DragonParts.pearl_offset(t,motion)
 
 static func sea(id:int)->int:
+	if id==SEAL:return 6
 	if id>=ORIGINAL and id<ORIGINAL+6:return id-ORIGINAL
 	if id>=VARIANT and id<VARIANT+12:return floori((id-VARIANT)*.5)
 	return -1
 
 static func slot(id:int,phase:int=1)->int:
+	if id==SEAL:return 0
 	if sea(id)<0:return -1
 	if id>=VARIANT:return 1+(id-VARIANT)%2
 	if phase>1:return 3
@@ -89,6 +100,7 @@ static func _exists(name:String)->bool:
 	return _ready_sheets[name]
 
 static func key(id:int,phase:int=1)->String:
+	if id==SEAL:return IMPRESSIONS[clampi(phase,1,3)-1]
 	var region=sea(id)
 	var index=slot(id,phase)
 	if index<0:return ""
@@ -113,6 +125,7 @@ static func dragon(p,painter,r:Rect2,id:int,phase:int,s:Dictionary,pulse:float)-
 	var guide=marks(id,phase)
 	if id==16:DragonParts.under(p,square(r),phase,guide,s,pulse)
 	if not paint(painter,r,id,phase):return false
+	if painter.has_method("finish_ink"):painter.finish_ink()
 	if id==16:DragonParts.over(p,square(r),phase,guide,s)
 	return true
 
@@ -151,7 +164,7 @@ static func damaged(p,painter,r:Rect2,id:int,phase:int,s:Dictionary)->bool:
 	return Wear.paint(p,painter,square(r),id,phase,bits,tex,hull,uv)
 
 static func crop(size:Vector2,index:int,region:int=-1)->Rect2:
-	if region==5:return Rect2(Vector2.ZERO,size)
+	if region in [5,6]:return Rect2(Vector2.ZERO,size)
 	if region in FRAMES:
 		var area=FRAMES[region][index]
 		return Rect2(area.position*size/600.,area.size*size/600.)
@@ -197,6 +210,7 @@ static func paint(p,r:Rect2,id:int,phase:int=1,tint:Color=Color.WHITE)->bool:
 	var independent=single(id,phase)
 	if independent:r=square(r)
 	var source=crop(tex.get_size(),index,sea(id))
+	if id==SEAL and phase>1:tint*=Color("ecf5ff") if phase==2 else Color("fff3ed")
 	var span=source.size*minf(r.size.x/source.size.x,r.size.y/source.size.y)
 	var box=Rect2(r.get_center()-span*.5,span)
 	if sea(id) in CONTOURS and index in CONTOURS[sea(id)] and p.has_method("draw_polygon"):

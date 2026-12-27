@@ -1,5 +1,6 @@
 extends SceneTree
-## Fixed itinerary comparisons. A baseline spends on attacks, a second pilot
+## Fixed start comparisons. Only the archival courier and seed are reused.
+## Each current voyage receives its own chart. A baseline spends on attacks, a second pilot
 ## actually reads the public intent, suit order, card preview and ability menu.
 ## Neither peeks at a shuffle, scores saves by simulating branches or retries.
 ## -- [A-H] [1-5] [rush|read] [trace] to isolate one voyage.
@@ -23,7 +24,7 @@ func _init():
 		for style in ["rush","read"]:
 			if args.size()>2 and args[2] in ["rush","read"] and style!=args[2]:continue
 			var clears=0
-			var arrivals=[0,0,0]
+			var arrivals=[0,0,0,0] if diff==5 else [0,0,0]
 			var defeats=[]
 			for letter in "ABCDEFGH":
 				if args.size()>0 and args[0] in ["A","B","C","D","E","F","G","H"] and args[0]!=letter:continue
@@ -36,7 +37,7 @@ func _init():
 				print("%s %s %d %s ch%d %s %d fights %d rounds %d plays HP %d/%d"%[
 					letter,style,diff,"clear" if run.won else "lost",run.chapter,run.stop,
 					run.battles.size(),run.rounds,run.plays,run.hp,run.max_hp])
-			print("Band ",diff," ",style,"  start/act2/act3 ",arrivals,"  clear ",clears,"  losses ",defeats)
+			print("Band ",diff," ",style,"  reached chapters ",arrivals,"  clear ",clears,"  losses ",defeats)
 	if not capture.is_empty():
 		var file=FileAccess.open(capture,FileAccess.WRITE)
 		if file:file.store_string(JSON.stringify(runs,"\t"))
@@ -51,7 +52,7 @@ func _fail(why:String)->Dictionary:
 
 func _voyage(letter:String,diff:int,careful:bool)->Dictionary:
 	var route=Replay.Review.ROUTES[letter]
-	var v=Replay.Voyage.new()
+	var v=preload("res://scripts/voyage.gd").new()
 	v.start(route.start[0],diff,route.start[2])
 	var logbook={"route":letter,"difficulty":diff,"style":"read" if careful else "rush",
 		"hero":v.d.hero,"seed":route.start[2],"ports":[],"battles":[]}
@@ -63,7 +64,7 @@ func _voyage(letter:String,diff:int,careful:bool)->Dictionary:
 				"rounds":d.turns,"plays":d.plays,"hp":d.hp,"max_hp":d.max_hp,"deck":d.deck.duplicate()})
 			return logbook
 		if d.stage=="battle":
-			var f=Replay.Fight.new()
+			var f=preload("res://scripts/fight.gd").new()
 			f.start(d,p.enemy,p.elite,p.battle_seed)
 			var battle=_fight(f,careful,p.elite,d.chapter,d.floor+1)
 			if battle.is_empty():return {}
@@ -74,7 +75,7 @@ func _voyage(letter:String,diff:int,careful:bool)->Dictionary:
 		var picked={}
 		for o in p.options:
 			if not o.enabled or o.action=="voy_cancel":continue
-			var score=_port(d,p,o,route)
+			var score=_port(d,p,o)
 			if score>best:
 				best=score
 				picked=o
@@ -86,10 +87,15 @@ func _voyage(letter:String,diff:int,careful:bool)->Dictionary:
 
 # Both pilots depart on the same route with the same shop and deck priorities.
 # A different outcome can change the next choice to heal or take a safer path.
-func _port(d,p,o,route)->float:
+func _port(d,p,o)->float:
 	var life=d.hp/float(d.max_hp)
 	match o.action:
-		"voy_region":return 10 if route.seas[d.chapter-1]==o.map_id else 0
+		"voy_last_path":return float(o.arg==(1 if d.max_hp-d.hp>=17 else 0))
+		"voy_last_rest":
+			if o.arg==0:return 10 if d.max_hp-d.hp>=8 else 0
+			return 6 if o.arg==1 else 4
+		"voy_last_knock","voy_last_open":return 1.
+		"voy_region":return 1
 		"voy_node":
 			match o.kind:
 				"camp":return 13 if life<.74 else 6
@@ -116,7 +122,7 @@ func _port(d,p,o,route)->float:
 		"voy_skip":return 5.1 if d.deck.size()>16 else -1
 		"voy_buy":return {"relic":8.,"upgrade":5.,"erase":3.}.get(o.kind,2.)
 		"voy_stamp":return float(o.arg==(d.chapter-1)%3)
-		"voy_talent":return float(o.arg==route.seas[0]%2)
+		"voy_talent":return float(o.arg==int(d.hero in [0,1]))
 		"voy_event":
 			# Only the price is visible at an unscheduled landing.
 			if "失去" in o.desc:return 1 if life<.8 else 3
@@ -190,7 +196,7 @@ func _card(f,w,read:bool,threat:int)->int:
 	var pick=-1
 	for i in w.hand.size():
 		var c=book.card(w.hand[i])
-		if c.cost>w.energy:continue
+		if not f.can_use(i):continue
 		var damage="伤" in c.text
 		var shield="盾" in c.text
 		var val=c.rank*.32+float(damage)*3.2+float(c.cost==0)*1.7+float("抽" in c.text)
@@ -223,7 +229,7 @@ func _fight(f,read:bool,elite:bool,chapter:int,station:int)->Dictionary:
 	var initial=f.view()
 	var battle={"id":initial.enemy,"before":initial.hp,"chapter":chapter,"station":station,
 		"elite":elite,"boss":book.is_boss(initial.enemy),"attacks":0,"hurt":0,
-		"phase":1,"art":0,"mail":0,"intercepts":0,"actions":[]}
+		"phase":1,"art":0,"mail":0,"actions":[]}
 	for step in 360:
 		var w=f.view()
 		if w.outcome!="":
@@ -237,10 +243,6 @@ func _fight(f,read:bool,elite:bool,chapter:int,station:int)->Dictionary:
 		if target!=w.target:
 			ok=f.aim(target)
 			action="aim"+str(target)
-		elif read and w.intercept.get("can_send",false) and (w.stamps.size()==1 or w.intercept.amount>=5):
-			ok=f.intercept(target)
-			action="transfer"+str(target)
-			battle.intercepts+=1
 		else:
 			var card=_card(f,w,read,threat)
 			var art=_art(f,w,threat,card) if read else -1
@@ -249,7 +251,7 @@ func _fight(f,read:bool,elite:bool,chapter:int,station:int)->Dictionary:
 				action="ability"+str(art)
 				battle.art+=1
 			elif card>=0:
-				if read and w.can_mail and w.energy==1 and w.hand.size()>=2 and threat==0 and w.foe_hp>12 and not "伤" in book.card(w.hand[card]).text:
+				if read and f.can_mail(card) and w.energy==1 and w.hand.size()>=2 and threat==0 and w.foe_hp>12 and not "伤" in book.card(w.hand[card]).text:
 					ok=f.mail(card)
 					action="mail"+str(card)
 					battle.mail+=1

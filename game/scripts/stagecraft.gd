@@ -34,7 +34,8 @@ const FIGURES={
 	108:["沉船之母","#ff6647",Vector2(65,133)],
 	109:["星眠引渡人","#9de8ff",Vector2(58,127)],
 	110:["锁海冰君","#9bdfff",Vector2(83,85)],
-	111:["千灯长明主","#ff8345",Vector2(81,84)]
+	111:["千灯长明主","#ff8345",Vector2(81,84)],
+	112:["替人押住明日的铜印","#ffbc78",Vector2(68,113)]
 }
 var _sanctum=Sanctum.new()
 var _ascension=Ascension.new()
@@ -56,12 +57,14 @@ func enter(s:Dictionary,now:float,motion:bool):
 	_starts=now
 	_ends=now+ENTRANCE
 
-func phase(s:Dictionary,now:float):
+func phase(s:Dictionary,now:float,counter_time:float=-1.):
 	if not FIGURES.has(int(s.enemy)) or s.outcome!="":return
 	_who=int(s.enemy)
 	_changing=true
-	_starts=now+DELAY
-	_ends=_starts+CHANGE
+	# Give a returning hit 45 ms on the old body. Borrow this interval
+	# from the title, keeping the same endpoint for the next decision.
+	_starts=now+maxf(DELAY,counter_time+.045)
+	_ends=now+DELAY+CHANGE
 
 func active(now:float)->bool:
 	return _starts>=0 and now>=_starts and now<_ends
@@ -76,6 +79,9 @@ func prior_form(now:float)->bool:
 	return _changing and _starts>=0 and now<_starts
 
 func backdrop(p,r:Rect2,s:Dictionary,map_id:int,lit_stage:bool=false)->bool:
+	if int(s.enemy)==112:
+		if not lit_stage:p.scene_art(r,6)
+		return true
 	if Sanctum.INKS.has(int(s.enemy)):
 		_sanctum.paint(p,r,s,lit_stage)
 		return true
@@ -113,7 +119,7 @@ func _gleam(p,at:Vector2,r:float,ink:Color,light:float):
 func _eyes(p,r:Rect2,id:int,second:bool,pulse:float):
 	var tone=_tone(id,second)
 	var phase=2 if second else 1
-	if id==14 and not second:return
+	if id==112 or (id==14 and not second):return
 	if Plates.available(id,phase):
 		# The artist's features remain intact. Only existing highlights on
 		# the creature's eye catch the lantern. No white dot over human masks.
@@ -144,13 +150,19 @@ func actor(p,r:Rect2,s:Dictionary,pulse:float=0.0,brush=null):
 	var second=int(s.phase)>1 and not prior_form(float(p.t))
 	var painter=brush if brush!=null else p
 	var frame=2 if second else 1
+	if id==112:
+		if not Plates.paint(painter,r,id,int(s.phase)):push_error("Missing brass seal "+str(s.phase))
+		if brush!=null and brush.has_method("finish_ink"):brush.finish_ink()
+		return
 	if Plates.dragon(p,painter,r,id,frame,s,pulse) or Plates.damaged(p,painter,r,id,frame,s):
+		if brush!=null and brush.has_method("finish_ink"):brush.finish_ink()
 		_eyes(p,r,id,second,pulse)
 		return
 	if second and Ascension.EYES.has(id):
 		_ascension.paint(brush if brush!=null else p,r,id)
 	elif brush!=null:p.enemy_art(r,id,brush)
 	else:p.enemy_art(r,id)
+	if brush!=null and brush.has_method("finish_ink"):brush.finish_ink()
 	_eyes(p,r,id,second,pulse)
 
 func elite(p,r:Rect2,foe:int,compact:bool=false):
@@ -270,13 +282,13 @@ func _wash(p,rect:Rect2,tone:Color,alpha:float,track:float):
 		var end=Vector2(x+w-56+17*i,y+h-35-i*4)
 		p.line(end-Vector2(144,0),end,Color(tone,.41*alpha),1.45)
 
-func _seal(p,at:Vector2,second:bool,r:float):
+func _seal(p,at:Vector2,second:bool,r:float,stamp:String=""):
 	var ink=Color("#993726") if not second else Color("#bc2d18")
 	var bounds=Rect2(at-Vector2(r*.69,r*1.17),Vector2(r*1.38,r*2.34))
 	p.draw_rect(bounds,ink)
 	p.draw_rect(bounds.grow(-3.8),Color("#ffeaba"),false,1.8)
 	for i in 2:
-		var ch=["觉","醒"][i] if second else ["首","领"][i]
+		var ch=stamp[i] if stamp.length()==2 else (["觉","醒"][i] if second else ["首","领"][i])
 		p.brush(Rect2(bounds.position+Vector2(4,4+i*(r*1.05)),Vector2(bounds.size.x-8,r*1.07)),ch,r*.91,PEARL)
 
 func _motif(p,box:Rect2,base:int,ink:Color,u:float,second:bool):
@@ -316,6 +328,21 @@ func _motif(p,box:Rect2,base:int,ink:Color,u:float,second:bool):
 				p.diamond(low,12.2,ink)
 				p.diamond(low,6.7,PEARL)
 				p.line(low,low+Vector2(0,36),Color(VERMILION,.77),4)
+		112:
+			# Two impressions pulled apart like the damp pages of a ledger.
+			for j in 2:
+				var shade=Color(ink,.78 if j==0 else .46)
+				var size=radius*(1.03+j*.064)
+				var angle=-.11+.045*j+sin(speed*.4)*.018
+				var a=Vector2.from_angle(angle)*size
+				var b=a.orthogonal()
+				for k in [-1,1]:
+					var hinge=center+a*k-b
+					var hinge2=center-a*k+b
+					p.line(hinge,hinge-a*k*.38,shade,2.+j)
+					p.line(hinge,hinge+b*.38,shade,2.+j)
+					p.line(hinge2,hinge2+a*k*.38,shade,2.+j)
+					p.line(hinge2,hinge2-b*.38,shade,2.+j)
 		14:
 			for j in 48:
 				var dir=Vector2.from_angle(TAU*j/48+speed*.18)
@@ -386,7 +413,7 @@ func performance(p,s:Dictionary,map_id:int):
 	var now=float(p.t)
 	var age=now-_starts
 	var second=_changing
-	var life=CHANGE if second else ENTRANCE
+	var life=_ends-_starts
 	var f=clampf(age/life,0,1)
 	var reveal=1.0-pow(1.0-clampf(f*4.3,0,1),3)
 	var closing=clampf((f-.899)/.101,0,1)
@@ -410,26 +437,30 @@ func performance(p,s:Dictionary,map_id:int):
 	# Only a small dolly on the whole, unwarped cutout.
 	size*=.922+.068*reveal+.035*f
 	var actor_box=Rect2(pos-Vector2.ONE*size*.5,Vector2.ONE*size)
-	_motif(p,actor_box,base,ink,f,second)
+	_motif(p,actor_box,112 if id==112 else base,ink,f,second)
 	actor(p,actor_box,s,clampf(1.0-absf(f-.47)*3.4,.12,1.0))
 	var tx=450.0 if tall else 421.0
 	var copy_y=(887.0 if tall else 216.0)+(1.0-reveal)*20.0
 	var w=716.0
 	_wash(p,Rect2(tx-w*.5-13,copy_y+54,w+26,225),ink,.62,reveal)
-	var heading=CHAPTERS[chapter]+"    /    "+SEA_NAMES[base-11]
+	var heading="第四章    /    水下邮局" if id==112 else CHAPTERS[chapter]+"    /    "+SEA_NAMES[base-11]
 	p.txt(Rect2(tx-w*.5,copy_y-83,w,53),heading,34 if tall else 29,ink,1,true)
 	_rule(p,Rect2(tx-242,copy_y-17,484,7).get_center(),484,ink)
 	var title=FIGURES[id][0]
+	if id==112:title=["替人押住明日的铜印","被涂掉的第七条","还差一个手印"][int(s.phase)-1]
 	p.brush(Rect2(tx-w*.5,copy_y+7,w,66),title,49 if tall else 45,GOLD)
 	var name_w=568.0
 	var name_box=Rect2(tx-name_w*.5-23,copy_y+76,name_w,142)
 	p.brush(Rect2(name_box.position+Vector2(4,7),name_box.size),item.name,122,INK)
 	p.brush(name_box,item.name,122,PEARL)
-	_seal(p,Vector2(name_box.end.x+49,copy_y+147),second,39)
-	var skill=str(item.get("skill",""))
+	var stamp=["一幕","二幕","三幕"][int(s.phase)-1] if id==112 else ""
+	_seal(p,Vector2(name_box.end.x+49,copy_y+147),second,39,stamp)
+	var skill=preload("res://scripts/day_seal.gd").STEPS[int(s.phase)-1] if id==112 else str(item.get("skill",""))
 	var lore="觉醒   /   "+skill if second else "招式   /   "+skill
+	if id==112:lore=["铜爪","旧墨","手印"][int(s.phase)-1]+"    /    "+skill
 	p.txt(Rect2(tx-w*.5,copy_y+239,w,53),lore,34 if tall else 29,ink,1,true)
 	var warning=_awakening(s,item.phase2) if second else str(item.get("counter",item.trait))
+	if id==112:warning=str(s.get("mechanic",item.trait))
 	p.wrap(Rect2(tx-w*.5+19,copy_y+302,w-38,125),warning,34 if tall else 29,PEARL,1)
 	for y in [32,p.h-32]:
 		p.line(Vector2(36,y),Vector2(p.w-36,y),Color(ink,.59),1.7)

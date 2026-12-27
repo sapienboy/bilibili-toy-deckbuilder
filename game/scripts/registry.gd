@@ -25,7 +25,8 @@ static func card_open(logbook:Dictionary,hero:int,id:int)->bool:
 
 static func relic_open(logbook:Dictionary,id:int)->bool:
 	if id not in range(Foundation.RELICS):return false
-	return id<Foundation.COMMON_RELICS or Relics.KEEPERS[id-Foundation.COMMON_RELICS] in snapshot(logbook,0).bosses
+	if id>=186:return logbook.get("shore_gifts",[]) is Array and id in logbook.get("shore_gifts",[])
+	return id<Foundation.COMMON_RELICS or Relics.keeper(id) in snapshot(logbook,0).bosses
 
 static func award(logbook:Dictionary,hero:int,sea:int,boss:int)->Dictionary:
 	if hero not in range(4) or sea not in range(6):return {}
@@ -68,6 +69,7 @@ static func has_final(record:Dictionary)->bool:
 	return Trials.whole_number(hero) and int(hero) in range(4) and Trials.wins(record,int(hero))==Trials.LAST and record.get("true_ready") is bool and record.true_ready
 
 static func completed(d:Dictionary)->bool:
+	if Trials.current(d) and (d.get("chapter")!=4 or not d.get("seal_lifted",false)):return false
 	return d.get("difficulty")==Trials.LAST and not d.get("old_course",false) and story_complete(d)
 
 static func story_complete(d:Dictionary)->bool:

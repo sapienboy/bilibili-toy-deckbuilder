@@ -66,20 +66,21 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Resolve asset review items before export.' }
     Initialize-WhalefallFonts
     Invoke-WhalefallEngine -Options @('--import') -Name 'import'
+    Invoke-WhalefallEngine -Options @('--script',(Join-Path $root 'tools/catalog.gd'),'--','--check') -Name 'catalog'
     foreach ($suite in @('foundation_test','voice_test','trial_locks_test','trial_rules_test','trial_campaign','combat_test','arts_test','build_paths','character_review',
-        'power_set_test','reply_test','enemy_test','formation_test','variants_test','master_orders_test','ascension_test',
+        'power_set_test','print_only_test','courier_pairs_test','harbour_pairs_test','hand_order_test','next_hand_test','battle_restart_test','enemy_test','formation_test','variants_test','star_reseal_test','hazard_orders_test','encounter_marks_test','hazard_review','master_orders_test','ascension_test',
         'sanctum_test','keeper_review','motion_review','breath_review','score_test','soundstage_test','progression_test',
-        'voyage_test','integration_test','save_slots_test','mail_in_transit_test','shore_secrets_test','lampfish_review','intercept_test','level_review','intercept_routes','pace_review')) {
+        'voyage_test','integration_test','save_slots_test','mail_in_transit_test','shore_secrets_test','shore_priority_test','shore_threads_test','shore_gifts_test','thread_cards_test','lampfish_review','single_face_test','contact_gauge_test','day_seal_test','keeper_gifts_test','keeper_gift_edges_test','rarity_pool_test','level_review','pace_review')) {
         $options = @('--script',("res://tests/" + $suite + ".gd"))
         if ($suite -in @('combat_test','arts_test','voyage_test')) { $options += @('--','--focused') }
         if ($suite -eq 'soundstage_test') { $options += @('--','--strict-audio') }
         Invoke-WhalefallEngine -Options $options -Name $suite
     }
     if ($WithProofs) {
-        foreach ($suite in @('screen_test','illustration_review','interaction_review','intercept_review',
-            'energy_review','type_review','relic_review','hand_lift_review','studio_review','keeper_review',
+        foreach ($suite in @('screen_test','illustration_review','continuity_review','interaction_review',
+            'energy_review','type_review','relic_review','hand_lift_review','hand_motion_review','hazard_hand_review','hazard_motion_review','arrival_review','talent_read_review','card_read_review','order_motion_review','stage_take','studio_review','keeper_review',
             'dragon_break_review','breath_review','keeper_damage_review','print_review',
-            'save_desk_review','manual_review','difficulty_ui_review','display_review','desktop_parts_review','diorama_review','figure_print_test','landscape_review','impact_light_review','pocket_type_review','shore_review','lampfish_review','first_voyage_review')) {
+            'save_desk_review','keeper_retry_review','manual_review','difficulty_ui_review','display_review','desktop_parts_review','diorama_review','harbour_review','sea_breeze_review','figure_print_test','landscape_review','impact_light_review','courier_light_review','visitor_light_review','contact_gauge_review','turn_handoff_review','thread_cards_review','mist_review','mist_archive_review','keeper_stage_review','last_chapter_review','seal_stage_review','chart_extend_review','pocket_type_review','shore_review','lampfish_review','first_voyage_review','cinema_review')) {
             Invoke-WhalefallProof $suite
         }
     }

@@ -489,7 +489,6 @@ func _opera_response():
 	if scene.is_empty():return
 	for i in 22:expect(bookmark.move(scene.fight,scene.keys[i]),"checkpoint diverged")
 	app.release_pointer()
-	app.intercepts.reset()
 	app.intel.clear()
 	app._battle_result={}
 	app._transition=-1.
@@ -502,27 +501,24 @@ func _opera_response():
 	app.crew=app.v.d.hero
 	app.board=preload("res://scripts/battle_view.gd").new()
 	var before=app.fight.view()
-	expect(before.enemy==13 and before.phase==2 and before.intercept.can_send,"wrong position")
+	expect(before.enemy==13 and before.phase==2 and before.targets.size()==3,"wrong position")
 	await _frame()
 	await _frame()
-	app.act("intercept")
 	var display=await _frame(true)
-	expect(app.intercepts.armed,"response did not open")
+	expect(app.hits.all(func(h):return h[1]!="intercept"),"retired panel visible")
 	_save(display,tracking)
 	var points=[Vector2(1080,413)*app.zoom+app.offset,Vector2(1269,398)*app.zoom+app.offset]
 	for i in 2:
-		app.intercepts.proposal=2-i
 		app.aim_hover=i+1
 		for j in 6:
 			app.t+=.29
 			await _frame()
 			var coord=points[i]
 			expect(app._aim_at(coord)==i+1,"mask regression "+str(coord))
-			expect(app.board._aim.focus==app.intercepts.recipient(before),"response lost its selected recipient")
+			expect(app.board._aim.focus==i+1,"mask lost focus")
 			_inspect_labels(13,2)
 			if j==0:_save(await _frame(true),tracking+"_focus_"+str(2-i))
 	app.aim_hover=-1
-	app.intercepts.reset()
 	expect(app.fight.view()==before,"hover changed a battle result")
 
 func _start():

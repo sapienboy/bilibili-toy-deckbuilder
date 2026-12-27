@@ -8,6 +8,7 @@ const CREAM=Color("#fff0d9")
 const NIGHT=Color("#091522")
 const INK=Color("#241b25")
 const Plates=preload("res://scripts/boss_plates.gd")
+const Foes=preload("res://scripts/foes.gd")
 # Width of each stamp on the deck at the courier's scale, baseline inside
 # the source art, and height above the deck (floating and flying creatures).
 const SCALE=[
@@ -51,6 +52,7 @@ func body(id:int,x:float,ground:float,limit:float,boss:bool,elite:bool,tall:bool
 	var fallback=[420,.93,14] if boss else ([250,.94,0] if elite else [168,.95,0])
 	var scale=SCALE[id] if id in range(SCALE.size()) else fallback
 	if id in [100,101] and Plates.available(id):scale=[420,.939 if id==100 else .956,0]
+	if id==112:scale=[447,.976,0]
 	if id==107 and Plates.available(id):scale=[420,.927,0]
 	var off=scale[2]*(.85 if tall else 1.0)
 	var ceiling=226.0 if tall else 150.0
@@ -215,6 +217,12 @@ func plan(p,s:Dictionary,master:Rect2,boss:bool,elite:bool,former:bool):
 		var plane=Rect2(0,top,p.w,(698 if p.portrait else 580)-top)
 		body_slot.hits.append(_whole(master.grow(9).intersection(plane)))
 		slots.append(body_slot)
+	for node in slots:
+		if node.live and (node.i==0 or group):
+			node.order_word=order_word(node.record,s.get("pattern","") if node.i==0 else "")
+			if node.i==0 and not s.get("threat",{}).is_empty():
+				node.record.threat=s.threat
+				node.order_word=s.threat.label
 	locked=clampi(int(s.get("target",0)),0,slots.size()-1)
 	if not slots[locked].live:
 		for node in slots:
@@ -224,12 +232,6 @@ func plan(p,s:Dictionary,master:Rect2,boss:bool,elite:bool,former:bool):
 	_update_focus(p,s)
 
 func _update_focus(p,s:Dictionary):
-	if p.get("intercepts")!=null:
-		var current=p.intercepts.recipient(s) if p.intercepts.active() else p.intercepts.impact_focus(p)
-		if current>=0 and current<slots.size() and slots[current].live:
-			hover=current
-			focus=current
-			return
 	hover=-1
 	if str(s.get("outcome","")).is_empty():
 		for node in slots:
@@ -319,14 +321,49 @@ func halo(p,s:Dictionary,slot:Dictionary,b:Rect2):
 		p.diamond(pos,6,ink)
 		p.diamond(pos,2.9,CREAM)
 
-func _kind(target:Dictionary)->int:
-	var strike=str(target.get("attack_kind",""))
+# The seal has room for two characters. Never abbreviate a damage string by
+# slicing it. A missing patient or a new order must not expose a number
+# or a stale attack on the board.
+static func order_word(unit:Dictionary,pattern:String)->String:
+	var order=str(unit.get("intent",""))
+	if "打断" in order or "失效" in order:return "打断"
+	if "线断" in order:return "断线"
+	if "待续线" in order:return "待命"
+	if unit.get("heal",0)>0:return "治愈" if unit.get("recipient",-1)>=0 else "待命"
+	var attacks=unit.get("hits",0)>0 and unit.get("per_hit",0)>0
+	if pattern=="buff" and unit.get("id",-1)==1:return "磨羽"
+	if not attacks:return "整甲" if _guarding(unit) else "蓄力"
+	match pattern:
+		"claw":
+			if unit.id==9:return "连击" if unit.hits>1 else "突刺"
+			return "挥钳"
+		"flap":return "飞羽"
+		"buff":return "磨刃" if unit.get("id",-1)==4 else "蓄势"
+		"hymn":return "鸣钟"
+		"hush":return "禁声"
+		"dragon":return "吐息"
+		"fang":return "连咬" if unit.hits>1 else "缠咬"
+		"sword":return "连斩" if unit.hits>1 else "斩击"
+	if Foes.NAMES.has(pattern):return Foes.NAMES[pattern]
+	if Foes.Orders.NAMES.has(pattern):return Foes.Orders.NAMES[pattern]
+	if order.begins_with("援盾"):return "援盾"
+	if order.begins_with("励+"):return "鼓舞"
+	var name=order.get_slice(" ",0)
+	if name in ["抱甲","复仇","双翼","追风","提线","伴舞","攻位","哀歌","夺光","引焰","接焰"]:return name
+	return "连击" if unit.hits>1 else "出击"
+
+static func _guarding(target:Dictionary)->bool:
 	var order=str(target.get("intent",""))
-	if "打断" in order or "失效" in order:return 4
-	if int(target.get("heal",0))>0 or "治疗" in order or "回复" in order:return 3
+	return target.get("attack_kind","")=="parry" or "盾" in order or "甲" in order or "守" in order or "防" in order
+
+func _kind(target:Dictionary)->int:
+	var order=str(target.get("intent",""))
+	if "打断" in order or "失效" in order or "线断" in order:return 4
+	if "待续线" in order:return 2
+	if int(target.get("heal",0))>0 and target.get("recipient",-1)>=0:return 3
 	if int(target.get("hits",0))>0 and int(target.get("per_hit",0))>0:
 		return 5 if int(target.get("hits",0))>1 else 0
-	if strike=="parry" or "盾" in order or "甲" in order or "守" in order or "防" in order:return 1
+	if _guarding(target):return 1
 	return 2
 
 func _intent_mark(kind:int)->Texture2D:
@@ -387,10 +424,41 @@ func _intent_button(p,node:Dictionary):
 	var size=minf(zone.size.y,zone.size.x*1.07)
 	var art=Rect2(zone.get_center()-Vector2(size*.462,size*.5),Vector2(size*.924,size))
 	if hot:_spark(p,art.get_center(),size*.82,GOLD,.57)
-	var tex=_intent_mark(_kind(node.record))
+	# Fight has already advanced a turn while the last hit is still in
+	# flight. Keep its seal just until contact. Inspection always uses the
+	# live order with its live damage, including hovering the actor itself.
+	var unit=node.record
+	var word=node.order_word
+	if p._motion and not hot and hover!=node.i and p.intel.pinned!="intent" and not p.board._events.is_empty():
+		var cast=p.board._events.back().get("in_flight",{}).get(node.i,{})
+		if p.t<cast.get("until",-1.):
+			unit=cast
+			word=cast.threat.label if cast.has("threat") else order_word(cast,cast.pattern)
+	var tex=_intent_mark(_kind(unit))
 	if tex:p.draw_texture_rect(tex,art,false,Color(1.26,1.23,1.14) if hot else Color.WHITE)
-	var name=Rect2(art.position+art.size*Vector2(.146,.532),art.size*Vector2(.71,.30))
-	p.txt(name,"意图",size*.286,CREAM,1,true)
+	var name=Rect2(art.position+art.size*Vector2(.12,.523),art.size*Vector2(.76,.32))
+	p.txt(name,word,size*.30,CREAM,1,true)
+	var danger=unit.get("threat",{})
+	if not danger.is_empty():_warning(p,art,danger)
+
+# A little enamel pin next to the announced move. The open notch becomes
+# a check when this hand can end without suffering the extra effect.
+func _warning(p,art:Rect2,danger:Dictionary):
+	var r=clampf(art.size.x*.193,8.,14.)
+	var c=art.position+art.size*Vector2(.825,.177)
+	var safe=danger.answered
+	var rim=Color("81ebbd") if safe else Color("ffcb7c")
+	p.dot(c+Vector2(.7,1.8),r+1.4,Color("110e1ab7"))
+	p.dot(c,r+.85,rim)
+	p.dot(c,r-.9,Color("0e3a3c") if safe else Color("751d14"))
+	var k=r*.62
+	var link=maxf(1.65,r*.21)
+	if safe:
+		p.line(c+Vector2(-k*.86,0.),c+Vector2(-k*.18,k*.67),rim,link)
+		p.line(c+Vector2(-k*.18,k*.67),c+Vector2(k,-k*.66),rim,link)
+	else:
+		p.line(c-Vector2(0,k*.93),c+Vector2(0,k*.25),CREAM,link)
+		p.dot(c+Vector2(0,k*.83),link*.63,CREAM)
 
 func _name_tag(p,s:Dictionary,node:Dictionary):
 	var r=node.plate
@@ -473,7 +541,19 @@ func _part_name(p,s:Dictionary,node:Dictionary):
 	p.line(a,a.lerp(b,float(d.hp)/maxi(1,d.max_hp)),ink,2.)
 	if lit:p.diamond(Vector2(r.get_center().x,r.end.y+1),4.2,ink)
 
-func paint(p,s:Dictionary,master:Rect2):
+# A pending hit delays only the painted label. Keep registration, inspection
+# and targeting on the resolved slot even if that hit broke a part.
+func _caption(node:Dictionary,pending:Dictionary)->Dictionary:
+	if not pending.has(node.i):return node
+	var result=node.duplicate(false)
+	result.record=node.record.duplicate(false)
+	var d=result.record
+	d.hp=clampi(d.hp-pending[node.i].x,0,d.max_hp)
+	d.block=maxi(0,d.get("block",0)-pending[node.i].y)
+	result.live=d.hp>0
+	return result
+
+func paint(p,s:Dictionary,master:Rect2,pending:Dictionary={}):
 	if not group and not parts:
 		if slots.size()==1:
 			slots[0].aim=master.get_center()
@@ -493,7 +573,7 @@ func paint(p,s:Dictionary,master:Rect2):
 		if parts and n>0:
 			node.aim=master.position+master.size*node.mark
 			if node.live and on:_part_focus(p,node,master,color,strength,hero)
-			_part_name(p,s,node)
+			_part_name(p,s,_caption(node,pending))
 			continue
 		elif on and node.live:
 			var place=node.rect
@@ -506,6 +586,6 @@ func paint(p,s:Dictionary,master:Rect2):
 			else:
 				p.diamond(c,9,INK)
 				p.diamond(c,6,color)
-		_name_tag(p,s,node)
+		_name_tag(p,s,_caption(node,pending))
 		_intent_button(p,node)
 	register(p,s)

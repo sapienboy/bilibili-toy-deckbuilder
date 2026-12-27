@@ -8,7 +8,7 @@ const SCRIPT="res://tests/save_slots_test.gd"
 const HAND=["3_02","3_49","3_70+","3_50+","3_71"]
 const SAVED_MOVES=[8,5,5,3,8]
 
-class Post extends "res://scripts/main.gd":
+class Post extends "res://tests/archived_post.gd":
 	var folder:String
 	func _profile_path(path:String)->String:
 		return folder.path_join(path.get_file())
@@ -76,7 +76,7 @@ func _seconds(n:int)->float:
 func _reference()->bool:
 	var scene=Bookmark.open("K3.8")
 	if not check(not scene.is_empty(),"missing K3.8 itinerary"):return false
-	keys=scene.keys
+	keys=Bookmark.Review.STANDARD["K 3.8"][0]
 	for n in 19:
 		if n>0 and not check(Bookmark.move(scene.fight,keys[n-1]),"reference move "+str(n)):return false
 		expected[n]={"voyage":scene.voyage.save_data(),"fight":scene.fight.save_data(),"seconds":_seconds(n)}
@@ -121,10 +121,9 @@ func _move(n:int):
 		_go("ability")
 		_go("art",int(code)-1)
 	else:
-		var reply=code in Bookmark.Review.REPLY
-		var index=(Bookmark.Review.REPLY if reply else Bookmark.Review.HAND).find(code)
+		var index=Bookmark.Review.HAND.find(code)
 		_go("hand",index)
-		_go("reply" if reply else "play",index)
+		_go("play",index)
 	if n<=18:_live(n,"move "+str(n))
 
 func _store(index:int,replace:bool=false):

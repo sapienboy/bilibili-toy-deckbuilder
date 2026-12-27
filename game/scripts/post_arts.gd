@@ -2,7 +2,7 @@ extends RefCounted
 ## Per-pilot controls. Unlike playing a card, using an art never adds a stamp,
 ## advances the clock or counts as the first card of a round.
 const COLORS = ["刃","潮","星"]
-const STYLES = ["拔刀","回鞘","引星"]
+const STYLES = ["出剑","回鞘","引星"]
 const STANCE_COST = [2,1,1]
 
 static func setup(s:Dictionary,run:Dictionary={}):
@@ -83,7 +83,7 @@ static func _guess(f)->Dictionary:
 	if s.luck>0 and s.last_wager>=0:
 		prices[s.last_wager]+=1
 	return {"zero":pct,"paid":paid_pct, "count":total, "zeros":zeros,
-		"guard":paid_guard, "strike":8+streak*2,
+		"guard":paid_guard, "strike":(8 if known else f.book.values.guess)+streak*2,
 		"known":known, "cost":cost, "price":price, "prices":prices}
 
 static func info(f)->Dictionary:
@@ -95,8 +95,8 @@ static func info(f)->Dictionary:
 	match s.hero:
 		0:
 			var ready=false
-			for id in s.hand:
-				if f.book.card(id).cost<=s.energy: ready=true
+			for i in s.hand.size():
+				if f.can_use(i):ready=true
 			var tag="待出剑"
 			if s.stance>=0: tag=STYLES[s.stance]+"待发"
 			elif s.art_used: tag="已出剑"
@@ -107,7 +107,7 @@ static func info(f)->Dictionary:
 			if s.stance>=0:
 				detail="已选"+STYLES[s.stance]+"。下张按"+COLORS[s.stance]+"色出牌，本轮不用就会失效。"+_link(s.stamps,s.stance)
 			opts=[
-				_option("拔刀","2锋。下张改刃并追加6伤。"+("另返1锋。" if s.talent==0 else "")+_link(s.stamps,0),active and ready and s.resource>=2),
+				_option("出剑","2锋。下张改刃并追加6伤。"+("另返1锋。" if s.talent==0 else "")+_link(s.stamps,0),active and ready and s.resource>=2),
 				_option("回鞘","1锋。下张改潮并得4盾。"+("留住剩盾。" if s.talent==1 else "")+_link(s.stamps,1),active and ready and s.resource>=1),
 				_option("引星","1锋。下张改星并多抽1张。"+_link(s.stamps,2),active and ready and s.resource>=1)
 			]
@@ -179,12 +179,12 @@ static func begin(f):
 	elif s.dream_age==2:
 		s.log="梦种下轮破裂 · "+s.log
 
-static func combo(f,pure:bool,intercept:bool):
+static func combo(f,pure:bool,three_colors:bool):
 	var s=f.s
 	if s.outcome!="" or s.hero!=0:return
 	if pure and s.awakening==0:
 		f._flash()
-	if intercept and s.awakening==1 and not s.bridge:
+	if three_colors and s.awakening==1 and not s.bridge:
 		s.bridge=true
 		s.energy+=1
 		f._draw(1)

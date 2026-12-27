@@ -1,4 +1,4 @@
-extends "res://tests/intercept_review.gd"
+extends "res://tests/battle_bookmark_review.gd"
 ## Desktop only. Pass an absolute output folder after --, optionally --1080
 ## or --1440 for one display and --overview for the twelve intact scenes.
 ## Both phases replay reached voyages. Only the break test injects damage.
@@ -105,7 +105,7 @@ func _intact(tag:String,stage:int):
 	move(AWAY)
 	await load_scene(tag,0)
 	if stage==2:
-		var path=Paths.CONTROL[1] if tag=="K3.8" else Paths.COASTS[tag][0]
+		var path=Paths.CONTROL if tag=="K3.8" else Paths.COASTS[tag][0]
 		for command in path:
 			if p.fight.s.phase==2:break
 			check(Bookmark.move(p.fight,command),"phase replay "+tag)

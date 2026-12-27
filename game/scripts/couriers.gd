@@ -554,7 +554,7 @@ static func _trial_sheet(p,r:Rect2,hero:int,rank:int,sailing:bool=false)->void:
 	p.txt(Rect2(x+width*.46,y+6,width*.32,60),caption,37 if tall else 32,ink,1,true)
 	p.txt(Rect2(x+width-140,y+6,140,60),state,31 if tall else 27,head,2,true)
 	_rule(p,Rect2(x,y+74,width,5),hero)
-	var rows=Trials.entries(rank,old)
+	var rows=Trials.entries(rank,old,p.v.d.get("rules",6) if sailing else 7)
 	var available=r.size.y-211.
 	var step=minf(63.,available/rows.size())
 	var top=y+92+(available-rows.size()*step)*.5
@@ -593,7 +593,7 @@ static func _trial_footer(p,r:Rect2,hero:int,rank:int,peek:int)->void:
 	else:
 		var tab=Rect2(info.position+Vector2(info.size.x*.43,5),Vector2(info.size.x*.57,info.size.y-10))
 		_button(p,tab,hero,Trials.Words.TRIAL_HEADING,"preview_level",rank,true,false,31 if tall else 27)
-		_button(p,button,hero,"签收出海","start",-1,rank<=p.level_cap(hero),true,39)
+		_button(p,button,hero,"接下差事","start",-1,rank<=p.level_cap(hero),true,39)
 
 static func crew(host,p):
 	var tall=p.portrait

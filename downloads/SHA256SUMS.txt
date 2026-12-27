@@ -1,0 +1,2 @@
+6347e8f43d29f0f9d050db5fe6a0ebf1d6eeeee4ce2bf284432b479cb5401d94  WhalefallPost-Web.zip
+d6e219b54b8d04eaa1701c8937311c9f56ee68f40fe3e97c3820173a89247e92  WhalefallPost-Windows-x64.zip

@@ -10,6 +10,17 @@ void fragment(){
 	float roof=1.-smoothstep(.0,.35,uv.y);
 	float lens=near_lens+.37*roof+.12*smoothstep(.80,1.,edge);
 	vec3 c=textureLod(miniature,uv,0.).rgb;
+	// Feather high-contrast lines on the intermediate props by less than
+	// one pixel. The separate cast and the deck's playing area stay sharp.
+	float ink=max(max(fwidth(c.r),fwidth(c.g)),fwidth(c.b));
+	float shore=smoothstep(.21,.42,uv.y)*(1.-smoothstep(.70,.80,uv.y));
+	if(ink>.09 && shore>.01){
+		vec2 dx=vec2(.71*SCREEN_PIXEL_SIZE.x,0.);
+		vec2 dy=vec2(0.,.71*SCREEN_PIXEL_SIZE.y);
+		vec3 a=textureLod(miniature,uv+dx,0.).rgb+textureLod(miniature,uv-dx,0.).rgb;
+		vec3 b=textureLod(miniature,uv+dy,0.).rgb+textureLod(miniature,uv-dy,0.).rgb;
+		c=mix(c,(a+b)*.25,shore*smoothstep(.09,.43,ink)*.365);
+	}
 	if(lens>.024){
 		vec2 radius=vec2(.0029,.0076)*lens;
 		vec3 b=c*.125;

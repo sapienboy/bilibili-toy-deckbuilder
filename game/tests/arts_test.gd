@@ -32,7 +32,7 @@ func start(h:int,t:int=-1,a:int=-1,enemy:int=0) -> RefCounted:
 	var f=Fight.new()
 	var hp=book.hero(h).hp
 	f.start({"hero":h,"hp":hp,"max_hp":hp,"deck":book.starter(h),"relics":[],"chapter":1,
-		"difficulty":1,"talent":t,"awakening":a,"delivery":{"objective":"试寄一张牌"}},enemy,false,190)
+		"difficulty":1,"rules":7,"talent":t,"awakening":a,"delivery":{"objective":"试寄一张牌"}},enemy,false,190)
 	return f
 
 func same(f) -> RefCounted:
@@ -95,7 +95,7 @@ func _sword():
 	check(f.s.suits[2]==1 and f.s.hand.size()==card_count,"star redraw")
 	var hp=f.s.foe_hp
 	for i in 3:f._stamp(2)
-	check(f.s.foe_hp==hp-10 and f.s.flashes==1,"pure star trio adds slash")
+	check(f.s.foe_hp==hp-7 and f.s.flashes==1,"pure star trio adds slash")
 	f=start(0,1,1)
 	for i in 6:f._stamp(i%3)
 	check(f.s.energy==4 and f.s.hand.size()==6 and f.s.cut==20,"one free bridge per round")
@@ -146,7 +146,7 @@ func _captain():
 	check(f.ability(2) and f.s.cargo==0 and f.s.hp==54 and f.s.block==4,"ordinary repair")
 
 func _witch():
-	var f=start(2,0,0,15)
+	var f=start(2,0,0,11)
 	f.s.resource=7
 	check(f.ability(0) and f.s.dream==12 and f.s.resource==1 and f.s.block==6,"seed and protective veil")
 	f=same(f)
@@ -160,7 +160,7 @@ func _witch():
 	f.s.foe_block=81
 	check(f.ability(1) and f.s.foe_hp==hp-28 and f.s.foe_block==81 and f.s.resource==9,"manual detonation and refund")
 	check(f.s.dream==0 and f.s.dream_age==0,"wake clears timer")
-	f=start(2,1,1,15)
+	f=start(2,1,1,11)
 	f.s.resource=6
 	f.ability(0)
 	for i in 2:
@@ -258,7 +258,7 @@ func _weave():
 	f._effect("return",5,1)
 	f.end_turn()
 	check(f.s.block==5 and f.s.cargo==11,"automatic return from cargo")
-	f.start({"hero":2,"max_hp":64,"hp":64,"relics":[],"deck":book.starter(2),"chapter":1,"difficulty":1},15,false,102)
+	f.start({"hero":2,"max_hp":64,"hp":64,"relics":[],"deck":book.starter(2),"chapter":1,"difficulty":1,"rules":7},15,false,102)
 	f.s.resource=5
 	f._effect("lit",1,0)
 	check(f.s.resource==2 and f.s.ash==3 and "烬3" in f.view().status,"half burn to ash")
@@ -298,66 +298,96 @@ func _round_trips():
 					bad[k]=999
 					check(not legacy.load_data(bad),"invalid "+k)
 
+func _opening(h:int,order:Array,chapter:int=3,difficulty:int=1):
+	# The fixture controls only deck order. Reverse the actual starting
+	# shuffle so the active skills, draws and next round all use real cards.
+	var ids=[]
+	var rest=book.starter(h)
+	for n in order:
+		var id="%d_%02d"%[h,n]
+		ids.append(id)
+		rest.erase(id)
+	ids.append_array(rest)
+	var hp=book.hero(h).hp
+	var cfg={"hero":h,"max_hp":hp,"hp":hp,"relics":[],"deck":book.collection_ids(h).slice(0,ids.size()),
+		"chapter":chapter,"wins":1,"difficulty":difficulty,"rules":7,"talent":-1,"awakening":-1}
+	var probe=Fight.new()
+	probe.start(cfg,15,false,190)
+	var pile=probe.s.draw.duplicate()
+	pile.reverse()
+	var sequence=probe.s.hand+pile
+	for i in sequence.size():cfg.deck[book.card(sequence[i]).art]=ids[i]
+	var f=Fight.new()
+	f.start(cfg,15,false,190)
+	pile=f.s.draw.duplicate()
+	pile.reverse()
+	check(f.s.hand+pile==ids,"authored opening and pile")
+	return f
+
 func _living_decks():
-	# Real card IDs, not mocked effects: resource builders, active decisions,
-	# and payoffs in the same or following round.
-	var f=start(0,-1,-1,15)
-	f.s.hand=["0_00","0_04","0_28"]
+	var f=_opening(0,[0,4,28,1,2])
 	f.play(0)
 	check(f.ability(2) and f.play(0),"sword into star")
 	check(f.s.stamps==[0,2] and f.s.feather==2,"retint grants feathers")
 	check(f.play(0) and f.s.flashes==1 and f.s.feather==1 and f.s.combo=="刃邮","feather slash and combo")
+	check(f.s.returning==["0_28"] and f.end_turn() and f.s.hand[0]=="0_28" and f.s.hand.size()==6,"slash returns in addition to five draws")
 	f=start(0)
 	f.s.resource=2
 	f.s.stamps=[0,1]
 	var hints=f.ability_info().options
 	check("截击" in hints[2].desc and "刃邮" in hints[0].desc and "潮邮" in hints[1].desc,"stance predicts actual stamps")
-	f=start(1,-1,-1,15)
-	f.s.hand=["1_02","1_18"]
-	check(f.play(0) and f.s.cargo==2 and f.s.resource==2 and f.s.block==5,"watch fills armor, cargo and thorns")
+	f=_opening(1,[2,18,10,1,0])
+	check(f.play(0) and f.s.cargo==0 and f.s.resource==2 and f.s.block==3 and f.s.hand.size()==5,"watch shields and draws without filling cargo")
+	f=_opening(1,[20,18,10,1,0])
+	var heavy=same(f)
+	check(f.play(0) and f.s.cargo==0 and f.s.resource==2 and f.s.block==7,"hammer gives armor and thorns")
 	check(f.ability(0) and f.s.cargo==7 and f.s.block==0,"armor transfers to cargo")
 	var hp=f.s.foe_hp
 	check(f.play(0) and f.s.cargo==1 and hp-f.s.foe_hp==21,"three-hit cargo payoff")
-	f=start(2,-1,-1,15)
-	f.s.hand=["2_00","2_00","2_02"]
-	f.play(0)
-	check(f.ability(0) and f.play(0) and f.s.dream==4 and f.s.ash==1,"active dream leaves ash")
-	check(f.play(0) and f.s.ash==0 and f.s.resource==6,"ash, ink, star passive")
+	check(f.s.returning.is_empty(),"seven cargo can fire but cannot reclaim the ball")
+	check(heavy.play(0) and heavy.play(1) and heavy.ability(0) and heavy.s.cargo==10,"extra armor before loading")
+	check(heavy.play(0) and heavy.s.cargo==4 and heavy.s.returning==["1_18"],"reclaim checks cargo before firing")
+	f=_opening(2,[5,5,0,2,3,0,35])
+	check(f.play(0) and f.play(0) and f.s.resource==2,"two needles provide ink before the first star")
+	check(f.ability(0) and f.play(0) and f.s.dream==4 and f.s.ash==2 and f.s.resource==0,"active dream replaces ink with ash")
+	check(f.play(0) and f.s.ash==0 and f.s.resource==4,"two ashes washed and two ink from first star")
 	f.end_turn()
-	check(f.s.resource==4 and f.s.dream==8,"ink decays while dream grows")
-	f.s.hand=["2_35"]
-	check(f.play(0) and f.s.resource==0 and f.s.ash==0 and f.s.dream==16,"burnt ink feeds the pending dream")
+	check(f.s.resource==2 and f.s.dream==8,"ink decays while dream grows")
+	var first=1 if f.s.last_attack.get("hazard",{}).get("kind","")=="clog" and f.s.last_attack.hazard.landed else 0
+	check(f.s.hand.count("wet")==first and (first==0 or not f.can_use(0)),"clog displaces one playable draw")
+	check(f.s.hand[first]=="2_35" and f.play(first) and f.s.resource==0 and f.s.ash==0 and f.s.dream==12,"burnt ink feeds the pending dream")
 	hp=f.s.foe_hp
-	check(f.ability(1) and f.s.dream==0 and f.s.foe_hp==hp-16,"detonate fed dream")
-	f=start(3,-1,-1,15)
-	f.s.hand=["3_00","3_18","3_49"]
-	f.s.draw=["3_00","3_01","3_02"]
-	check(f.play(0) and f.play(0) and f.s.known_top=="3_00" and f.s.resource==1,"fish bone, draw and plan")
-	check(f.ability(0) and f.s.win_bet and f.s.chips==1 and f.s.known_top=="","wager pays chips")
+	check(f.ability(1) and f.s.dream==0 and f.s.foe_hp==hp-12,"detonate fed dream")
+	f=_opening(3,[18,0,49,1,2,2,0])
+	var draw=same(f)
+	check(draw.play(1) and draw.play(0) and draw.s.known_top=="" and draw.s.hand.back()=="3_00" and draw.s.chips==0,"playing the dart first draws the planned card")
+	check(f.play(0) and f.play(0) and f.s.known_top=="3_00" and f.s.resource==1 and f.s.chips==1,"tide before dart keeps the plan and grants a chip")
+	check(f.ability(0) and f.s.win_bet and f.s.chips==2 and f.s.known_top=="" and f.s.hand==draw.s.hand,"wager pays for the same draw")
 	hp=f.s.foe_hp
-	check(f.play(0) and f.s.chips==0 and hp-f.s.foe_hp==27,"spend chip and complete stamp pattern")
+	check(f.play(0) and f.s.chips==0 and hp-f.s.foe_hp==34,"spend two chips and complete stamp pattern")
 
 func _guard():
-	for difficulty in 3:
+	for difficulty in range(1,6):
 		for chapter in range(1,4):
-			var f=Fight.new()
-			f.start({"hero":3,"max_hp":61,"hp":61,"relics":[],"deck":book.starter(3),"chapter":chapter,"difficulty":difficulty},15,false,913)
-			f.s.hand=["3_00","3_00","3_00","3_00","3_00"]
-			for i in 3:f.play(0)
+			var f=_opening(3,[0,0,0,0,0],chapter,difficulty)
+			for i in 3:check(f.play(0),"first three darts")
 			check(f.s.foe_block==0,"fourth card not yet played")
-			f.play(0)
+			check(f.play(0),"fourth dart")
 			var value=f.Foes.surge_guard(f.s)
-			check(f.s.foe_block==value and (value>0)==(chapter>1 and difficulty>0),"surge guard conditions")
-			f.play(0)
-			check(f.s.foe_block==maxi(0,value-4),"shield granted exactly once")
+			check(f.s.foe_block==value and value==4+chapter*4,"fourth card guard applies in every chapter")
+			check(f.play(0),"fifth dart")
+			check(f.s.foe_block==maxi(0,value-2),"shield granted exactly once")
 
 func _fuzz():
 	var rng=RandomNumberGenerator.new()
 	rng.seed=7732026
 	var actions=[0,0,0,0]
 	var pilots=[0,0,0,0]
-	for run in 240:
+	# Preserve the original sixty starts per courier on the first rank.
+	# Add five starts per courier on each of the four higher ranks.
+	for run in 320:
 		var hero=run%4
+		var rank=1 if run<240 else 2+floori((run-240)/4.0)%4
 		var f=Fight.new()
 		var deck=book.starter(hero)
 		var relics=[]
@@ -365,7 +395,9 @@ func _fuzz():
 			deck.append("%d_%02d"%[hero,rng.randi_range(0,51)]+("+" if i%2==0 else ""))
 		for i in 24:
 			if rng.randi_range(0,4)==0:relics.append(i)
-		f.start({"hero":hero,"max_hp":64,"hp":64,"relics":relics,"deck":deck,"chapter":3,"difficulty":1,"talent":rng.randi()%2,"awakening":rng.randi()%2},11+run%6,false,rng.randi())
+		f.start({"hero":hero,"max_hp":64,"hp":64,"relics":relics,"deck":deck,"chapter":3,"difficulty":rank,"rules":7,"talent":rng.randi()%2,"awakening":rng.randi()%2},11+run%6,false,rng.randi())
+		var issued=deck.duplicate()
+		issued.sort()
 		for n in 250:
 			if f.s.outcome!="":break
 			if n%7==0:f=same(f)
@@ -379,7 +411,9 @@ func _fuzz():
 				check(f.ability(legal[rng.randi()%legal.size()]),"random legal ability")
 				actions[hero]+=1
 			elif f.view().can_mail and rng.randi_range(0,8)==0:
-				f.mail(0)
+				var index=0
+				while index<f.s.hand.size() and not f.can_mail(index):index+=1
+				check(f.mail(index),"mail the leftmost eligible card")
 			else:
 				var hand=[]
 				for i in f.s.hand.size():
@@ -387,7 +421,15 @@ func _fuzz():
 				if hand.is_empty():f.end_turn()
 				else:f.play(hand[rng.randi()%hand.size()])
 			check(f.s.hand.size()<=Book.HAND_LIMIT and f.s.energy>=0 and f.s.resource>=0,"no overflow or negative stocks")
-			check(f.s.hand.size()+f.s.draw.size()+f.s.spent.size()+f.s.discard.size()+f.s.gone.size()==deck.size(),"card count preserved after mail, guess, use")
+			var physical=f.s.hand+f.s.draw+f.s.spent+f.s.discard+f.s.gone+f.s.get("singed",[])
+			if "wet" in f.s.hand:physical.erase("wet")
+			physical.sort()
+			check(physical==issued,"card copies preserved after mail, guess, play and burn")
+			if not f.s.returning.is_empty():
+				var available=f.s.spent.duplicate()
+				for id in f.s.returning:
+					check(id in available,"a return must belong to one spent copy")
+					available.erase(id)
 			check(f.s.known_top=="" or (not f.s.draw.is_empty() and f.s.draw.back()==f.s.known_top),"no stale peek")
 		check(f.s.outcome!="","no infinite engines")
 		pilots[hero]+=1

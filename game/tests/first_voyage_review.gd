@@ -3,7 +3,7 @@ extends SceneTree
 ## Godot 4.5.1 --path game --audio-driver Dummy --script res://tests/first_voyage_review.gd -- "截图绝对目录"
 ## 用真实渲染器。时钟按帧推进，计时不代表真人体验。只经视口输入操作。
 ## 可省略目录以跳过写图。--mirror 对调桌面和手机段落，平板仍用触屏。
-class TestPost extends "res://scripts/main.gd":
+class TestPost extends "res://tests/archived_post.gd":
 	var memory={}
 	func _voyage_seed()->int:return 111
 	func _read(path):return JSON.parse_string(memory[path]) if path in memory else {}
@@ -152,9 +152,10 @@ func reel(id:int,last:String=""):
 
 func depart(first:bool):
 	if first:
-		# Recreate the blank, pre-ladder save, then use the same resume control as a player.
-		var legacy=preload("res://scripts/voyage.gd").new()
+		# v2 可自选首海。保留当时选完海、尚未领信物的存档，续读不能随新海图改道。
+		var legacy=preload("res://tests/archived_voyage.gd").new()
 		legacy._start_chart(Route.start[0],0,Route.start[2])
+		if not check(legacy.act("voy_region",Route.seas[0]),"旧版首海未选定"):return
 		legacy.d.version=2
 		legacy.d.erase("old_course")
 		p.memory[p.SLOT]=JSON.stringify({"hero":0,"chapter":1,"floor":0,"version":2,"voyage":legacy.d})
@@ -168,10 +169,11 @@ func depart(first:bool):
 		await click("difficulty",1)
 		shot("02_courier")
 		await click("start")
-	if not check(p.screen=="run" and p.v.d.stage=="region","签收后未进入航程"):return
+	if not check(p.screen=="run" and p.v.d.stage==("choice" if first else "region"),"签收后未进入航程"):return
 	var d=p.v.d
 	check([d.hero,d.difficulty,d.seed_value]==[0,0 if first else 1,111],"出海设置不符")
 	if first:
+		check(d.old_course and d.history==[Route.seas[0]] and d.page.kind=="relic","续读未保留旧海与起航信物")
 		await orient(true)
 		await reel(0,"03_prologue")
 		await orient(false)
@@ -182,6 +184,10 @@ func depart(first:bool):
 		check(d.wins==0 and d.letters.is_empty() and d.mail_count==0,"新航程残留上局进度")
 		for card in awards:check(card in p.book.reward_ids(d.hero,d.unlocks),"缺少新信笺 "+card)
 		for item in relics:check(item in p.Reliquary.pool(d.hero,d.unlocks),"缺少新信物 "+str(item))
+		var sea=preload("res://scripts/mist_chart.gd").sea(d.seed_value,1)
+		check(p.v.info().options.size()==1 and sea!=Route.seas[0],"新航程应按种子指定不同的首海")
+		await choose("r"+str(sea))
+		check(d.history==[sea] and d.page.kind=="relic","新航程启航没有抵达指定海域")
 
 func resume_battle():
 	var voyage=p.v.save_data()
@@ -401,8 +407,13 @@ func voyage():
 			if place=="1.8":await orient(false)
 			if place=="2.4":await orient(false,true)
 			var d=p.v.d
-			if not check(d.chapter==chapter+1 and d.stage==("region" if stop==0 else "map") and (stop==0 or d.floor==stop-1),"站点错误"):return
+			var legacy_departure=chapter==0 and stop==0
+			var expected="choice" if legacy_departure else ("region" if stop==0 else "map")
+			if not check(d.chapter==chapter+1 and d.stage==expected and (stop==0 or d.floor==stop-1),"站点错误"):return
 			for token in stops[stop].split(" ",false):
+				if legacy_departure and token.begins_with("r"):
+					if not check(d.map_id==int(token.substr(1)),"旧档首海与记录不符"):return
+					continue
 				if token.begins_with("!"):await battle(token.substr(1))
 				else:await choose(token)
 				if errors:return

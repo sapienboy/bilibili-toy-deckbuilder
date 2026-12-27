@@ -18,6 +18,8 @@ uniform float reach=6.;
 uniform vec3 footings=vec3(6.,1.,0.);
 uniform vec3 action_tint : source_color=vec3(1.,.66,.27);
 uniform vec3 strike=vec3(.5,.6,0.);
+uniform vec3 sweep=vec3(0.);
+uniform vec3 sweep_color : source_color=vec3(1.,.68,.34);
 varying vec2 deck;
 
 float hash(vec2 p){
@@ -80,6 +82,21 @@ void fragment(){
 	float rim=line(radius-1.37,.029,px)+line(radius-1.26,.011,px);
 	float spokes=smoothstep(.90,.985,cos(32.*phi));
 	float mark=rim+line(radius-1.16,.063,px)*spokes;
+	if(sea==0.) {
+		// A broad old arch with a pair of narrow bronze seams.
+		mark=.37*mark+.6*line(abs(a.y-1.85)-1.24,.026,px);
+	} else if(sea==1.) {
+		mark*=.24;
+	} else if(sea==2.) {
+		float hem=max(0.,1.-smoothstep(.87,.94,abs(a.y-1.9)));
+		body=mix(body,vec3(.39,.077,.091)*(.49+.37*worn+.15*grain),hem*.62);
+		mark+=line(abs(a.y-1.9)-.85,.018,px);
+	} else if(sea==4.) {
+		mark*=.27;
+		mark+=.68*line(radius-.83-.032*cos(6.*phi),.021,px);
+	} else if(sea==5.) {
+		body+=brass*.13*line(abs(a.x)-2.68,.034,px);
+	}
 	if(sea==3.){
 		mark+=line(radius-1.52,.092,px)*smoothstep(-.22,-.10,cos(36.*phi));
 		mark+=line(radius-.86,.045,px)+line(radius-.68,.012,px);
@@ -109,6 +126,11 @@ void fragment(){
 	vec3 gloss=reflected*(.09+(.19+.47*brightness)*puddle)*(.24+.76*seam);
 	vec3 sun=light_color*(glitter*(.28+.84*puddle)*power*seam+reflection*(.19+.48*glints)*wetness*.92);
 	vec3 wet=action_tint*flash*(.21+.5*puddle+.28*metal);
+	if(sweep.z>.001){
+		vec2 fall=(SCREEN_UV-sweep.xy)*vec2(8.9,8.2);
+		float caustic=exp(-dot(fall,fall))*(.23+.34*glints+.58*puddle+.27*metal);
+		wet+=sweep_color*sweep.z*caustic*seam;
+	}
 	ROUGHNESS=clamp(.78-.4*puddle+.20*(grain-.5)-.12*metal,.27,.99);
 	METALLIC=.09+metal*.53;
 	ALBEDO=body*v;

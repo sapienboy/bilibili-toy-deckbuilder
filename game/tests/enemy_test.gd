@@ -24,6 +24,7 @@ func _init():
 	_minions()
 	_paired_actions()
 	_feedback()
+	_cost_feedback()
 	_relic_wiring()
 	_hand_limits()
 	_late_orders()
@@ -55,7 +56,8 @@ func _roster():
 	var roster=region.keys()
 	roster.sort()
 	check(roster==book.enemy_ids() and roster.size()==60,"complete roster")
-	check(not book.is_boss(17) and not book.is_boss(47) and not book.is_boss(112),"ID gaps")
+	check(not book.is_boss(17) and not book.is_boss(47) and not book.is_boss(113),"ID gaps")
+	check(book.is_boss(112) and book.enemy(112).name=="押日兽" and 112 not in book.enemy_ids(),"sealed keeper stays off the regular chart")
 	check(book.boss_pool(-1).is_empty() and book.foe_pool(6).is_empty(),"invalid region")
 	for i in 24+Rel.ITEMS.size():
 		check(not book.relic(i).text.is_empty(),"all relics")
@@ -67,6 +69,18 @@ func create_fight(id:int,h:int=0,serial:int=9173,relics:Array=[],difficulty:int=
 		"relics":relics,"chapter":chapter,"difficulty":difficulty}
 	f.start(cfg,id,id in range(30,48),serial)
 	return f
+
+func _cost_feedback():
+	# One visible strike, one consequence. The same opening with and without
+	# enough armour must not advertise the penalty when it did not trigger.
+	for id in [3,31]:
+		var struck=create_fight(id)
+		var guarded=create_fight(id,0,9173,[6])
+		check(struck.end_turn() and guarded.end_turn(),"two resolutions")
+		check(struck.s.energy==2 and "少1能" in struck.s.log,"missing cost for "+str(id))
+		check(guarded.s.energy==3 and "少1能" not in guarded.s.log,"printed unearned penalty")
+		if id==3:check(struck.s.log.count("麻痹")==1,"do not name drain twice")
+		else:check("敌攻+1" in guarded.s.log and "敌攻+1" in struck.s.log,"missing levy")
 
 func _round_trips():
 	for id in book.enemy_ids():
@@ -92,7 +106,7 @@ func _round_trips():
 			bad.enemy=62
 			check(not copy.load_data(bad),"ignore unallocated enemy")
 			bad=f.save_data()
-			bad.relics=[24+Rel.ITEMS.size()]
+			bad.relics=[preload("res://scripts/foundation.gd").RELICS]
 			check(not copy.load_data(bad),"ignore unallocated relic")
 		if id<17:
 			var legacy=create_fight(id).save_data()
@@ -123,14 +137,14 @@ func _cast(f,seq:Array):
 func _counter(f) -> Array:
 	var s=f.s
 	match s.enemy:
-		11:return [3] if s.phase==1 else [3,0]
+		11:return [3,0] if s.phase==1 else [3,4]
 		12:return [0,1] if s.phase==1 else [0,1,2]
 		13:return s.order.duplicate()
 		14:return [0,0,1,2].slice(0,s.ticks)
 		15:return [2,1,0]
 		16:return [(Foes.forbidden(s)+1)%3]
 		100:return [3] if s.phase==1 else [23]
-		101:return [1,1]
+		101:return [1,16]
 		102:return [0,2] if s.phase==1 else [0,1,2]
 		103:return [1,1] if s.phase==1 else [0,1,1]
 		104:
@@ -280,10 +294,10 @@ func _paired_actions():
 	# id, intent index, hand, matched actions, unmatched actions,
 	# field, value(unmatched) - value(matched) or "stop" for full interruption.
 	var pairs=[
-		[0,2,[0,1,2,3,4],[0],[2],"attack",4],
+		[0,2,[4,1,2,3,0],[4],[2],"attack",4],
 		[1,2,[0,1,2,3,4],[2],[0],"rage",1],
 		[2,1,[0,1,2,3,4],[0],[2],"attack",2],
-		[3,1,[1,1,2,3,4],[1,1],[1],"energy",-1],
+		[3,1,[1,16,2,3,4],[1,16],[1],"energy",-1],
 		[4,1,[0,1,2,3,4],[3],[0,1],"rage",1],
 		[5,2,[1,1,1,2,4],[1,1,1],[1],"cards",-2],
 		[6,1,[0,1,2,3,4],[0,1,2],[0,1],"erased",1],
@@ -516,7 +530,7 @@ func _long_turn_stops():
 			check("第6张" in w.mechanic and "上限20" in w.mechanic,"warning before committing")
 		if w.played<6:continue
 		var i=w.played-6
-		var fork=Fight.new()
+		var fork=Route.Fight.new()
 		check(fork.load_data(JSON.parse_string(JSON.stringify(f.save_data()))) and fork.view()==w,"identical stop on reload")
 		check(w.per_hit==attacks[i] and w.incoming==losses[i],"announced attack on card "+str(w.played))
 		check(fork.end_turn() and w.hp-fork.s.hp==losses[i] and fork.s.last_attack.per_hit==w.per_hit,"resolved stop "+str(w.played))

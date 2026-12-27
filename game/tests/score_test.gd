@@ -60,7 +60,7 @@ func _test_notes(notes:Array):
 
 func _fixture() -> Dictionary:
 	return {"hero":0,"enemy":11,"hp":38,"foe_hp":76,"turn":1,"hand":["0_00","0_01"],"foe_block":0,
-		"block":0,"phase":1,"combo_count":0,"impacts":0,"tide":0,"tide_bursts":0,"outcome":""}
+		"block":0,"phase":1,"combo_count":0,"impacts":0,"outcome":""}
 
 func _current(old:Dictionary,changes:Dictionary) -> Dictionary:
 	var out=old.duplicate(true)
@@ -74,11 +74,10 @@ func _plan(old:Dictionary,changes:Dictionary,action:String="play",index:int=0) -
 	return notes
 
 func _sim():
-	# 四位投递员带入两格潮汐，实战第三戳即可观察角色各自释放的音色。
+	# 四位投递员各走到第三戳，音色跟着这一组邮戳走。
 	for hero in 4:
 		var v=Voyage.new()
 		v.start(hero,1,1841+hero)
-		v.d.tide=2
 		for enemy in v.book.enemy_ids():
 			var f=Fight.new()
 			var elite=enemy in range(30,48)
@@ -92,7 +91,7 @@ func _sim():
 				if prior.outcome!="":break
 				var index=-1
 				for j in prior.hand.size():
-					if v.book.card(prior.hand[j]).cost<=prior.energy:
+					if f.can_use(j):
 						index=j
 						break
 				var outcome=f.play(index) if index>=0 else f.end_turn()
@@ -102,14 +101,14 @@ func _sim():
 				var notes=mix._notes(host,prior,after,"play" if index>=0 else "end",index)
 				_test_notes(notes)
 				simulated+=1
-				if after.tide_bursts>prior.tide_bursts:
-					var release=["wing","tide","whirlpool","coin"][hero]
-					_check(release in _keys(notes),"missing real surge "+release)
+				if after.combo_count>prior.combo_count:
+					var release="parry" if "截" in after.combo else ("tide" if "潮" in after.combo else ("spirit" if "星" in after.combo else "burst"))
+					_check(release in _keys(notes),"missing actual postmark "+release)
 					bursts[hero]+=1
 				if after.phase>prior.phase and after.outcome=="":
 					var cue=mix.call_sign(enemy)
 					_check((cue if cue!="" else "evolve") in _keys(notes),"phase transition absent")
-	_check(0 not in bursts,"one hero never discharged tide")
+	_check(0 not in bursts,"a hero never completed a set")
 	_check(simulated>2000,"insufficient real combat coverage")
 
 func _contacts():
@@ -167,15 +166,14 @@ func _contacts():
 	sounds=_keys(_plan(a,{"foe_hp":0,"last_attack":r,"outcome":"win"},"end"))
 	_check("ink" in sounds and not "parry" in sounds and not "slash" in sounds,"ink kill caused phantom reply")
 	var state=_fixture()
-	sounds=_keys(_plan(state,{"tide":2,"combo_count":1,"combo":"纯潮邮"}))
-	_check("woodbell" in sounds and "tide" in sounds,"no rising meter")
+	sounds=_keys(_plan(state,{"combo_count":1,"combo":"纯潮邮"}))
+	_check("stamp" in sounds and "tide" in sounds,"two layers of a tide set")
 	for hero in 4:
 		state.hero=hero
 		state.hand=["%d_00"%hero]
-		sounds=_keys(_plan(state,{"tide_bursts":1,"combo_count":1,"combo":"截击","foe_hp":63,"impacts":1}))
-		_check(["wing","tide","whirlpool","coin"][hero] in sounds,"missing hero release")
-		sounds=_keys(_plan(state,{"foe_hp":63,"impacts":1,"combo_count":1,"combo":"纯刃邮"}))
-		_check(not ["wing","tide","whirlpool","coin"][hero] in sounds,"early tide release")
+		for pairing in [["截击","parry"],["纯刃邮","burst"],["纯星邮","spirit"],["潮邮","tide"]]:
+			sounds=_keys(_plan(state,{"combo_count":1,"combo":pairing[0],"foe_hp":63,"impacts":1}))
+			_check(sounds.count(pairing[1])==1,"incorrect postmark "+str(pairing)+" "+str(sounds))
 
 func _formations():
 	var patrols=0
@@ -205,7 +203,7 @@ func _formations():
 						if old.outcome!="":break
 						var i=-1
 						for k in old.hand.size():
-							if v.book.card(old.hand[k]).cost<=old.energy:
+							if f.can_use(k):
 								i=k
 								break
 						if i<0:break
@@ -412,9 +410,9 @@ func _timed_checks():
 	_check(left,"missing left hero impact")
 	old.hero=2
 	old.hand=["2_00"]
-	now=_current(old,{"tide_bursts":1,"combo":"星邮","combo_count":1})
-	await _timing(old,now,"play","whirlpool",186)
-	_sync("spirit",511)
+	now=_current(old,{"combo":"星邮","combo_count":1})
+	await _timing(old,now,"play","stamp",165)
+	_sync("spirit",240)
 	print("Targeted transient differences in milliseconds ",diff_ms)
 
 func _transitions():
@@ -464,12 +462,12 @@ func _cancel_and_pressure():
 	host.v.d.stage="battle"
 	host.v.d.page={"kind":"battle","battle_seed":8812}
 	var old=_fixture()
-	var now=_current(old,{"foe_hp":36,"impacts":4,"tide_bursts":1,"combo_count":1,"combo":"刃邮"})
+	var now=_current(old,{"foe_hp":36,"impacts":4,"combo_count":1,"combo":"刃邮"})
 	host._motion=false
 	host.reset()
 	mix.cue(host,old,now,"play",0)
 	_check(host.played.size() in [1,2] and mix._waiting==0,"low-motion hit was delayed")
-	_check(mix._resolve("wing") in _keys(host.played),"low-motion surge was muted")
+	_check(mix._resolve("burst") in _keys(host.played),"low-motion postmark was muted")
 	host._motion=true
 	host.reset()
 	for i in 42:
@@ -512,7 +510,7 @@ func run():
 	await _timed_checks()
 	await _transitions()
 	await _cancel_and_pressure()
-	print("Score ",checks," checks, ",errors," errors, ",simulated," fight actions, ",bursts," tide activations, ",sources.size()," sources. Fallbacks ",fallbacks)
+	print("Score ",checks," checks, ",errors," errors, ",simulated," fight actions, ",bursts," postmark completions, ",sources.size()," sources. Fallbacks ",fallbacks)
 	host.queue_free()
 	await process_frame
 	quit(1 if errors>0 else 0)

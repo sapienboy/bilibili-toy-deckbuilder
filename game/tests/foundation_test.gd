@@ -10,9 +10,7 @@ const Score=preload("res://scripts/score.gd")
 const Music=preload("res://scripts/soundstage.gd")
 const Islands=preload("res://scripts/shore_events.gd")
 const Listening=preload("res://scripts/listening_room.gd")
-const Meter=preload("res://scripts/tide_meter.gd")
 const Voyage=preload("res://scripts/voyage.gd")
-const Reply=preload("res://scripts/reply.gd")
 const Board=preload("res://scripts/battle_view.gd")
 var book=Book.new()
 var errors=0
@@ -39,8 +37,8 @@ func _init():
 	for leaf in folio.MANUAL:
 		check(leaf.size()==3 and not str(leaf[1]).is_empty() and not str(leaf[1]).contains("遗物"),"missing or outdated manual text")
 	for file in Rules.ART_REFERENCE:art(file)
-	check(Rules.CHAPTERS==3 and Voyage.STATIONS==8 and Atlas.CHAPTERS.size()==3,"voyage length")
-	check(Book.HAND_LIMIT==10 and Meter.MAXIMUM==3 and Reply.PRICE==2,"combat constraints")
+	check(Rules.CHAPTERS==3 and Rules.FINAL_CHAPTER==4 and Voyage.STATIONS==10 and Atlas.CHAPTERS.size()==3,"voyage length")
+	check(Book.HAND_LIMIT==10,"combat constraints")
 	check(Atlas.STAMPS==["归岸","放海","守灯"] and Atlas.EPILOGUES.size()==8,"story seals")
 	check(Islands.ENTRIES.size()>=60,"event breadth")
 	check(Rules.HEROES.size()==4 and Rules.MATERIALS.size()==4 and Rules.ACCENTS.size()==4,"art direction")
@@ -55,7 +53,6 @@ func _init():
 		check(book.starter(hero).size()==10,"initial deck")
 		var counts=[0,0,0,0,0]
 		var passive=0
-		var replies=0
 		for i in catalogue.size():
 			var id=catalogue[i]
 			var c=book.card(id)
@@ -66,10 +63,9 @@ func _init():
 			check(c.kind==up.kind and c.kind in ["card","power"],"power identity "+id)
 			counts[c.rank]+=1
 			passive+=int(c.kind=="power")
-			replies+=int(Reply.marked(c))
 			art(Rules.page(hero,i))
 		check(counts==[4,23,23,17,5],"rarity distribution")
-		check(passive==[13,15,12,12][hero] and replies==1,"hero powers and replies")
+		check(passive==[13,15,12,12][hero],"hero powers")
 		powers+=passive
 	check(powers==52,"power total")
 	var relics={}

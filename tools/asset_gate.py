@@ -17,11 +17,13 @@ ACCEPTED = REVIEW / 'assets.json'
 RETIRED = REVIEW / 'retired.json'
 REFS = ('heroes', 'rivals', 'monsters', 'wardens')
 HEADS = {11, 12, 13, 14, 15, 16, *range(100, 112)}
-ART = {'charms', 'lampfish', 'cinema', 'cover', 'depths', 'embers', 'objects', 'outskirts',
+ART = {'kite_story', 'shore_story', 'threads', 'seaemblems', 'waymarks', 'huaihua', 'belowstairs', 'knock', 'sundepth', 'dayseal', 'dayseal2', 'dayseal3', 'stillmorning', *(f'gifts{i}' for i in range(9)), *(f'lastport{i}' for i in range(6)),
+       'charms', 'lampfish', 'cinema', 'cover', 'depths', 'embers', 'objects', 'outskirts',
        *REFS, *(f'{group}{i}' for group in ('boss', 'sea') for i in range(6)),
        *(f'head{i}' for i in range(5)), 'drake16', 'drake16b', 'drake110', 'drake111',
        *(f'tale{h}{p}' for h in range(4) for p in range(5)),
        *(f'keepsake{i}' for i in range(4))}
+WARE = {'locust', 'topsail', 'peony', 'orrery', 'nautilus', 'vermillion', 'wick', 'inkstone', 'receipts'}
 SPARE = {'islands', 'print0', 'print2', 'print4'}
 
 
@@ -56,11 +58,15 @@ def inspect(path: Path, blacklist: dict) -> dict:
         if (not header.startswith(b'\x89PNG\r\n\x1a\n') or header[12:16] != b'IHDR' or
                 header[16:24] != size * 2 or header[24:26] != b'\x08\x06'):
             raise ValueError('Expected a square RGBA game emblem in ' + path.name)
+    if path.suffix == '.glb':
+        header = path.read_bytes()[:12]
+        if header[:8] != b'glTF\x02\0\0\0' or int.from_bytes(header[8:], 'little') != path.stat().st_size:
+            raise ValueError('Invalid binary glTF ' + path.name)
     if path.suffix == '.webp':
         header = path.read_bytes()[:30]
         if header[:4] != b'RIFF' or header[8:12] != b'WEBP':
             raise ValueError('Invalid WEBP ' + path.name)
-        if path.stem.startswith(('head', 'drake', 'lampfish')) and not (header[12:16] == b'VP8X' and header[20] & 16):
+        if path.stem.startswith(('head', 'drake', 'lampfish', 'dayseal')) and not (header[12:16] == b'VP8X' and header[20] & 16):
             raise ValueError('Missing alpha in ' + path.name)
     if path.suffix == '.ogg' and not path.read_bytes().startswith(b'OggS'):
         raise ValueError('Invalid Ogg ' + path.name)
@@ -70,12 +76,14 @@ def inspect(path: Path, blacklist: dict) -> dict:
 def sources() -> set[Path]:
     art = {ASSET / 'art' / (name + '.webp') for name in ART}
     music = set((ASSET / 'audio').glob('*.ogg'))
-    return art | music | set(EMBLEMS)
+    models = {ASSET / 'ware' / (name + '.glb') for name in WARE}
+    return art | music | models | set(EMBLEMS)
 
 
 def required_audio() -> set[str]:
-    common = {'moor', 'storm', 'subsea', 'harbor', 'route', 'eclipse', 'letter',
+    common = {'boss112', 'moor', 'storm', 'subsea', 'harbor', 'route', 'eclipse', 'letter',
               'blade', 'paw', 'ink', 'anchor', 'leviathan', 'victory'}
+    common |= {f'boss{i}' for i in HEADS} | {f'field{i}' for i in range(4)}
     return common | {f'hero{i}' for i in range(4)} | {f'headhit{i}' for i in HEADS - {15}}
 
 
@@ -99,7 +107,7 @@ def record(names, proofs, note, reviewer):
     for name in names:
         if name not in allowed:
             raise ValueError(f'{name} is outside the release manifest')
-        if name.endswith(('.webp', '.png')) and not any(k.endswith(('.webp', '.jpg', '.png')) for k in evidence):
+        if name.endswith(('.webp', '.png', '.glb')) and not any(k.endswith(('.webp', '.jpg', '.png')) for k in evidence):
             raise ValueError('A drawing requires a visual proof')
         checks[name] = {**inspect(allowed[name], banned), 'evidence': evidence,
                         'reviewer': reviewer, 'result': note}
@@ -119,6 +127,9 @@ def verify():
     for f in (ASSET / 'art').iterdir():
         if f.is_file() and not f.name.endswith('.import') and f not in expected and f.name not in {n+'.webp' for n in SPARE}:
             failures.append('Unregistered art in production directory: ' + f.name)
+    for f in (ASSET / 'ware').iterdir():
+        if f.is_file() and not f.name.endswith('.import') and f not in expected:
+            failures.append('Unregistered stage model: ' + f.name)
     for f in (ASSET / 'audio').iterdir():
         if f.is_file() and not f.name.endswith('.import') and f not in expected:
             failures.append('Unregistered audio file: ' + f.name)

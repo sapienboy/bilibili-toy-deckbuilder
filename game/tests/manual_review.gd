@@ -125,6 +125,24 @@ func key(code:int):
 func normalized(text:String)->String:
 	return text.replace("\n","").replace("\r","").replace(" ","").replace("\t","")
 
+func inspect_rules():
+	location="随船本子与海图"
+	var pages=Archive.MANUAL
+	var expected={
+		0:["接下差事","三章","每章两片海","随机","启航","走十站","第十站是守门人"],
+		5:["精英","史诗或传说","「闯关」挑升级牌","「护送」多得14邮贝，不选牌","每章一次","同品质","72张常规牌","常备60张","另有4张牌"],
+		6:["按1至3","回车开船","靠岸","只画图标","第三章免押"],
+		7:["头两章","190件","收到才记进图鉴","至少一张传说","三件信物里挑一件","镇海","只在这位守门人","另添一件共用信物","下趟起"],
+		8:["按 L 查看随身信物，左右键翻页"]
+	}
+	for index in expected:
+		for text in expected[index]:
+			check(text in pages[index][1],"第%d节缺少规则 %s"%[index+1,text])
+	var last_name=p.book.enemy(112).name
+	for page in pages:
+		for private_text in ["第四章","第4章","第三章直接盖戳","签收出海","选一片走","自选海域",last_name]:
+			check(not (private_text in page[0]+page[1]),"漏出未发生的内容或误报第三章结算 "+page[0])
+
 func inspect_page(index:int):
 	var data=Archive.MANUAL[index]
 	var expected=data[1]
@@ -249,6 +267,7 @@ func run():
 	vp.add_child(p)
 	p.set_process(false)
 	p.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	inspect_rules()
 	for label in SIZES:
 		device=label
 		var dim=SIZES[label]

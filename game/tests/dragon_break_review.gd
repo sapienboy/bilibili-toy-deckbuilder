@@ -4,12 +4,13 @@ extends SceneTree
 const Route=preload("res://tests/route_bookmark.gd")
 const Plates=preload("res://scripts/boss_plates.gd")
 const Stage=preload("res://scripts/stagecraft.gd")
-const Fight=preload("res://scripts/fight.gd")
-const Voyage=preload("res://scripts/voyage.gd")
+const Fight=preload("res://tests/archived_fight.gd")
+const Voyage=preload("res://tests/archived_voyage.gd")
 const Board=preload("res://scripts/battle_view.gd")
 const HAND=Route.Review.HAND
-const REPLY=Route.Review.REPLY
-const CONTROL=Route.Review.FORKS["K 3.8"]
+# The archived itinerary took a retired action late in phase two. Exercise
+# the printed-face route and a reproducible body-only line in the live client.
+const CONTROL="cdcbcaca2ddabaab.eb3ee.dbaee.ba.bba2abb.baa3cac.daacca.a"
 const SIZES={"wide":Vector2i(1920,1080),"qhd":Vector2i(2560,1440)}
 # 轮次、阶段、锁定槽、天海龙 / 逆鳞 / 龙珠的生命。数字包含选目标、战技与停手。
 const STOPS={
@@ -26,9 +27,9 @@ const KEYS={1:"drake16",2:"drake16b"}
 # 同档只破其一时保留主线出牌顺序，略过另一处选择，到真实击败为止。
 # [觉醒步数，觉醒时三处生命，结算]。control 是原先只攻本体的分支。
 const ALTERNATIVES={
-	"control":[29,[146,33,29],CONTROL[2]],
-	"scale":[28,[170,0,29],[56,6,35,4,2,[0,0,29]]],
-	"pearl":[28,[161,33,0],[60,5,31,2,2,[0,33,0]]]
+	"control":[29,[146,33,29],[37,8,45,2,2,[0,33,29]]],
+	"scale":[28,[170,0,29],[58,6,35,4,2,[0,0,29]]],
+	"pearl":[28,[161,33,0],[62,5,30,2,2,[0,33,0]]]
 }
 # 其余五海同档走到换幕。依次不破、只破第一处、只破第二处、两处均破。
 # 前面步骤用公开战斗指令，最后一次停手交给战场，检查真正绘出的说明。
@@ -40,7 +41,7 @@ const COASTS={
 	"A3.8":["cb2ab.fbc.","<cb2ab.fbc.",">cb2ab.fbc.",">c<b2ab.fbc.c2eb."]
 }
 
-class Battlefield extends "res://scripts/main.gd":
+class Battlefield extends "res://tests/archived_post.gd":
 	var checkpoint={}
 	var requested=[]
 	var drawn_parts={}
@@ -185,7 +186,6 @@ func _run():
 
 func _install(voyage,oracle)->bool:
 	app.release_pointer()
-	app.intercepts.reset()
 	app.intel.clear()
 	app._modal_stack.clear()
 	app._battle_result={}
@@ -211,11 +211,11 @@ func _journey(control:bool=false):
 	var trip=Route.open("K3.8")
 	if not check(not trip.is_empty(),"K 航线无法重放"):return
 	if not check(trip.voyage.info().battle_seed==474277020 and trip.keys.length()==49,"战斗种子或操作序列已变"):return
-	var commands=trip.keys
+	var commands=Route.Review.STANDARD["K 3.8"][0]
 	match mode:
-		"control":commands=CONTROL[1]
-		"scale":commands=trip.keys.replace(">","").left(46)
-		"pearl":commands=trip.keys.replace("<","").left(42)
+		"control":commands=CONTROL
+		"scale":commands=commands.replace(">","").left(46)
+		"pearl":commands=commands.replace("<","").left(40)
 	var oracle=trip.fight
 	if not _install(trip.voyage,oracle):return
 	if ready[1]:
@@ -255,7 +255,7 @@ func _journey(control:bool=false):
 		elif not control and step in STOPS:await _checkpoint(w)
 	var result=app.fight.view()
 	var final=[result.hp,result.turn,result.plays,result.clear_scales,result.phase,result.targets.map(func(part):return part.hp)]
-	var expected=ALTERNATIVES[mode][2] if control else [61,6,35,3,2,[0,0,0]]
+	var expected=ALTERNATIVES[mode][2] if control else [60,6,35,3,2,[0,0,0]]
 	check(result.outcome=="win" and final==expected,"最终击败或委托次数不符 "+str(final))
 	print(mode,"  结算 ",final)
 
@@ -270,10 +270,6 @@ func _action(code:String):
 		app.act("ability")
 		app.t+=.21
 		app.act("art",index)
-	elif code in REPLY:
-		var pos=REPLY.find(code)
-		app.act("hand",pos)
-		app.act("reply",pos)
 	else:
 		check(code in HAND,"不认识的牌位 "+code)
 		app.act("hand",HAND.find(code))

@@ -29,6 +29,7 @@ static func signature(s:Dictionary)->String:
 			if s.impacts>=2:return "线已剪断，封线失效。"
 			return "再命中%d次可打断封线。封线若使你失血，下轮少抽2张。"%(2-s.impacts)
 		4:
+			if s.get("patrol",false):return "" # 后段磨刃和破绽一并由 EnemyOrders 说明。
 			if s.heavy_count>0:return "磨刃已断，剑鱼本轮露出破绽。"
 			return "单张牌达到2费，剑鱼露出破绽，否则它永久加1攻。"
 		29:return "火已扇回，吹焰减6攻。" if douse(s) else "用战技或集齐三戳，吹焰减6攻。"
@@ -114,6 +115,11 @@ static func _reward(s:Dictionary):
 		s.cut+=2+_grade(s)
 
 # 倒悬戏台认牌名，升级前后是同一张。钟庭只认张数，寄信和战技不算。
+static func _makeup(s:Dictionary)->bool:
+	# The makeup swing has one dial. Asking for a different count on the
+	# same swing would make the two counters mutually exclusive.
+	return s.enemy==14 and s.get("rules",6)==7 and not s.get("old_course",false) and s.get("last_attack",{}).get("rewind",false)
+
 static func _safe(s:Dictionary,sea:int)->bool:
 	var m=s.master
 	var rank=_grade(s)
@@ -132,6 +138,7 @@ static func _safe(s:Dictionary,sea:int)->bool:
 			if rank==2:return m.names[0]!=m.names[-1]
 			return m.names.count(m.names[-1])==1
 		3:
+			if _makeup(s):return true
 			var last=m.previous
 			if last==0:return true
 			if n==0:return false
@@ -147,7 +154,7 @@ static func _safe(s:Dictionary,sea:int)->bool:
 	return false
 
 static func _extra(s:Dictionary)->int:
-	# 预算按原招段数平分。截信再移走对应的一段，不能把加攻重新摊回去。
+	# 追加伤害按原招段数平分。
 	return floori((3+_grade(s))/float(maxi(1,s.plan[1])))
 
 static func attack(s:Dictionary,damage:int)->int:
@@ -180,6 +187,7 @@ static func hint(s:Dictionary)->String:
 			rule="末两张同名" if rank==0 else "首尾两张同名"
 			return "借脸·%s每段+%d攻，换名可解。"%[rule,_extra(s)]
 		3:
+			if _makeup(s):return ""
 			name="回摆"
 			if m.previous==0:return "回摆记下本轮张数。"
 			var parity="打奇数张" if m.previous%2==0 else "打偶数张且不少于2张"

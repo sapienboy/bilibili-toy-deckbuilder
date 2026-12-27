@@ -1,87 +1,45 @@
-/* Two same-origin, compressed resources for the single-threaded Web export.
- * The generated scripts pass their bytes to accept(). Each one is discarded
- * as soon as it decodes. The Godot loader still receives the native headers.
- */
+/* Godot requests the native PCK and WebAssembly by their stable names.
+ * Their parts are same-origin, content-addressed compressed binary data.
+ * Read at most four in flight per resource and reject incomplete reads. */
 globalThis.WhalefallPackages = (() => {
     'use strict';
     const files = __WHALEFALL_MANIFEST__;
-    const receivers = new Map();
     const own = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key);
-    // RFC 1924 alphabet, identical to Python's b85encode. It uses no double
-    // quotes or backslashes, so each part stays an ordinary JS string.
-    const digits = new Int16Array(128).fill(-1);
-    const alphabet = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!#$%&()*+-;<=>?@^_`{|}~';
-    for (let i = 0; i < alphabet.length; ++i) digits[alphabet.charCodeAt(i)] = i;
 
-    function decode(data, length) {
-        if (data.length !== Math.ceil(length * 5 / 4)) throw Error('asset length mismatch');
-        const bytes = new Uint8Array(length);
-        let cursor = 0;
-        for (let start = 0; start < data.length; start += 5) {
-            let word = 0;
-            for (let i = start; i < start + 5; ++i) {
-                const digit = i < data.length ? digits[data.charCodeAt(i)] : 84;
-                if (!(digit >= 0)) throw Error('invalid asset digit');
-                word = word * 85 + digit;
-            }
-            if (word > 0xffffffff) throw Error('invalid asset group');
-            bytes[cursor++] = word >>> 24;
-            if (cursor < length) bytes[cursor++] = word >>> 16;
-            if (cursor < length) bytes[cursor++] = word >>> 8;
-            if (cursor < length) bytes[cursor++] = word;
-        }
+    async function part(name, expectedLength, signal) {
+        const response = await fetch('./' + name, {signal});
+        if (!response.ok) throw new Error('无法加载资源 ' + name + ' (' + response.status + ')');
+        const bytes = new Uint8Array(await response.arrayBuffer());
+        if (bytes.byteLength !== expectedLength) throw new Error('资源不完整 ' + name);
         return bytes;
-    }
-
-    function accept(name, data) {
-        const receive = receivers.get(name);
-        if (receive) receive(data);
-    }
-
-    function part(name, expectedLength) {
-        return new Promise((resolve, reject) => {
-            const script = document.createElement('script');
-            const close = () => {
-                receivers.delete(name);
-                script.remove();
-            };
-            const fail = () => {
-                close();
-                reject(new Error('无法加载资源 ' + name));
-            };
-            receivers.set(name, data => {
-                try {
-                    const bytes = decode(data, expectedLength);
-                    close();
-                    resolve(bytes);
-                } catch (error) {
-                    fail();
-                }
-            });
-            script.onerror = fail;
-            script.onload = () => { if (receivers.has(name)) fail(); };
-            script.src = './' + name;
-            document.head.appendChild(script);
-        });
     }
 
     async function load(file) {
         if (!own(files, file)) return fetch(file);
         const entry = files[file];
+        const abort = new AbortController();
         let index = 0;
         const stream = new ReadableStream({
             async pull(controller) {
                 if (index >= entry.pieces.length) return controller.close();
-                // Bounded downloads: four scripts per stream in parallel.
                 const group = entry.pieces.slice(index, index + 4);
                 index += group.length;
-                const data = await Promise.all(group.map(([name, size]) => part(name, size)));
-                for (const bytes of data) controller.enqueue(bytes);
+                try {
+                    const pieces = await Promise.all(group.map(([name, size]) => part(name, size, abort.signal)));
+                    for (const piece of pieces) controller.enqueue(piece);
+                } catch (error) {
+                    abort.abort();
+                    throw error;
+                }
             },
+            cancel() { abort.abort(); }
         });
-        return new Response(stream.pipeThrough(new DecompressionStream('gzip')), {
-            headers: {'Content-Type': entry.type, 'Content-Length': String(entry.size)},
+        const decoded = entry.encoding === 'xz'
+            ? new globalThis['xz-decompress'].XzReadableStream(stream)
+            : stream.pipeThrough(new DecompressionStream('gzip'));
+        return new Response(decoded, {
+            headers: {'Content-Type': entry.type, 'Content-Length': String(entry.size)}
         });
     }
-    return {accept, load};
+    return {load};
 })();

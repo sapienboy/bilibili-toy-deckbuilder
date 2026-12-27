@@ -1,4 +1,4 @@
-extends "res://tests/intercept_review.gd"
+extends "res://tests/battle_bookmark_review.gd"
 ## Replays real hands and reads both the dial text and its rendered arc pixels.
 ## The energy values are observations from the route, never edited fixtures.
 const EXPECTED={

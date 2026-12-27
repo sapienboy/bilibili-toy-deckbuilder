@@ -46,7 +46,7 @@ func _start(h:int,extra:Array,enemy:int,roll:int,relics:Array):
 	var deck=b.starter(h)
 	for i in extra:deck.append("%d_%02d"%[h,i])
 	var cfg={"hero":h,"hp":b.hero(h).hp,"max_hp":b.hero(h).hp,
-		"deck":deck,"relics":relics,"chapter":1,"difficulty":1,"wins":1}
+		"deck":deck,"relics":relics,"chapter":1,"difficulty":1,"wins":1,"rules":7}
 	var f=Fight.new()
 	f.start(cfg,enemy,false,roll)
 	return f
@@ -62,7 +62,7 @@ func _act(f,move)->bool:
 # sequence changes. Strings "0", "1", "2" are active options, numbers are cards.
 func _pair(h:int,k:int,extra:Array,branches:Array,enemy:int=11,relics:Array=[],fixed:int=0) -> Array:
 	var name=Schools.PATHS[h][k][0] if k>=0 else str(extra)
-	var school_seeds=[[23,98,23,1],[6,23,3,8],[23,1,3,17],[9,7,3,3]]
+	var school_seeds=[[23,98,23,1],[6,23,3,8],[23,1,3,17],[128,7,3,3]]
 	if fixed<=0:
 		fixed=school_seeds[h][k] if k>=0 else {8:23,43:10}.get(extra[0],3)
 	for roll in [fixed]:
@@ -79,6 +79,13 @@ func _pair(h:int,k:int,extra:Array,branches:Array,enemy:int=11,relics:Array=[],f
 				if not _act(f,move):
 					good=false
 					break
+				check(f.s.hand.size()<=Book.HAND_LIMIT and f.s.energy>=0,"hand and energy bounds "+name)
+				var deck=f.s.hand+f.s.draw+f.s.discard+f.s.spent+f.s.gone+f.s.get("singed",[])
+				deck.erase("wet")
+				deck.sort()
+				var issued=init.hand+init.draw
+				issued.sort()
+				check(deck==issued,"physical deck "+name)
 				trace.append(f.save_data())
 			if not good:break
 			traces.append(trace)
@@ -101,17 +108,22 @@ func _sword():
 	if t.is_empty():return
 	var a=t[0].back()
 	var other=t[1].back()
-	check(a.flashes==1 and a.block==3 and a.speed==3,"drum before flash")
+	check(a.flashes==1 and a.block==2 and a.speed==3,"drum before flash")
 	check(_damage(a)-_damage(other)==3,"drum adds damage only after play")
-	check(a.feather==2 and a.energy==1,"star combo with drum and changed color")
+	check(t[0][0].feather==1 and t[0][1].feather==0 and t[0][1].open==1,"spend the drum's first feather to expose the target")
+	check(a.feather==1 and a.energy==1 and other.open==0,"star combo replenishes the feather")
 	t=_pair(0,1,[15,19,28],[[2,15,19],[2,15,28]])
 	if t.is_empty():return
-	check(t[0][1].feather==2,"scissors after a star")
-	check(t[0].back().feather==0 and t[1].back().feather==1,"spend all or one")
-	check(t[1].back().flashes==1 and t[1].back().block==3,"feather triggers flash")
+	check(t[0][1].block==5 and t[0][1].feather==0,"scissors after a star defend without feathers")
+	check(t[1].back().flashes==0 and t[1].back().returning==["0_28"],"swallows can return even without a feather")
+	t=_pair(0,1,[7,19,28],[[2,7,19],[2,7,28]])
+	if t.is_empty():return
+	check(t[0][1].feather==2 and t[0].back().feather==0 and t[1].back().feather==1,"spend all or one")
+	check(t[1].back().flashes==1 and t[1].back().block==8 and t[0].back().extra==1,"flash now or draw next turn")
 	t=_pair(0,2,[32,10,12],[[32,10,12],[10,32,12]])
 	if t.is_empty():return
-	check(t[0][1].feather==2 and t[0].back().feather==1,"quill spent on vulnerability")
+	check(t[0][1].feather==1 and t[0][1].open==2 and t[1][1].feather==0,"second blade gains two feathers and immediately spends one")
+	check(t[0].back().feather==1 and t[0].back().returning==["0_12"],"third blade reserved without paying a second feather")
 	check(t[0].back().open==2 and t[1].back().open==1,"vulnerability duration")
 	check(_damage(t[0].back())-_damage(t[1].back())==4,"two boosted hits")
 	t=_pair(0,3,[],[[0,1,0,"end"],[0,1,"2",0,"end"]])
@@ -121,56 +133,59 @@ func _sword():
 	check(t[1][3].resource==1 and t[0][2].resource==3,"retint costs stored edge")
 
 func _diver():
-	var t=_pair(1,0,[7],[[7,3],[3,7]])
+	# 玉背龟的12盾中先压10舱，两路均达到撞角的8舱门槛。
+	var t=_pair(1,0,[7],[["0",7,3],["0",3,7]],11,[6])
 	if t.is_empty():return
 	check(_damage(t[0].back())-_damage(t[1].back())==6,"shield before ram")
-	check(t[0].back().block==12 and t[1].back().block==12,"ram keeps shield")
+	check(t[0].back().block==14 and t[1].back().block==14 and t[0].back().cargo==10 and t[1].back().cargo==10,"ram keeps shield and hold")
 	t=_pair(1,1,[29,36,30],[[29,36,"end"],[29,36,30,"end"]],12)
 	if t.is_empty():return
 	var retained=t[0][1].resource
 	check(retained==7 and t[0].back().resource==3,"carry and decay")
-	check(_damage(t[0].back())==3*retained,"reflect each strike of the bird")
+	check(t[0].back().last_attack.reflected==3*retained and _damage(t[0].back())==3*retained,"reflect each strike, unused ram deals no damage")
 	check(t[1][2].resource==0 and t[1].back().cargo==9,"cash thorns into cargo")
-	t=_pair(1,2,[18],[[2,"0",18],[18,2,"0"]])
+	t=_pair(1,2,[18],[[2,"0",18],[18,2,"0"]],11,[6])
 	if t.is_empty():return
-	check(t[0][1].cargo==7 and t[0][1].block==0,"crew deposits real shield")
-	check(t[0].back().cargo==1 and t[1].back().cargo==7,"spend six to arm cannon")
+	check(t[0][1].cargo==10 and t[0][1].block==5,"crew deposits real shield")
+	check(t[0].back().cargo==4 and t[1].back().cargo==10,"spend six to arm cannon")
 	check(_damage(t[0].back())-_damage(t[1].back())==9,"extra three hits")
 	t=_pair(1,3,[26],[[26,1,1,"end"],[26,1,"0",1,"end","1"]])
 	if t.is_empty():return
 	check(t[0].back().block-t[1][4].block==10,"hold shield or store")
-	check(t[1][4].cargo==15 and t[1].back().cargo==0,"cargo persists until cannon")
+	check(t[1][4].cargo==10 and t[1].back().cargo==0,"only deposited armor persists as cargo")
 	check(t[1].back().foe_block==0 and t[1].back().plan[3]=="bell","cannon breaks bell")
 
 func _ink():
 	var t=_pair(2,0,[6,36,19],[[6,36,19,"end"],[36,6,19,"end"]])
 	if t.is_empty():return
-	check(t[0].back().resource==15 and t[1].back().resource==9,"copy after first ink")
-	check(_damage(t[0].back())==15 and _damage(t[1].back())==9,"ink strikes before enemy")
+	check(t[0].back().resource==13 and t[1].back().resource==8,"copy after first ink")
+	check(_damage(t[0].back())==13 and _damage(t[1].back())==8,"ink strikes before enemy")
 	t=_pair(2,1,[24,35],[[24,"end",35,2],[24,"end",3,2]])
 	if t.is_empty():return
 	check(t[0][1].resource==4 and t[0][2].dream==8 and t[0][2].ash==0,"all ink to dream")
-	check(t[1][2].ash==2 and t[1][3].ash==0 and t[1][3].resource==7,"half ink, wash, first star")
-	check(t[0].back().resource==3,"no ashes left after whale")
+	check(t[1][2].ash==2 and t[1][3].ash==0 and t[1][3].resource==6,"half ink, wash, first star")
+	check(t[0].back().resource==2,"no ashes left after whale")
 	t=_pair(2,2,[6],[[6,"0","end","1"],[6,"0","end","end","1"],[6,"0","end","end","end"],[6,"0","end","end","2"]])
 	if t.is_empty():return
-	check(t[0][2].dream==20 and _damage(t[0].back())==20,"dream one night")
-	check(_damage(t[1].back())==24 and _damage(t[2].back())==14,"waking versus timeout")
-	check(t[3].back().resource==8 and t[3].back().block==8,"return sleep")
-	t=_pair(2,3,[6,19,31],[[6,"0","end",19,31],[6,"0","end",31,19]])
+	check(t[0][2].dream==18 and _damage(t[0].back())==18,"dream one night")
+	check(_damage(t[1].back())==22 and _damage(t[2].back())==13,"waking versus timeout")
+	check(t[3].back().resource==7 and t[3].back().block-t[3][3].block==7,"return sleep on top of retained veil")
+	t=_pair(2,3,[6,19,31],[[6,"0","end",19,31],[6,"0","end",31,19],[6,"end","0",19,31]])
 	if t.is_empty():return
-	check(t[0].back().block==16 and t[1].back().block==13,"umbrella scales with ink and dream")
-	check(t[0].back().dream==20 and t[0].back().dream_age==0,"rejuvenate dream")
+	check(t[0].back().block-t[0][2].block==15 and t[1].back().block-t[1][2].block==13,"umbrella scales with ink and dream")
+	check(t[0].back().dream==18 and t[0].back().dream_age==1,"yesterday's spell cannot reset age")
+	check(t[2][2].dream_age==1 and t[2].back().dream_age==0 and t[2].back().dream==14,"use a spell this round to rejuvenate the dream")
 
 func _cat():
-	var t=_pair(3,0,[29,26],[[29,2,2,26],[26,29,2,2]])
+	var t=_pair(3,0,[29,17,26],[[29,17,2,26],[26,29,17,2]])
 	if t.is_empty():return
-	check(t[0][2].chips==3 and t[0].back().chips==1,"two chips buy extra ring")
+	check(t[0][2].chips==2 and t[0].back().chips==0,"two chips buy extra ring")
 	check(t[0].back().chimes==2 and _damage(t[0].back())-_damage(t[1].back())==10,"ring after engine")
-	t=_pair(3,1,[18,4,17],[[0,18,"0"]])
+	t=_pair(3,1,[18,4,17],[[18,0,"0"],[0,18]])
 	if t.is_empty():return
 	check(t[0][1].known_top!="" and b.card(t[0][1].known_top).cost==0,"guaranteed top")
-	check(t[0][2].win_bet and t[0][2].chips==1 and t[0][2].hand.back()==t[0][1].known_top,"controlled bet")
+	check(t[0][2].win_bet and t[0][2].chips==2 and t[0][2].hand.back()==t[0][1].known_top,"controlled bet after a tide and a dart")
+	check(t[1][1].known_top=="" and t[1][1].chips==0 and t[1][1].hand==t[0][2].hand,"dart first keeps the bell and draws the same card")
 	t=_pair(3,2,[11,49],[[11,49],[49,11]])
 	if t.is_empty():return
 	check(t[0][0].chips==2 and t[0][1].chips==0,"pocket then spend")
@@ -180,7 +195,7 @@ func _cat():
 	if t.is_empty():return
 	check(t[0][0].hand.size()==8 and t[0][0].chimes==1,"ring draws an eighth card")
 	check(_damage(t[0].back())==19 and _damage(t[1].back())==13,"fill hand before counting")
-	check(t[0].back().chips==7,"two pocket gains")
+	check(t[0].back().chips==4 and t[0].back().returning==["3_28"],"one pocket gain and one reservation")
 
 func _limits():
 	# Guard against a buff appearing after its intended payoff.
@@ -200,11 +215,11 @@ func _limits():
 	check(t[0].back().block==8 and t[0].back().energy==4,"legendary bell protects immediately")
 	t=_pair(0,-1,[42,40],[[42,40],[40,42]],11,[16])
 	if t.is_empty():return
-	check(_damage(t[0].back())==70 and _damage(t[1].back())==45,"five hits multiply strength and opening")
-	t=_pair(2,-1,[8,6,21],[[8,6,21],[21,6,8]])
+	check(_damage(t[0].back())==67 and _damage(t[1].back())==42,"five hits multiply strength and opening")
+	t=_pair(2,-1,[8,6,21],[[8,21,6],[8,6,21],[21,6,8]])
 	if t.is_empty():return
-	check(t[0].back().dream==8 and t[0].back().ash==0,"lotus supplies ash before feeding")
-	check(t[1].back().dream==4 and t[1].back().ash==2,"unfed seed")
+	check(t[0].back().dream==4 and t[0].back().ash==0 and t[0][1].dream==4,"lotus supplies ash before a mirror starts the dream")
+	check(t[1].back().dream==4 and t[1].back().ash==2 and t[2].back().ash==2,"existing dream blocks the mirror's ash spend")
 	t=_pair(3,-1,[43],[[0,0,43],[43]])
 	if t.is_empty():return
 	check(t[0].back().known_top=="" and t[0].back().chimes==1,"full bell draws returned top")

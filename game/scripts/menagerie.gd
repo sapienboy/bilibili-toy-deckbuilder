@@ -1,4 +1,5 @@
 extends RefCounted
+const Seal=preload("res://scripts/day_seal.gd")
 ## Stable save IDs. Every region gets disjoint pools: four patrols, three
 ## specialists and three alternative guardians of the same commission.
 const PATROLS=[
@@ -23,7 +24,7 @@ const TRAVELERS=[
 	["逐火狐","引火时先打星牌，否则每段牌击遭反弹。"],
 	["吹焰灯母","花费至少2能的单牌可以压低灯焰。"],
 	["伏礁刀卫","以甲压盾。敌甲越高于我方护盾，礁落越重。"],
-	["胭脂劫信蟹","无连招时索取一份邮资，可能锁能。"],
+	["胭脂劫信蟹","追邮要查邮戳。没过关会加攻，还可能锁能。"],
 	["铁翎鹤","留1点能量，铁羽每段伤害都会降低。"],
 	["金帆掠手","一次行动越长，掠手逐渐抢回先机。"],
 	["锯浪旗鲨","靠多段伤害卡住锯齿。"],
@@ -42,27 +43,28 @@ const TRAVELERS=[
 	["宫灯使","把星牌留到本轮最后打，可避开灯阵。"]
 ]
 const GUARDIANS=[
-	["沉金饕钟","钟鸣时累计命中两次打断。第二阶段需三次。"],
-	["缄海夜叉","筑起护盾封住钟声。第二阶段要求更厚的盾。"],
-	["曜羽风君","首尾异色打断俯冲。第二阶段还需出满三张。"],
+	["沉金饕钟","三叠钟须恰好命中两次。第二幕恰好三次，多敲也会响。"],
+	["缄海夜叉","用护盾和截击压住钟声。第三张起，每出一张多需4点。"],
+	["曜羽风君","出两张以上，末张用这轮没出过的花色。第二幕至少三张。"],
 	["剪云鸢后","连出同色牌剪断风翼，第二阶段只能在收尾时剪。"],
 	["双生傩母","奇数轮要首尾同色，偶数轮要首尾异色。"],
 	["哭月绣娘","用指定花色引线。换相后还得在本轮集戳。"],
 	["漏尽斗枢","按牌面费用凑准沙漏刻度，回能不抵扣。"],
 	["逆时判官","按本轮剩余能量结案，留对能量可减弱判决。"],
-	["蚀日舟冢","本轮牌费每凑满2点，就放出一颗胃中星。"],
-	["引梦沉星","用指定花色唤回星光。第二阶段轮换引路星。"],
+	["蚀日舟冢","本轮至少打两张，牌费合计为2、4、6等正偶数，收手放2星。"],
+	["引梦沉星","收手留一张引路色牌，放2星。首幕留星牌，第二幕每轮换色。"],
 	["缚雪应龙","相邻同色触发逆鳞，第二阶段至少打两张。"],
 	["烛海龙皇","每张牌都会切换禁色。换色出牌避开鳞火。"]
 ]
 
 static func boss(id:int)->bool:
-	return (id>=11 and id<=16) or (id>=100 and id<=111)
+	return (id>=11 and id<=16) or (id>=100 and id<=Seal.ID)
 
 static func legal(id:int)->bool:
-	return (id>=0 and id<=47) or (id>=100 and id<=111)
+	return (id>=0 and id<=47) or (id>=100 and id<=Seal.ID)
 
 static func base(id:int)->int:
+	if id==Seal.ID:return 14 # ground footprint of the seated bronze figures
 	if id>=100 and id<=111:return 11+floori((id-100)/2.0)
 	if id>=17 and id<=47:return PICTURES[id-17]
 	return id
@@ -77,6 +79,7 @@ static func patrols(region:int)->Array:
 	return PATROLS[region].duplicate() if region in range(6) else []
 
 static func entry(id:int)->Array:
+	if id==Seal.ID:return [Seal.NAME,Seal.TRAIT]
 	if id>=100 and id<=111:return GUARDIANS[id-100]
 	if id>=17 and id<=47:return TRAVELERS[id-17]
 	return ["未知来客",""]

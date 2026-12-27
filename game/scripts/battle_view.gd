@@ -49,7 +49,9 @@ const CHAPTERS = ["第一章", "第二章", "第三章"]
 const REGIONS = ["回信港", "折帆集", "倒悬戏台", "无昼钟庭", "鲸骨星海", "归墟龙门"]
 
 var _events = []
+var sheets=preload("res://scripts/hand_motion.gd").new()
 var _fx = preload("res://scripts/battle_fx.gd").new()
+const Gauges=preload("res://scripts/impact_gauges.gd")
 var _curtain = preload("res://scripts/stagecraft.gd").new()
 var _cast = preload("res://scripts/actor_light.gd").new()
 var _actor_pose = {}
@@ -65,15 +67,71 @@ var _hand_time = -100.0
 var _chosen_index = -1
 var _chosen_mouse = Vector2(-10000,-10000)
 var _hand_signature = ""
-var _enter_time = -100.0
+var _entry_audio=-1.
+var _opening=false
+var _waiting_entry=false
+var _skip_deal=false
+var _handoff={}
+var _last_ability={}
+var turn_ready=0.
 var _last_fight = -1
 var _printed = {}
 
 func _mot(p) -> bool:
 	return p.get("_motion") != false
 
+func arm_arrival():
+	_opening=true
+
 func skip_intro(now:float)->bool:
-	return _curtain.skip(now)
+	# A tap can dismiss the forthcoming title but cannot cancel an attack
+	# which has already been paid for and has not yet reached its target.
+	if _curtain.prior_form(now) and _handoff.get("phase",false):
+		_handoff.skip=true
+		return true
+	var screen_cut=_curtain.skip(now)
+	var entering=_cast.arrivals.skip(now)
+	_waiting_entry=false
+	_opening=false
+	if screen_cut or entering:_events.clear()
+	if screen_cut:
+		_handoff.clear()
+		_skip_deal=true
+	elif entering:sheets.settle_deal()
+	return screen_cut or entering
+
+func _schedule_turn(old:Dictionary,current:Dictionary,event:Dictionary):
+	_handoff.clear()
+	turn_ready=0.
+	if event.action!="end" or old.turn==current.turn or not current.outcome.is_empty():return
+	# The last enemy contact can be a blocked blow. A shield break may
+	# land its wound 36 ms later. Ignore reflections and next-turn strikes.
+	var reveal=event.time+event.hit_time
+	for strike in event.in_flight.values():reveal=maxf(reveal,strike.until)
+	for wound in event.received:reveal=maxf(reveal,event.time+wound.at)
+	if event.phase:
+		reveal=maxf(reveal,_curtain._starts)
+		# Foes.begin replaces the boss's guard with the next move's. Only
+		# defer a clean award from zero. Mixed losses still land as recorded.
+		if old.foe_block==0 and current.foe_block>0:
+			var steps=event.gauges.get(0,[])
+			for step in steps:
+				if step.delta.y!=current.foe_block or step.at>=reveal-event.time:continue
+				# Damage in the same receipt belongs to the counter, not the new guard.
+				if step.delta.x==0:step.at=reveal-event.time
+				else:
+					step.delta.y=0
+					steps.append({"at":reveal-event.time,"delta":Vector2i(0,current.foe_block)})
+				steps.sort_custom(func(a,b):return a.at<b.at)
+				break
+		# Keep the outgoing move on its seal as long as the old actor is
+		# visible. Explicit inspection still reads the live order.
+		for strike in event.in_flight.values():strike.until=reveal
+		turn_ready=reveal
+	else:
+		var ordinary=event.time+(.58 if event.formation else .38)
+		turn_ready=maxf(ordinary,reveal+sheets.TURN_MIN)
+	_handoff={"at":reveal,"phase":event.phase,"skip":false,"prior":old}
 
 func _elite(s:Dictionary)->bool:
 	return bool(s.get("elite",false)) or "精英" in str(s.get("foe_status",""))
@@ -122,7 +180,8 @@ func _header(p, s: Dictionary, map_id: int, boss: bool) -> void:
 	p.diamond(Vector2(17,bar-3),3.5,SAND)
 	p.diamond(Vector2(p.w-17,bar-3),3.5,SAND)
 	var region = REGIONS[map_id] if map_id >= 0 and map_id < REGIONS.size() else "鲸落邮局"
-	var chapter = CHAPTERS[clampi(int(p.v.d.get("chapter", 1)) - 1, 0, 2)]
+	if int(s.enemy)==112:region="水下邮局"
+	var chapter = "第四章" if int(s.enemy)==112 else CHAPTERS[clampi(int(p.v.d.get("chapter", 1)) - 1, 0, 2)]
 	var menu_w = 104.0 if tall else 98.0
 	var right = p.w - menu_w * 4.0 - (14.0 if tall else 28.0)
 	var labels = ["牌组", "玩法", "有声" if p.muted else "静音", "暂停"]
@@ -205,80 +264,12 @@ func _shield(p, at: Vector2, size: float) -> void:
 	p.poly(poly, Color("#154257"))
 	p.line(at - Vector2(0,size*0.59),at + Vector2(0,size*0.59),JADE,1.6)
 
-func _tide_mark(p,center:Vector2,r:float,hero:int,full:bool,pulse:float):
-	var color=GUILDS[hero]
-	var tint=color.lerp(PARCHMENT,pulse*.55) if full else Color("#564c50")
-	var edge=Color("#ffe5a0") if full else Color("#a08971")
-	if pulse>0:p.dot(center,r*(1.0+pulse*.52),Color(color,.22*pulse))
-	match hero:
-		0:
-			var shape=PackedVector2Array([center+Vector2(-1.08,.83)*r,center+Vector2(-.56,-.39)*r,center+Vector2(1.08,-.89)*r,center+Vector2(.68,.30)*r])
-			p.poly(shape,tint)
-			shape.append(shape[0])
-			p.draw_polyline(shape,edge,1.4,true)
-			p.line(center+Vector2(-1,.77)*r,center+Vector2(.61,-.44)*r,DEEP,1.8)
-		1:
-			_scroll(p,Rect2(center-Vector2(1.03,.83)*r,Vector2(2.06,1.66)*r),tint,edge,3.5)
-			p.line(center-Vector2(r*.79,0),center+Vector2(r*.79,0),DEEP,1.8)
-			p.dot(center,2.6,DEEP)
-		2:
-			var leaf=PackedVector2Array([center-Vector2(0,r*1.19),center+Vector2(.84,0)*r,center+Vector2(.49,.69)*r,center+Vector2(0,.99)*r,center+Vector2(-.49,.69)*r,center+Vector2(-.84,0)*r])
-			p.poly(leaf,tint)
-			leaf.append(leaf[0])
-			p.draw_polyline(leaf,edge,1.45,true)
-			p.diamond(center,r*.32,DEEP)
-		3:
-			p.dot(center,r,tint)
-			p.draw_arc(center,r,0,TAU,21,edge,1.5,true)
-			p.draw_rect(Rect2(center-Vector2.ONE*r*.34,Vector2.ONE*r*.68),DEEP)
-
-func _tide(p,s:Dictionary,panel:Rect2,hero:int,status:String):
-	var tall=p.portrait
-	var r=Rect2(panel.position.x+9,panel.end.y-4,panel.size.x-18,47 if tall else 41)
-	var shade=Color(Case.PALETTE[hero][0])
-	var rim=GUILDS[hero]
-	var split=not status.is_empty()
-	var count=int(s.get("tide",0))
-	var capacity=maxi(1,int(s.get("tide_max",3)))
-	var pulse=0.0
-	var burst=false
-	if _mot(p):
-		for i in range(_events.size()-1,-1,-1):
-			var e=_events[i]
-			if not (e.surge or e.filling):continue
-			var age=p.t-e.time
-			if age>=.86:break
-			pulse=sin(clampf(age/.86,0,1)*PI)
-			burst=e.surge and age<.55
-			break
-	if burst:count=capacity
-	_scroll(p,r,Color(shade.lerp(DEEP,.44),.956),Color(rim,.97 if p.hover(r) or burst else .62),10)
-	var x=r.position.x+12
-	var width=108.0 if split else 199.0
-	var title=str(s.get("tide_name","潮汐"))
-	p.txt(Rect2(x,r.position.y,width,r.size.y),title if split else "潮汐  ·  "+title,23 if tall else 20,rim,0,true)
-	var step=29 if split else 41
-	var x0=x+width+12.0
-	var center=r.get_center().y
-	for j in capacity:
-		var at=Vector2(x0+step*j,center)
-		_tide_mark(p,at,11.4 if tall else 10.1,hero,j<count,pulse if burst or j==count-1 else 0.0)
-	var end=x0+step*(capacity-1)+21
-	if not split:
-		p.txt(Rect2(end,r.position.y,r.end.x-end-18,r.size.y),"%d / %d"%[count,capacity],23 if tall else 21,PARCHMENT,2,true)
-	else:
-		p.line(Vector2(end,center-10),Vector2(end,center+10),Color(COPPER,.68),1.35)
-		var detail=Rect2(end+9,r.position.y+3,r.end.x-end-17,r.size.y-6)
-		if status.length()>=12:p.wrap(detail,status,20 if tall else 18,SAND,1)
-		else:p.txt(detail,status,22 if tall else 20,SAND)
-	p.hit(r.grow_individual(0,-5,0,0),"buffs")
-
-func _vitals(p, s: Dictionary, r: Rect2, hero: int, enemy: bool, boss: bool) -> void:
+func _vitals(p, s: Dictionary, r: Rect2, hero: int, enemy: bool, boss: bool, pending:Vector2i=Vector2i.ZERO) -> void:
 	var tall = p.portrait
-	var health = int(s.foe_hp if enemy else s.hp)
 	var cap = maxi(1,int(s.foe_max if enemy else s.max_hp))
+	var health = clampi(int(s.foe_hp if enemy else s.hp)-pending.x,0,cap)
 	var ratio = clampf(float(health)/cap,0,1)
-	var shield = int(s.foe_block if enemy else s.block)
+	var shield = maxi(0,int(s.foe_block if enemy else s.block)-pending.y)
 	var color = FIRE if enemy else GUILDS[hero]
 	var name = str(p.book.enemy(int(s.enemy)).name if enemy else p.book.hero(hero).name)
 	var aux = str(s.resource) if not enemy else ("精英" if "精英" in str(s.foe_status) else "")
@@ -287,6 +278,7 @@ func _vitals(p, s: Dictionary, r: Rect2, hero: int, enemy: bool, boss: bool) -> 
 	if boss and enemy:
 		aux = "首领 · "+("觉醒" if int(s.phase)>=2 else "初相")
 		if s.get("phase_warning",false):aux="下轮觉醒"
+		if s.enemy==112:aux="下轮换幕" if s.get("phase_warning",false) else ["第一幕","第二幕","第三幕"][int(s.phase)-1]
 	var height = 107.0 if tall else 94.0
 	if boss:height=79.0
 	var panel = Rect2(r.position,Vector2(r.size.x,height))
@@ -309,6 +301,12 @@ func _vitals(p, s: Dictionary, r: Rect2, hero: int, enemy: bool, boss: bool) -> 
 	var title_width = minf(name.length()*32.5+8,content_width*.54)
 	p.txt(Rect2(left,y,title_width,top_h),name,30 if tall else 27,PARCHMENT,0,true)
 	p.txt(Rect2(left+title_width,y,content_width-title_width,top_h),aux,24,color,2,true)
+	if not enemy and (s.get("fragile",0)>0 or s.get("weakened",0)>0):
+		var exposed=s.get("fragile",0)>0
+		var tag=Rect2(left+title_width+5.,y+(top_h-25.)*.5,57.,25.)
+		var rim=Color("ffa072" if exposed else "d3acff")
+		_scroll(p,tag,Color("46181a" if exposed else "231632"),rim,5.)
+		p.txt(tag,"易伤" if exposed else "虚弱",19,rim,1,true)
 	var hp_text="%d / %d"%[health,cap]
 	var hp_w = clampf(hp_text.length()*16.2,112,155) if p.get("pocket")==true else clampf(hp_text.length()*14.5,92,126)
 	var bar_x = left if enemy else left+hp_w+3
@@ -321,16 +319,25 @@ func _vitals(p, s: Dictionary, r: Rect2, hero: int, enemy: bool, boss: bool) -> 
 	for j in range(1,10):
 		var tick_x = gauge.position.x + gauge.size.x*j/10
 		var ticks = Color(PARCHMENT,.68) if j==5 else Color(PARCHMENT,.40)
-		var extent = 9.0 if j==5 and boss and enemy else 4.0
+		var extent = 9.0 if j==5 and boss and enemy and s.enemy!=112 else 4.0
 		p.line(Vector2(tick_x,gauge.position.y),Vector2(tick_x,gauge.position.y+extent),ticks,1.5)
+	if enemy and s.enemy==112:
+		for boundary in preload("res://scripts/day_seal.gd").BREAKS:
+			var at=gauge.position+Vector2(gauge.size.x*boundary/100.,0)
+			p.line(at,at+Vector2(0,gauge.size.y),Color(COAL,.82),4.)
+			p.line(at,at+Vector2(0,gauge.size.y),Color(SAND,.85),1.75)
+			p.diamond(at,4.,SAND)
 	p.line(gauge.position,Vector2(gauge.end.x,gauge.position.y),Color(PARCHMENT,.8),1)
 	var badge = Rect2(right-hp_w if enemy else left,gauge.position.y-5.0,hp_w,gauge.size.y+10)
 	_scroll(p,badge,Color("#181523ee"),Color("#9e7851"),8)
 	p.txt(badge.grow_individual(-6,0,-6,0),hp_text,23 if tall else 21,PARCHMENT,1,true)
-	if not enemy and s.has("tide"):
-		_tide(p,s,panel,hero,status)
-	elif status!="":
-		var width=clampf(status.length()*21+42,112,r.size.x*.73)
+	if not enemy and hero==3 and s.get("known_top","")!="":
+		var known=p.book.card(s.known_top)
+		var cost="零费" if known.cost==0 else str(known.cost)+"能"
+		var preview="牌顶  "+known.name+" · "+cost
+		status=preview+("    "+status if not status.is_empty() else "")
+	if status!="":
+		var width=clampf(status.length()*21+42,112,r.size.x*(.73 if enemy else .965))
 		var anchor_x = (r.end.x-width-10) if enemy else r.position.x+10
 		var active = Rect2(anchor_x,panel.end.y-5,width,35 if tall else 31)
 		if boss and enemy and not tall:active=Rect2(976,12,194,42)
@@ -465,6 +472,7 @@ func _character_positions(p, tray_top: float, boss: bool, elite:bool=false, s:Di
 	return [a,enemy]
 
 func _boss_aura(p, s: Dictionary, at: Vector2, radius: float) -> void:
+	if s.enemy==112:return
 	var second = int(s.phase)>=2
 	var time = float(p.t) if _mot(p) else 0.0
 	var phase = time*(0.36 if second else 0.14)
@@ -525,14 +533,13 @@ func _boss_aura(p, s: Dictionary, at: Vector2, radius: float) -> void:
 				p.poly(PackedVector2Array([start,end,tip]),Color(seal,0.9))
 				p.draw_arc(at,radius+4,a-0.12,a+.18,7,stroke,2.0,true)
 
-func _lineup(p,s:Dictionary,hero:Rect2,map_id:int,travel:float):
+func _lineup(p,s:Dictionary,hero:Rect2,map_id:int):
 	# A lane retains its original ground shadow and hit box throughout a lunge.
 	# All shadows go down first, so a second rank can never cover the front one.
 	for node in _aim.slots:
 		if not node.live and (_events.is_empty() or not _fx.falling(_events.back(),p.t-_events.back().time,node.i)):continue
 		var actor=_aim.actor_state(s,node)
 		var r=node.rect
-		r.position.x+=travel
 		var beats=[]
 		if _mot(p) and not _events.is_empty():
 			for i in range(maxi(0,_events.size()-3),_events.size()):
@@ -540,6 +547,7 @@ func _lineup(p,s:Dictionary,hero:Rect2,map_id:int,travel:float):
 				if not cue.is_empty():beats.append(cue)
 		var pose=_cast.placement(p,actor,hero,r,beats,true)
 		node.actor=actor
+		pose.target.ground=node.ground
 		node.pose=pose
 		node.aim=pose.target.body
 		_cast.enemy_shadow(p,actor,pose.b,node.ground,map_id)
@@ -550,15 +558,55 @@ func _lineup(p,s:Dictionary,hero:Rect2,map_id:int,travel:float):
 		if elite:_curtain.elite(p,node.pose.b,int(s.enemy),true)
 		_cast.enemy(p,node.actor,node.pose,map_id,_curtain,false,elite,_aim.selected_strength(node.i))
 
+func _entrance(p,s:Dictionary,poses:Dictionary)->Dictionary:
+	if not _cast.arrivals.active(p.t) or not _mot(p):return {}
+	var hero=_cast.arrivals.cues(p.t,poses)
+	if hero.is_empty():return {}
+	var score=p.get("score")
+	if score!=null and score.has_method("arrival"):score.arrival(p,hero,_entry_audio)
+	_entry_audio=hero.age
+	var foes=[]
+	if _aim.group:
+		for node in _aim.slots:
+			if not node.has("pose") or not node.live:continue
+			var part=_cast.arrivals.enemy_cues(p.t,node.actor,node.pose)
+			if not part.is_empty():foes.append(part)
+	else:
+		var one=_cast.arrivals.enemy_cues(p.t,s,poses)
+		if not one.is_empty():foes.append(one)
+	return {"hero":hero,"foes":foes}
+
 func _stage(p, s: Dictionary, hero: int, boss: bool, y: float, map_id: int, a: Rect2, b: Rect2) -> void:
 	var tall=p.portrait
 	var h=y+6
 	var scene=Rect2(0,0,p.w,h)
 	var private_stage=false
 	var hd=p.get("hd")
+	var hero_floor=_cast.hero_floor(tall)
+	var foe_floor=673. if tall else 554.
+	var staged=s
+	if boss and _curtain.prior_form(p.t):
+		staged=s.duplicate()
+		staged.phase=maxi(1,s.phase-1)
+		staged.phase_warning=_handoff.get("prior",{}).get("phase_warning",false)
 	if hd!=null:
 		hd.impact(p,scene,_events,a,b,_aim.slots)
-		hd.paint(p,scene,s,map_id)
+		hd.paint(p,scene,staged,map_id)
+		if not tall and hd.composited:
+			var left=hd.profile.offset(hd,a.get_center().x,hero_floor)
+			var right=hd.profile.offset(hd,b.get_center().x,foe_floor)
+			a.position+=left
+			hero_floor+=left.y
+			if _aim.group:
+				for node in _aim.slots:
+					var anchored=hd.profile.offset(hd,node.rect.get_center().x,node.ground)
+					node.rect.position+=anchored
+					node.ground+=anchored.y
+				b=_aim.slots[0].rect
+			else:
+				b.position+=right
+				foe_floor+=right.y
+				_aim.plan(p,s,b,boss,_elite(s),_curtain.prior_form(p.t))
 	if boss:
 		var visible=scene
 		if hd!=null and not hd.composited:
@@ -574,16 +622,15 @@ func _stage(p, s: Dictionary, hero: int, boss: bool, y: float, map_id: int, a: R
 	var falloff=.145 if hd!=null else (.29 if private_stage else .34)
 	p.shade(Rect2(-wing,y-h*.37,p.w+wing*2.,h*.37),Color(DEEP,0.0),Color(DEEP,falloff))
 	if _mot(p) and not private_stage and hd==null:p.sparks(scene,.72)
-	var elapsed=p.t-_enter_time
-	var delay=pow(1.0-clampf(elapsed/.41,0,1),3) if _mot(p) else 0.0
-	var travel=(21 if tall else 64)*delay
-	a.position.x-=travel
-	b.position.x+=travel
-	var staged=s
-	if boss and _curtain.prior_form(p.t):
-		staged=s.duplicate()
-		staged.phase=1
+	var player_ground_x=a.get_center().x
+	var kick=_fx.kick(p,_events)
+	a.position+=kick
+	b.position+=kick
+	if _aim.group:
+		for node in _aim.slots:node.rect.position+=kick
 	var poses=_cast.placement(p,staged,a,b,_events)
+	poses.player.ground=hero_floor+kick.y
+	poses.target.ground=foe_floor+kick.y
 	_actor_pose=poses
 	a=poses.a
 	b=poses.b
@@ -594,7 +641,7 @@ func _stage(p, s: Dictionary, hero: int, boss: bool, y: float, map_id: int, a: R
 	Case.print_plate(p,"sky",hero,a.grow(10),0,Color(Color.WHITE,.43 if hd!=null else .50))
 	if boss:
 		_boss_aura(p,s,b.get_center(),b.size.x*.455)
-		_curtain.second_crown(p,b,s)
+		_curtain.second_crown(p,b,staged)
 		if _aim.parts:
 			for node in _aim.slots:
 				if node.i==0:node.aim=poses.target.body
@@ -604,23 +651,33 @@ func _stage(p, s: Dictionary, hero: int, boss: bool, y: float, map_id: int, a: R
 			_aim.halo(p,s,_aim.slots[0],b)
 	elif _elite(s) and not _aim.group:
 		_curtain.elite(p,b,int(s.enemy))
+	if hd!=null:hd.actors.configure(p,hd,scene,boss,_aim.slots.size() if _aim.group else 1)
 	_cast.hero(p,s,poses,map_id)
 	if _aim.group:
-		_lineup(p,s,a,map_id,travel)
+		_lineup(p,s,a,map_id)
 	else:
-		_cast.enemy(p,s,poses,map_id,_curtain,boss,_elite(s),_aim.selected_strength(0))
-	if hd!=null:hd.foreground(p,scene,s,map_id)
+		# 换幕前半仍由旧身发力，画稿与骨架必须取同一幕。
+		_cast.enemy(p,staged,poses,map_id,_curtain,boss,_elite(s),_aim.selected_strength(0))
+	if hd!=null:
+		hd.anchor_strike(scene,player_ground_x,_aim.slots)
+		hd.actors.resolve()
+		hd.foreground(p,scene,s,map_id)
+		var tracks=_fx.tracks(p,_events,_aim,poses)
+		var arrival=_entrance(p,staged,poses)
+		hd.light_path(tracks,arrival)
+		hd.duel.paint(p,hd.cam,scene.grow_individual(wing,0,wing,0),tracks,arrival)
 	if _mot(p):
 		for i in range(maxi(0,_events.size()-3),_events.size()):
 			var event=_events[i]
 			_fx.paint_targeted(p,event,float(p.t)-float(event.time),a.get_center(),b.get_center(),_aim,poses)
-	_header(p,s,map_id,boss)
+	_header(p,_handoff.get("prior",s),map_id,boss)
 	var badge_w=510.0 if p.get("pocket")==true else 459.0
 	var pad=11.0 if tall else 21.0
 	var badge_y=95.0 if tall else 65.0
-	_vitals(p,s,Rect2(pad,badge_y,badge_w,160),hero,false,boss)
-	if not _aim.group:_vitals(p,s,Rect2(p.w-pad-badge_w,badge_y,badge_w,160),hero,true,boss)
-	_aim.paint(p,s,b)
+	var pending=Gauges.pending(_events,p.t) if _mot(p) else {}
+	_vitals(p,s,Rect2(pad,badge_y,badge_w,160),hero,false,boss,pending.get(-1,Vector2i.ZERO))
+	if not _aim.group:_vitals(p,staged,Rect2(p.w-pad-badge_w,badge_y,badge_w,160),hero,true,boss,pending.get(0,Vector2i.ZERO))
+	_aim.paint(p,s,b,pending)
 
 func _stamps(p, s: Dictionary, selected: Dictionary, where: Vector2, radius: float) -> void:
 	var d=radius*2.50
@@ -710,16 +767,23 @@ func _energy(p,s:Dictionary,at:Vector2,r:float,selected:Dictionary={}) -> void:
 	if amount>=10:number.position.y-=r*.052
 	p.txt(number,str(amount),r*.92,SAND if amount>0 else SILVER,1,true)
 
-func _pile(p, s: Dictionary, r: Rect2) -> void:
-	var over = p.hover(r)
-	if over:
-		p.box(r,Color(SILVER,0.13),Color(RIM,0.35),10,1)
-	var font_size = 26 if p.portrait else 23
-	var middle = r.get_center().x
-	var margin = 7
-	p.txt(Rect2(r.position.x+margin,r.position.y,r.size.x*.5-margin*2,r.size.y),"抽 %d" % s.draw,font_size,SOFT)
-	p.txt(Rect2(middle+margin,r.position.y,r.size.x*.5-margin*2,r.size.y),"弃 %d" % s.discard,font_size,SOFT)
-	p.line(Vector2(middle,r.get_center().y-10),Vector2(middle,r.get_center().y+10),Color(SILVER,0.54),2)
+func _pile(p,s:Dictionary,draw:bool):
+	var mid=sheets.pile(p,draw)
+	var r=Rect2(mid-Vector2(51,20),Vector2(102,40))
+	# A lifted card physically covers the counter. Never let a click fall
+	# through the card into an invisible deck button.
+	if lift_rect.has_area() and r.intersects(lift_rect):return
+	var hot=p.hover(r)
+	var age=p.t-(sheets.draw_beat if draw else sheets.discard_beat)
+	var pop=sin(PI*age/.23) if _mot(p) and age>0 and age<.23 else 0.
+	var tint=SAND if hot else SOFT.lerp(SAND,pop)
+	if hot:p.box(r,Color(SILVER,.12),Color(RIM,.35),8,1.)
+	var c=mid-Vector2(31,1.+pop*3.)
+	for i in 3:
+		var back=Rect2(c+Vector2(-11+3*i,-8-2*i),Vector2(15,21))
+		p.box(back,DEEP,Color(tint,.55+i*.19),2.,1.4)
+	p.diamond(c+Vector2(2,-1),3.1,tint)
+	p.txt(Rect2(r.position+Vector2(34,0),Vector2(68,40)),("抽 " if draw else "弃 ")+str(s.draw if draw else s.discard),22,tint,1)
 	p.hit(r,"deck")
 
 func _ability(p,s:Dictionary,info:Dictionary,r:Rect2) -> void:
@@ -742,7 +806,7 @@ func _ability(p,s:Dictionary,info:Dictionary,r:Rect2) -> void:
 		elif repeated==parts[1]:summary="本轮已用" if parts[0]=="已用" else parts[0]
 	if hero==3 and s.hand.size()>=p.book.HAND_LIMIT and summary.begins_with("零费"):
 		summary="手牌已满"
-	var over = p.hover(r)
+	var over = p.t>=turn_ready and p.hover(r)
 	var lit = over or ready
 	var tint = Color.WHITE if lit else Color("#c7c5bb")
 	var metal = GUILDS[hero] if lit else Color("#d4c6af")
@@ -770,7 +834,7 @@ func _message(s:Dictionary,fight,pick:int,selected:Dictionary)->String:
 	var target=""
 	if pick<0 and text.begins_with("瞄准「"):return ""
 	if pick>=0:
-		if int(selected.cost)>int(s.energy):return ""
+		if selected.is_empty() or int(selected.cost)>int(s.energy):return ""
 		text=str(fight.preview(pick)).strip_edges()
 		if text==selected.name or text==selected.text:return ""
 		var targets=s.get("targets",[])
@@ -802,13 +866,13 @@ func _mail(p, s: Dictionary, pick: int) -> void:
 	var r=zone.grow_individual(-7.,-13.,-7.,-13.) if p.portrait else zone
 	var sent = str(s.get("sent",""))
 	var arrived = str(s.get("delivered",""))
-	var permitted = bool(s.get("can_mail",false))
+	var permitted = bool(s.get("can_mail",false)) and (pick<0 or _available(s,pick))
 	var dragging = permitted and pick>=0 and p.get("lifting")==true
-	var over = permitted and (zone.has_point(p.finger_pos) if dragging else p.hover(zone))
+	var over = permitted and p.t>=turn_ready and (zone.has_point(p.finger_pos) if dragging else p.hover(zone))
 	var label = "寄信 · 1能"
 	if not sent.is_empty():
 		label="已寄 "+str(p.book.card(sent).name)
-	elif _is_boss(p,int(s.enemy)) and _base(p,s) in [15,16]:
+	elif s.get("last_battle",_is_boss(p,int(s.enemy)) and _base(p,s) in [15,16]):
 		label="终站封邮"
 	elif dragging and not over:
 		label="拖来寄信"
@@ -834,30 +898,36 @@ func _mail(p, s: Dictionary, pick: int) -> void:
 	p.txt(copy,label,28 if p.portrait else 23,VARMINE if over else SEPIA,1,true)
 	p.hit(zone,"mail")
 
+func _end_zone(p)->Rect2:
+	if p.portrait:return Rect2(35.+(p.w-51.)*.68,p.h-132.,(p.w-51.)*.32,106.)
+	return Rect2(p.w-215.,(637.+p.h)*.5+50.,204.,76.)
+
 func _tray(p,s:Dictionary,fight,pick:int,selected:Dictionary,top:float,info:Dictionary) -> void:
 	var tall=p.portrait
 	var hero=int(s.get("hero",p.v.d.hero))
 	Case.desk(p,Rect2(0,top,p.w,p.h-top),hero)
-	var incoming=p.get("intercepts")
-	var ticket=incoming!=null and incoming.badge(p,s,tall,top)
 	if tall:
 		_energy(p,s,Vector2(63,top+48),37,selected)
 		p.txt(Rect2(110,top,82,93),"能量",24,SAND,0)
-		if not ticket:p.txt(Rect2(211,top,106,93),"邮戳",25,PARCHMENT)
+		p.txt(Rect2(211,top,106,93),"邮戳",25,PARCHMENT)
 		_stamps(p,s,selected,Vector2(355,top+48),29)
 		_ability(p,s,info,Rect2(p.w-300,top+3,283,89))
 	else:
-		if not ticket:p.txt(Rect2(22,top+4,70,41),"邮戳",22,PARCHMENT,0,true)
+		p.txt(Rect2(22,top+4,70,41),"邮戳",22,PARCHMENT,0,true)
 		_stamps(p,s,selected,Vector2(115,top+25),16.8)
-		var line="" if incoming!=null and incoming.active() else _message(s,fight,pick,selected)
+		var line=_message(s,fight,pick,selected) if _handoff.is_empty() else ""
+		if pick<0 and _events and p.t<_events.back().get("summary_at",0.):line=""
+		if p.t>=turn_ready and p.hover(_end_zone(p)):
+			line=preload("res://scripts/next_hand.gd").hint(p.book,s)
 		if not line.is_empty() and (lift_index<0 or pick>=0):
-			var interval=Rect2(244,top+3,p.w-488,37)
+			var interval=Rect2(347,top+3,p.w-694,37)
 			if lift_rect.has_area():
 				if lift_rect.get_center().x<p.w*.5:
-					interval=interval.grow_individual(interval.position.x-lift_rect.end.x-23.,0,0,0)
-				else:interval.size.x=lift_rect.position.x-interval.position.x-23.
+					interval=interval.grow_individual(minf(0.,interval.position.x-lift_rect.end.x-23.),0,0,0)
+				else:interval.size.x=minf(interval.size.x,lift_rect.position.x-interval.position.x-23.)
 			p.txt(interval,line,21,SAND if pick>=0 else Color(PARCHMENT,.88),1)
-		_pile(p,s,Rect2(p.w-210,top+4,198,42))
+		_pile(p,s,true)
+		_pile(p,s,false)
 
 func _lever(p,r:Rect2,label:String,action:String,state:int,enabled:bool) -> void:
 	var over=enabled and p.hover(r)
@@ -875,15 +945,21 @@ func _lever(p,r:Rect2,label:String,action:String,state:int,enabled:bool) -> void
 	p.txt(copy,label,28 if p.portrait else 25,color,1,enabled)
 	p.hit(r,action,-1,enabled)
 
+func _available(s:Dictionary,slot:int)->bool:
+	return slot>=0 and slot<s.hand.size() and slot!=s.get("sealed",-1) and s.hand[slot]!="wet"
+
 func _controls(p,s:Dictionary,pick:int,selected:Dictionary,top:float,bottom:float,info:Dictionary)->void:
-	var live=str(s.outcome).is_empty()
-	var enough=pick>=0 and int(selected.cost)<=int(s.energy)
+	var live=str(s.outcome).is_empty() and p.t>=turn_ready
+	var enough=_available(s,pick) and int(selected.cost)<=int(s.energy)
 	var can_play=live and enough
 	var play_label="选择手牌"
-	if pick>=0:play_label="打出" if enough else "能量不足"
+	if pick>=0:
+		if selected.id=="wet":play_label="湿信"
+		elif s.get("sealed",-1)==pick:play_label="集戳解锁"
+		else:play_label="打出" if enough else "能量不足"
 	var some_legal=false
-	for id in s.hand:
-		if int(p.book.card(str(id)).cost)<=int(s.energy):
+	for i in s.hand.size():
+		if _available(s,i) and int(p.book.card(str(s.hand[i])).cost)<=int(s.energy):
 			some_legal=true
 			break
 	if p.portrait:
@@ -892,16 +968,16 @@ func _controls(p,s:Dictionary,pick:int,selected:Dictionary,top:float,bottom:floa
 		var space=p.w-51
 		_lever(p,Rect2(11,y,space*.39,h),play_label,"play",1,can_play)
 		_mail(p,s,pick)
-		_lever(p,Rect2(35+space*.68,y,space*.32,h),"结束回合","end",2 if not some_legal else 0,live)
+		_lever(p,_end_zone(p),"结束回合","end",2 if not some_legal else 0,live)
 	else:
 		var mid=(top+bottom)*.5
-		_energy(p,s,Vector2(112,mid-69),45,selected)
+		_energy(p,s,Vector2(112,mid-69),45,selected if enough else {})
 		p.txt(Rect2(22,mid-24,180,30),"能量",21,SAND)
 		_ability(p,s,info,Rect2(13,mid+15,201,91))
 		var x=p.w-215.0
 		_mail(p,s,pick)
 		_lever(p,Rect2(x,mid-39,204,76),play_label,"play",1,can_play)
-		_lever(p,Rect2(x,mid+50,204,76),"结束回合","end",2 if not some_legal else 0,live)
+		_lever(p,_end_zone(p),"结束回合","end",2 if not some_legal else 0,live)
 
 func _slot(p,s:Dictionary,slot:Dictionary,pick:int,focus:int)->void:
 	var i=slot.index
@@ -909,7 +985,7 @@ func _slot(p,s:Dictionary,slot:Dictionary,pick:int,focus:int)->void:
 	var selected=i==pick
 	var hover=focus==i and not selected
 	var card=str(s.hand[i])
-	var overdraw=int(p.book.card(card).cost)>int(s.energy)
+	var overdraw=not _available(s,i) or int(p.book.card(card).cost)>int(s.energy)
 	_origins[i]=visible.get_center()
 	if selected:
 		_cached_hand_rect=visible
@@ -918,9 +994,11 @@ func _slot(p,s:Dictionary,slot:Dictionary,pick:int,focus:int)->void:
 	# anchored to the unraised seats and deliberately never transformed.
 	var angle=slot.angle
 	var center=visible.get_center()
-	var shift=center-center.rotated(angle)
-	p.set_print_transform(p.offset+shift*p.zoom,angle,Vector2.ONE*p.zoom)
-	if selected and p.get("lifting")==true and p.get("scrub_index")==i:
+	if slot.zoom<=0.:return
+	sheets.paper(p,center,angle,slot.zoom)
+	if slot.reverse:
+		sheets.back(p,visible,s.hero)
+	elif selected and p.get("lifting")==true and p.get("scrub_index")==i:
 		# Main draws the actual card at the pointer. A blind stamp on the desk
 		# marks the empty position without exposing another card underneath it.
 		var hero=int(s.hero)
@@ -936,7 +1014,7 @@ func _slot(p,s:Dictionary,slot:Dictionary,pick:int,focus:int)->void:
 			p.line(at-Vector2(size*.31,0),at+Vector2(size*.31,0),Color(tone,.5),1.75)
 			p.diamond(at,5,tone)
 	else:
-		p.cards.paint(p,card,visible,selected,overdraw and not selected and not hover,hover)
+		p.cards.paint_hand(p,card,visible,i,selected,overdraw and not selected and not hover,hover)
 	p.set_print_transform(p.offset,0,Vector2.ONE*p.zoom)
 
 # Cards are always printed at the same dimensions, including while dragged.
@@ -960,7 +1038,7 @@ func _seats(p,s:Dictionary)->Array:
 		var pitch=(spread-size.x)/maxi(1,n-1)
 		var overlap=n>1 and pitch<size.x
 		var rail_y=(961.+251.*j if rows==2 else 1086.) if tall else 637.
-		var y=635. if p.get("pocket")==true else 644.
+		var y=rail_y if tall else (635. if p.get("pocket")==true else 644.)
 		var rise=(30. if rows==2 else 78.) if tall else 57.
 		for k in n:
 			var x=roundf(start+pitch*k)
@@ -993,6 +1071,8 @@ func _prepare_hand(p,s:Dictionary,pick:int)->Array:
 	_cached_hand_rect=Rect2()
 	_cached_index=-1
 	_origins.clear()
+	sheets.sync(p,self,s,_mot(p) and not _skip_deal)
+	_skip_deal=false
 	var signature=str(_last_fight)+"/"+str(p.portrait)+"/"+str(s.turn)+"/"+str(s.plays)+"/"+str(s.hand.size())
 	if _hand_signature!=signature:
 		_hand_signature=signature
@@ -1001,11 +1081,10 @@ func _prepare_hand(p,s:Dictionary,pick:int)->Array:
 		lift_rect=Rect2()
 		_chosen_index=-1
 		_chosen_mouse=Vector2(-10000,-10000)
-	if s.hand.is_empty():return []
+	if s.hand.is_empty() or not _handoff.is_empty():return []
 	var seats=_seats(p,s)
 	var live=str(s.outcome).is_empty()
-	var intercept=p.get("intercepts")
-	var free=live and not p._help_layer and (intercept==null or not intercept.active())
+	var free=live and not p._help_layer and p.t>=turn_ready
 	var scrub=p.get("scrub_index")
 	if pick!=_chosen_index:
 		_chosen_index=pick
@@ -1020,6 +1099,7 @@ func _prepare_hand(p,s:Dictionary,pick:int)->Array:
 	# A pointer may follow the pulled card up past the original row. The
 	# next seat still wins when the player sweeps horizontally across it.
 	if can_hover and not raised_at(p.mouse,under>=0).is_empty():under=lift_index
+	if can_hover and lift_index>=0 and p.get("pointer_id")==-2 and p.cards.has_method("keeps_word") and p.cards.keeps_word(p,lift_index,lift_rect):under=lift_index
 	var focus=under if under>=0 else pick
 	if scrub!=null and scrub>=0 and scrub<s.hand.size():focus=int(scrub)
 	if not free:focus=-1
@@ -1046,9 +1126,10 @@ func _prepare_hand(p,s:Dictionary,pick:int)->Array:
 		_poses[i]=pose
 		slot.face.position+=Vector2(pose.x,pose.y)
 		slot.angle=pose.z
+		sheets.apply(p,slot,front and (pick==i or p.get("lifting")==true))
 		if front:
 			raised=slot
-			if p.get("lifting")!=true:
+			if p.get("lifting")!=true and slot.zoom>=.99:
 				lift_rect=slot.face
 				_lift_home_y=slot.home.position.y
 		else:
@@ -1058,7 +1139,7 @@ func _prepare_hand(p,s:Dictionary,pick:int)->Array:
 
 func _hand(p,s:Dictionary,pick:int,top:float,bottom:float,seats:Array)->void:
 	if seats.is_empty():
-		p.txt(Rect2(0,top,p.w,bottom-top),"手牌已用完",33,SOFT)
+		if sheets._out.is_empty():p.txt(Rect2(0,top,p.w,bottom-top),"手牌已用完",33,SOFT)
 		return
 	for slot in seats:
 		if slot.index==lift_index and lift_rect.has_area():
@@ -1066,7 +1147,7 @@ func _hand(p,s:Dictionary,pick:int,top:float,bottom:float,seats:Array)->void:
 			for n in [9.,5.,2.]:p.box(shadow.grow(n),Color("08071236"),Color.TRANSPARENT,15.+n)
 		_slot(p,s,slot,pick,lift_index)
 
-func feedback(old_view: Dictionary, new_view: Dictionary, action: String, now: float, index:int=-1) -> void:
+func feedback(old_view: Dictionary, new_view: Dictionary, action: String, now: float, index:int=-1,contacts:Array=[]) -> void:
 	var stamp = -1
 	var event = {
 		"time": now, "action": action,
@@ -1083,18 +1164,27 @@ func feedback(old_view: Dictionary, new_view: Dictionary, action: String, now: f
 		"stance": int(old_view.get("stance",-1))
 	}
 	event["branch"]=index if action=="art" else -1
-	event["surge"]=int(new_view.get("tide_bursts",0))>int(old_view.get("tide_bursts",0))
-	event["filling"]=int(new_view.get("tide",0))>int(old_view.get("tide",0))
-	event["title"]=str(new_view.get("tide_name","潮汐"))
-	if event.phase:_curtain.phase(new_view,now)
+	_cast.arrivals.skip(now)
+	_waiting_entry=false
 	var slot=index if index>=0 else _cached_index
-	if action in ["play","reply","mail"] and _origins.has(slot):event["from"]=_origins[slot]
-	if action in ["play","reply"] and slot>=0 and slot<old_view.hand.size():
+	if action=="mail" and slot>=0 and old_view.get("kindled",-1)==slot and event.foe<0:
+		event["return_fire"]=true
+	if action in ["play","mail"] and _origins.has(slot):event["from"]=_origins[slot]
+	if action=="play" and slot>=0 and slot<old_view.hand.size():
 		event["played"] = old_view.hand[slot]
 	if old_view.stamps.size() < new_view.stamps.size() and new_view.stamps.size()>0:
 		stamp = int(new_view.stamps[-1])
 	event["stamp"] = stamp
 	_fx.prepare(event,old_view,new_view)
+	if event.phase:_curtain.phase(new_view,now,event.counter_time if action=="end" and event.reply>0 else -1.)
+	Gauges.prepare(event,old_view,new_view,contacts)
+	_schedule_turn(old_view,new_view,event)
+	sheets.changed(old_view,new_view,action,now,slot,_handoff.get("at",-1.),turn_ready)
+	# The action rail includes resolved damage. Do not reveal the total
+	# while later members of the formation are still winding up.
+	event.summary_at=now
+	for steps in event.gauges.values():
+		event.summary_at=maxf(event.summary_at,now+steps.back().at)
 	_events.append(event)
 	while _events.size()>6:
 		_events.pop_front()
@@ -1107,8 +1197,8 @@ func _gain_text(p, point: Vector2, line: String, color: Color, life: float) -> v
 	var half=clampf(line.length()*size*.48+10,56,128)
 	place.x=clampf(place.x,half+4,p.w-half-4)
 	var r = Rect2(place-Vector2(half,38),Vector2(half*2,76))
-	for shift in [Vector2(3,3),Vector2(-2,-2)]:
-		p.txt(Rect2(r.position+shift,r.size),line,size,Color(DEEP,fade),1,true)
+	# A single impression stays clear over both sunlit brass and deep ink.
+	_cast._shadow(p,place,Vector2(half+14.,size*.91),DEEP,.96*fade)
 	p.txt(r,line,size,Color(color,fade),1,true)
 
 func _notice(p, s: Dictionary, label: String, pos: Vector2, col: Color, life: float) -> void:
@@ -1123,11 +1213,46 @@ func _notice(p, s: Dictionary, label: String, pos: Vector2, col: Color, life: fl
 			_star(p,r.get_center()+Vector2(dir*(half-31),0),12.0*fade,Color(col,fade))
 	p.txt(r.grow(-7),label,42,Color(col,fade),1,true)
 
+func _change_point(p,index:int,fallback:Vector2)->Vector2:
+	if index<0:return _actor_pose.get("player",{}).get("body",fallback)
+	if _aim.group and index<_aim.slots.size():
+		var leaf=_aim.slots[index]
+		var at=leaf.get("pose",{}).get("target",{}).get("body",leaf.aim)
+		at.y=maxf(leaf.plate.end.y+106,at.y)
+		return at
+	if _aim.parts and index>0:
+		var pin=_aim.destination(index,fallback)
+		pin.y=maxf(333 if p.portrait else 250,pin.y)
+		return pin
+	return _actor_pose.get("target",{}).get("body",fallback)
+
+func _impact_text(p,event:Dictionary,k:float,from:Vector2,to:Vector2):
+	var ending=event.action=="end"
+	for index in event.gauges:
+		var amount=Vector2i.ZERO
+		var hp_at=-1.
+		var guard_at=-1.
+		for step in event.gauges[index]:
+			if step.at-k>.00001:break
+			if step.delta.x!=0 and hp_at<0.:hp_at=step.at
+			if step.delta.y!=0 and guard_at<0.:guard_at=step.at
+			amount+=step.delta
+		var hero=index==-1
+		var pos=_change_point(p,index,from if hero else to)
+		if amount.x!=0:
+			var color=(FIRE if hero else SAND) if amount.x<0 else JADE
+			_gain_text(p,pos,"%+d"%amount.x,color,(k-hp_at)/.62)
+		elif amount.y!=0 and (not hero or (not ending and amount.y>0)):
+			if not hero and amount.y>0 and not _aim.group:
+				pos.x+=26.
+				pos.y=maxf(236.,pos.y-76.)
+			_gain_text(p,pos,"盾%+d"%amount.y,JADE,(k-guard_at)/.54)
+	if ending and event.hits>0 and event.hp==0 and event.received.is_empty():
+		_gain_text(p,from,"格挡",JADE,(k-event.hero_impact)/.49)
+
 func _effects(p,s:Dictionary,a:Rect2,b:Rect2,tray_y:float) -> void:
 	while not _events.is_empty() and p.t - _events[0].time > 1.15:
 		_events.pop_front()
-	# The flash belongs behind the damage numbers and never obscures them.
-	if p.get("intercepts")!=null:p.intercepts.flight(p)
 	var center = Vector2(p.w*0.5,a.get_center().y+34.0)
 	if _aim.group:center=Vector2(208,325) if p.portrait else Vector2(529,302)
 	elif _aim.parts:center=Vector2(341,538) if p.portrait else Vector2(591,351)
@@ -1135,12 +1260,14 @@ func _effects(p,s:Dictionary,a:Rect2,b:Rect2,tray_y:float) -> void:
 		var k = p.t - float(event.time)
 		var from = _actor_pose.get("player",{}).get("body",a.get_center())
 		var to = _aim.destination(event.target_idx,_actor_pose.get("target",{}).get("body",b.get_center()))
-		var lift=Vector2(0.,-48. if p.portrait else -42.) if event.action=="redirect" else Vector2.ZERO
 		var ending = event.action == "end"
 		if _mot(p):
 			if event.action == "mail" and k<0.62:
 				var wrist=_actor_pose.get("player",{}).get("grip",from)
 				_fx.postage(p,event,k,wrist,Vector2(p.w*.51,center.y-36.0))
+				if event.get("return_fire",false):
+					var lead=_aim.destination(0,_actor_pose.get("target",{}).get("body",b.get_center()))
+					p.cards.hazards.postage(p,event,k,wrist,Vector2(p.w*.51,center.y-36.0),lead)
 			if not ending and event.has("played") and k<0.29:
 				var stamp = int(p.book.card(event.played).suit)
 				if event.stance>=0: stamp=event.stance
@@ -1153,33 +1280,7 @@ func _effects(p,s:Dictionary,a:Rect2,b:Rect2,tray_y:float) -> void:
 					p.dot(pos,23,Color(STAMP_INKS[stamp],0.91))
 					p.draw_arc(pos,23,0,TAU,18,SIGNS[stamp],2,true)
 					p.txt(Rect2(pos-Vector2(21,21),Vector2(42,42)),SUITS[stamp],25,Color.WHITE,1,true)
-			var impact=event.hero_impact
-			var enemy_impact=event.foe_time
-			if not event.changes.is_empty():
-				for change in event.changes:
-					var pos=_aim.destination(change.i,to)
-					if _aim.group:
-						var leaf=_aim.slots[change.i]
-						pos.y=maxf(leaf.plate.end.y+106,pos.y)
-					elif _aim.parts:pos.y=maxf(333 if p.portrait else 250,pos.y)
-					var dt=(k-change.beat)/.54
-					if change.hp!=0:_gain_text(p,pos+lift,"%+d"%change.hp,SAND if change.hp<0 else JADE,dt)
-					elif change.shield!=0:_gain_text(p,pos+lift,"盾%+d"%change.shield,JADE,dt)
-			elif event.foe!=0:
-				_gain_text(p,to+lift,"%+d" % event.foe,SAND,(k-enemy_impact)/0.58)
-			elif event.shell!=0:
-				_gain_text(p,to,"盾%+d" % event.shell,JADE,(k-enemy_impact)/0.58)
-			if event.received.size()>1:
-				var rolling=0
-				for point in event.received:
-					if point.at<=k:rolling+=point.loss
-				if rolling>0:_gain_text(p,from,"-%d"%rolling,FIRE,(k-impact)/.63)
-			elif event.hp!=0:
-				_gain_text(p,from+lift,"%+d" % event.hp,FIRE if event.hp<0 else JADE,(k-impact)/0.59)
-			elif ending and event.hits>0:
-				_gain_text(p,from,"格挡",JADE,(k-impact)/.49)
-			elif not ending and event.shield>0:
-				_gain_text(p,from,"盾+%d" % event.shield,JADE,(k-impact)/0.57)
+			_impact_text(p,event,k,from,to)
 		if event != _events.back(): continue
 		var moment=maxf(event.hit_time,event.foe_time)
 		if ending and not event.received.is_empty():moment=maxf(moment,event.received.back().at)
@@ -1187,14 +1288,12 @@ func _effects(p,s:Dictionary,a:Rect2,b:Rect2,tray_y:float) -> void:
 			_notice(p,s,"已击退" if event.win else "航路中断",center,SAND if event.win else FIRE,(k-moment)/(.99-moment))
 		elif event.action == "mail" and k>=0.42:
 			_notice(p,s,"信已寄出",center,JADE,(k-.42)/.68)
-		elif event.surge:
-			_notice(p,s,event.title,center,GUILDS[event.hero],(k-moment)/.88)
 		elif not str(event.combo).is_empty():
 			_notice(p,s,str(event.combo),center,SAND,(k-moment)/.72)
 		elif ending and event.interrupted:
 			_notice(p,s,"已打断",center,JADE,(k-moment)/.56)
 		elif ending and event.reply>0:
-			_notice(p,s,"反击 %d"%event.reply,center,JADE,(k-moment)/.52)
+			_notice(p,s,"反击",center,JADE,(k-moment)/.52)
 
 func paint(p, fight, selected: int) -> void:
 	var s = fight.view()
@@ -1204,17 +1303,37 @@ func paint(p, fight, selected: int) -> void:
 	if not _mot(p) and not _events.is_empty():_events.clear()
 	if _last_fight != fight.get_instance_id():
 		_last_fight = fight.get_instance_id()
-		_enter_time = p.t
+		sheets.reset()
+		_handoff.clear()
+		_last_ability={}
+		turn_ready=0.
+		_skip_deal=not _opening
 		_events.clear()
-		_curtain.enter(s,p.t,_mot(p))
+		_waiting_entry=_opening and _mot(p)
+		_cast.arrivals.clear()
+		_curtain.enter(s,p.t,_waiting_entry)
+		_opening=false
 	var map_id = int(p.v.d.get("map_id", -1))
 	var hero = int(s.get("hero",p.v.d.hero))
 	var boss = _is_boss(p,int(s.enemy))
+	if not _handoff.is_empty() and p.t>=_handoff.at:
+		if _handoff.skip:
+			_curtain.skip(p.t)
+			_skip_deal=true
+		_handoff.clear()
 	if not _mot(p) or p.get("_help_layer")==true:
 		_curtain.skip(p.t)
+		_handoff.clear()
+		turn_ready=0.
+		_waiting_entry=false
+		_cast.arrivals.clear()
 	elif boss and _curtain.active(p.t):
 		_curtain.performance(p,s,map_id)
 		return
+	if _waiting_entry:
+		_entry_audio=-1.
+		_cast.arrivals.enter(s,p.t,true)
+		_waiting_entry=false
 	var pick = selected if selected>=0 and selected<s.hand.size() and str(s.outcome).is_empty() else -1
 	var card = p.book.card(str(s.hand[pick])) if pick>=0 else {}
 	var y = 862.0 if p.portrait else 590.0
@@ -1223,13 +1342,16 @@ func paint(p, fight, selected: int) -> void:
 	var stage = _character_positions(p,y,boss,_elite(s),s)
 	_aim.plan(p,s,stage[1],boss,_elite(s),_curtain.prior_form(p.t))
 	if _aim.group:stage[1]=_aim.slots[0].rect
-	var ability = fight.ability_info() if fight.has_method("ability_info") else {}
+	if _handoff.is_empty():_last_ability=fight.ability_info() if fight.has_method("ability_info") else {}
 	_stage(p,s,hero,boss,y,map_id,stage[0],stage[1])
 	var hand=_prepare_hand(p,s,pick)
-	_tray(p,s,fight,pick,card,y,ability)
-	_controls(p,s,pick,card,top,p.h,ability)
-	_hand(p,s,pick,top,bottom,hand)
+	var visible=_handoff.get("prior",s)
+	_tray(p,visible,fight,pick,card if _available(visible,pick) else {},y,_last_ability)
+	_controls(p,visible,pick,card,top,p.h,_last_ability)
+	if _handoff.is_empty():_hand(p,s,pick,top,bottom,hand)
+	sheets.outgoing(p,self,s)
 	_effects(p,s,stage[0],stage[1],y)
+	if lift_index>=0 and p.cards.has_method("hand_notes"):p.cards.hand_notes(p,lift_index,lift_rect)
 
 # The fixtures are engraved once. Dynamic labels, gauges and hit targets are
 # drawn separately, so the artwork stays independent of text and game logic.

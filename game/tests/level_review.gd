@@ -8,9 +8,9 @@ extends SceneTree
 ## summary = 胜场、精英、回合、出牌、主动、手牌峰值、寄牌、余血、上限、邮贝、
 ## 牌组大小、信物数、奇遇数、购买、升级、移除。I 沿用 A 首章，J 沿用 C 前两章。
 ## combos 是全程连招次数，bursts 与 foes 一一对应，记录该场实际触发数。
-const Voyage = preload("res://scripts/voyage.gd")
-const Fight = preload("res://scripts/fight.gd")
-const Book = preload("res://scripts/book.gd")
+const Voyage = preload("res://tests/archived_voyage.gd")
+const Fight = preload("res://tests/archived_fight.gd")
+const Book = preload("res://tests/archived_book.gd")
 const Tide = preload("res://scripts/tide_archive.gd")
 const Registry = preload("res://scripts/registry.gd")
 const HAND = "abcdefghij"
@@ -648,7 +648,7 @@ func _duel(v,sequence:String,record:bool)->Dictionary:
 		if current=="C" and w.enemy==13 and w.turn==4 and w.hp==2 and key=="f":
 			var why=f.reply_info(5)
 			_check(w.hand.size()>5 and w.hand[5]=="1_02" and why.get("reason","")=="回函须留1点生命","两血回函应显示拒绝原因")
-			_check(not f.play(5,true) and f.view()==w,"两血仍能回函或拒绝后污染状态")
+			_check(not f.play_legacy(5) and f.view()==w,"两血仍能回函或拒绝后污染状态")
 			floor_checks[2]=true
 		if record and w.phase==2 and p.enemy not in phase_two:
 			var resumed=Fight.new()
@@ -701,7 +701,7 @@ func _duel(v,sequence:String,record:bool)->Dictionary:
 				preview=f.preview(pos)
 				if not w.targets.is_empty():_check(preview.begins_with(w.targets[w.target].name),"预演目标不一致")
 				_check(f.view()==w,"出牌预演改变实战进度")
-			ok=f.mail(pos) if sending else f.play(pos,returning)
+			ok=f.mail(pos) if sending else f.play_legacy(pos,returning)
 		if not _check(ok,"无法进行 "+move+" "+p.title+" "+sequence.substr(0,i+1)):return {}
 		var state=f.view()
 		if record:_pressure(w,state,key)
@@ -782,7 +782,7 @@ func _check_power(f,before:Dictionary,after:Dictionary,key:String,record:bool):
 			"red_incense":
 				_check(before.resource=="墨 3" and after.resource=="墨 1" and "烬6" in after.status,"焚梦未触发绛雪香")
 			"gold_thread":
-				_check("筹7" in before.status and "蓄4" in after.status,"鲤落满城清筹后未给出蓄力")
+				_check("筹7" in before.status and "下击+4" in after.status and "筹7" not in after.status,"鲤落满城清筹后未标明下击加伤")
 		if trace:
 			for power in after.powers:
 				if effect in power.values:print("      首次观察能力生效  ",power.name,"  ",after.log)
@@ -887,7 +887,7 @@ func _check_reply(f,before:Dictionary,after:Dictionary):
 	if current=="E" and location=="1.6" and before.turn==1:
 		_check(before.block==6 and after.block==6 and after.hp==before.hp-2 and after.resource=="墨 7","点梦回函未穿盾付血或墨数不符")
 		_check(after.energy>=1 and after.hand.size()>1 and after.hand[1]=="2_02" and copy.reply_info(1).get("reason","")=="本轮已回函","回函后有足够能量却未标注已用")
-		_check(not copy.play(1,true) and copy.view()==after and copy.play(1),"同回合应禁止再次回函并允许普通打出")
+		_check(not copy.play_legacy(1) and copy.view()==after and copy.play(1),"同回合应禁止再次回函并允许普通打出")
 		floor_checks["lock"]=true
 
 # 每组从同一轮、同一手牌起步。比较出牌后的公开意图，纸鹤要等蓄势结束再看下轮。

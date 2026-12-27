@@ -1,4 +1,4 @@
-extends "res://tests/intercept_review.gd"
+extends "res://tests/battle_bookmark_review.gd"
 ## Read the same encounter in both modes. Profile writes are in memory only.
 func _cases():
 	for device in SCREENS:
@@ -24,7 +24,7 @@ func _cases():
 		var voyage="三封退信，各封着一道海印。赶在天亮前，找到各海的守门人开印。先拆家书。"
 		var split=p.lines_for(voyage,806,25)
 		check(split.size()==2 and split.back().length()>5 and "".join(split)==voyage,"avoid an orphan at the harbour")
-		for sample in ["获得14点护盾，触发一次「潮汐」。","橘九寄出2张信笺，余13血。","谁来接班？\n“我来。”"]:
+		for sample in ["获得14点护盾，下轮收回本牌。","橘九寄出2张信笺，余13血。","谁来接班？\n“我来。”"]:
 			var rows=p.lines_for(sample,186.,22)
 			check("".join(rows)==sample.replace("\n",""),"line wrapping changed a character")
 			for line in rows:

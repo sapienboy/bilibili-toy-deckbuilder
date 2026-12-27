@@ -100,6 +100,21 @@ func run():
 	await tap("back")
 	await tap("back")
 	check(snapshot==p.v.save_data(),"resize altered map")
+	# The sideways host must expose one departure and the same icon-only
+	# chart, including touch preview of a distant berth before committing.
+	var routes=p.v.info().options
+	check(routes.size()==1 and p.hits.filter(func(hit):return hit[1]=="choose").size()==1,"one departure after rotation")
+	await tap("choose",0)
+	check(p.v.d.map_id==routes[0].arg and p.v.info().kind=="relic","land in the assigned sea")
+	await tap("choose",0)
+	var chart=p.v.info()
+	check(chart.kind=="map" and chart.rows.size()==10,"touch opens the chart")
+	check(chart.options.all(func(o):return o.desc=="" and not o.has("enemy") and not o.has("event")),"visible encounter before landing")
+	var start_chart=p.v.save_data()
+	await tap("port",90)
+	check(p.modal=="port" and p.port_tip.kind=="boss","rotated preview touch")
+	await tap("back")
+	check(p.modal=="" and p.v.save_data()==start_chart,"a preview changed the route")
 	# Replay a reached encounter from a fixed archived voyage. No synthetic cards.
 	var state=Route.open("K3.8")
 	p._motion=false

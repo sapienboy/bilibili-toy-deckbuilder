@@ -9,11 +9,16 @@ const FOE_HIT=.26
 const FOLLOW=.065
 const FORMATION=.09
 const REFLECT=.50
+const NEXT_HIT=.645
 const CHANGE=.49
 const CAP=12
 const LEFT=-.28
 const RIGHT=.28
 const HERO=["blade","anchor","ink","paw"]
+const Stroke=preload("res://scripts/stroke_form.gd")
+# Timbral changes replace existing notes. They do not stack additional
+# voices over the attack or take a channel away from a shield break.
+const WEAPONS=[["slash","slash","blade"],["anchor","anchor","anchor"],["ink","spirit","ink"],["paw","bell","blade"]]
 const ART=[
 	["blade","shield","wing"],["anchor","cannon","spirit"],
 	["ink","whirlpool","spirit"],["coin","coin","papermix"]
@@ -35,7 +40,7 @@ const WINDUP={
 	15:["whirlpool",.88],16:["fire",.89],100:["anchor",.86],101:["shield",.85],
 	102:["blade",1.08],103:["slash",1.13],104:["spirit",.83],105:["papermix",1.10],
 	106:["stamp",.90],107:["woodbell",.79],108:["cannon",.81],109:["spirit",1.11],
-	110:["wing",.83],111:["fire",1.11]
+	110:["wing",.83],111:["fire",1.11],112:["papermix",.80]
 }
 # 专属音标沿用同一位守门人的声源。第二幕只改变它的力度、距离和速度。
 const RETURNS={
@@ -104,8 +109,6 @@ func _beat(notes:Array,at:float,key:String,db:float,rate:float,pan:float,priorit
 
 func _chain(notes:Array,old:Dictionary,now:Dictionary,at:float):
 	var chain=str(now.get("combo",""))
-	var rising=now.get("tide",0)>old.get("tide",0)
-	var high=now.get("tide",0)>=now.get("tide_max",3)-1
 	var sound="burst"
 	if "潮" in chain:sound="tide"
 	elif "星" in chain:sound="spirit"
@@ -113,34 +116,15 @@ func _chain(notes:Array,old:Dictionary,now:Dictionary,at:float):
 	var pure="纯" in chain
 	_beat(notes,at-.075,"stamp",-12.1,.96,LEFT*.5,Priority.DETAIL)
 	_beat(notes,at,sound,-7.8 if pure else -8.7,1.04 if pure else .94,0,Priority.KEY)
-	if rising:
-		_beat(notes,at+.089,"woodbell",-10.6,1.05 if high else .90,.08)
 
-func _surge(notes:Array,hero:int,at:float):
-	# 群燕、齐桨、水月、金鳞的入画时间不同，第二拍跟随画面主体着落。
-	match hero:
-		0:
-			_beat(notes,at-.072,"wing",-7.4,1.08,LEFT,Priority.FEATURE)
-			_beat(notes,at+.316,"blade",-8.8,.87,.41,Priority.KEY)
-		1:
-			_beat(notes,at-.052,"tide",-7.1,.86,RIGHT,Priority.FEATURE)
-			_beat(notes,at+.269,"anchor",-7.8,.84,LEFT,Priority.KEY)
-		2:
-			_beat(notes,at-.054,"whirlpool",-7.6,.94,LEFT*.8,Priority.FEATURE)
-			_beat(notes,at+.271,"spirit",-11,.86,RIGHT,Priority.KEY)
-		3:
-			_beat(notes,at-.024,"papermix",-10.2,1.07,LEFT)
-			_beat(notes,at+.088,"coin",-6.8,.88,-.09,Priority.FEATURE)
-			_beat(notes,at+.221,"paw",-8.0,.95,.38,Priority.KEY)
-
-func _contact(notes:Array,old:Dictionary,now:Dictionary,hero:int,at:float,pitch:float,chain:bool,art:bool=false,piercing:bool=false) -> float:
+func _contact(notes:Array,old:Dictionary,now:Dictionary,hero:int,at:float,pitch:float,chain:bool,art:bool=false,piercing:bool=false,form:int=-1,cap:int=4) -> float:
 	var hurt=maxi(0,old.foe_hp-now.foe_hp)
 	var wore=now.foe_block<old.foe_block
 	if hurt==0 and not wore:return at
 	# 只在己方行动中认定破盾。换轮时敌盾会自动过期再装填，不能看净变化。
 	var cracked=wore and now.foe_block==0
 	var pierced=hurt>0 and not wore and (piercing or old.foe_block>0 and now.foe_block==old.foe_block)
-	var count=clampi(now.get("impacts",0)-old.get("impacts",0),1,4)
+	var count=clampi(now.get("impacts",0)-old.get("impacts",0),1,cap)
 	var hard=hurt>=16*count
 	var tone=HERO[hero]
 	if art and hero==1:tone="cannon"
@@ -148,6 +132,7 @@ func _contact(notes:Array,old:Dictionary,now:Dictionary,hero:int,at:float,pitch:
 	elif hero==1 and hard:tone="cannon"
 	elif hero==0 and int(now.get("plays",0))%2==1 and not pierced:tone="slash"
 	elif pierced:tone="ink" if hero==2 else "blade"
+	if form>0 and tone!="cannon" and not pierced:tone=WEAPONS[hero][form]
 	var weight=-7.8 if chain else (-7.0 if hero==0 else -5.9)
 	var first=at
 	if cracked:
@@ -162,10 +147,10 @@ func _contact(notes:Array,old:Dictionary,now:Dictionary,hero:int,at:float,pitch:
 	for n in count:
 		var core=n==0
 		# 连击由一声主击和短促的回弹组成。长炮声、水声和脆亮的刃声只出现一次。
-		var key=tone if core else (["impact","slash","impact"][n-1] if not pierced else "slash")
-		var pan=RIGHT+[0.0,-.10,.078,-.048][n]
-		var speed=pitch+[0.0,.043,-.058,.073][n]-(.082 if hard else 0.)
-		var db=weight-[0.0,2.1,3.5,2.4][n]
+		var key=tone if core else (["impact","slash","impact","blade","slash"][n-1] if not pierced else "slash")
+		var pan=RIGHT+[0.0,-.10,.078,-.048,.06,-.055][n]
+		var speed=pitch+[0.0,.043,-.058,.073,-.036,.028][n]-(.082 if hard else 0.)
+		var db=weight-[0.0,2.1,3.5,2.4,1.6,2.3][n]
 		_beat(notes,first+n*FOLLOW,key,db,speed,pan,Priority.CONTACT if core else Priority.TEXTURE)
 	if hard and count==1 and not pierced and not cracked and not chain and tone!="cannon":
 		_beat(notes,at+.037,"heavy",-8.8,.86,RIGHT*.64)
@@ -176,30 +161,31 @@ func _play_card(notes:Array,p,old:Dictionary,now:Dictionary,index:int,hero:int,c
 	var suit=old.get("stance",-1) if hero==0 and old.get("stance",-1)>=0 else card.get("suit",0)
 	var pitch=[1.025,.94,1.055][suit]-.026*card.get("cost",1)
 	var at=COMBO if chain else FIRST
-	var surge=now.get("tide_bursts",0)>old.get("tide_bursts",0)
 	var hit=old.foe_hp>now.foe_hp or old.foe_block>now.foe_block
+	var form=Stroke.form(old.hand[index]) if index in range(old.hand.size()) else 0
 	var drew=now.get("hand",[]).size()>=old.hand.size() and not old.hand.is_empty()
 	var guard=now.block>old.block
 	var healed=now.hp>old.hp
 	var last=at
 	if not chain and (index>=0 or hit):
 		var side=clampf((index-(old.hand.size()-1)*.5)*.068,-.38,.38)
-		_beat(notes,.05,"papermix" if card.get("cost",1)>0 else "card",-13.0,pitch,side,Priority.DETAIL)
+		var lift="papermix" if card.get("cost",1)>0 else "card"
+		if form>0:lift=["blade","anchor","spirit","coin"][hero]
+		if hero==1 and index in range(old.hand.size()) and Stroke.lantern(old.hand[index]):lift="woodbell"
+		_beat(notes,.05,lift,-13.0,pitch,side,Priority.DETAIL)
 	if hit:
 		var piercing=false
 		for fx in card.get("fx",[]):
 			if fx[0] in ["pierce","mirror"] and fx[2]=="":piercing=true
-		last=_contact(notes,old,now,hero,at,pitch,chain,false,piercing)
-	if surge:
-		_surge(notes,hero,at)
-		last=maxf(last,at+.316)
-	elif chain:
+		var cap=Stroke.limit(old.hand[index]) if index in range(old.hand.size()) else 4
+		last=_contact(notes,old,now,hero,at,pitch,chain,false,piercing,form,cap)
+	if chain:
 		_chain(notes,old,now,at)
 	elif not hit and not guard and not drew and not healed:
 		_beat(notes,at,"woodbell" if suit==2 else "stamp",-7.8,pitch,LEFT*.57,Priority.CONTACT)
-	if guard and not surge:
+	if guard:
 		_beat(notes,at+(.036 if hit else 0.),"shield",-10.2 if hit else -6.4,pitch,LEFT,Priority.TEXTURE if hit else Priority.CONTACT)
-	if drew and not surge:
+	if drew:
 		_beat(notes,at+(.073 if hit or guard or chain else 0.),"draw",-11.2 if hit or chain else -8.5,1.02,LEFT*.61,Priority.TEXTURE if hit or guard or chain else Priority.CONTACT)
 	if healed:
 		_beat(notes,at+(.084 if hit or guard else 0.),"spirit",-9.7,.91,LEFT,Priority.CONTACT)
@@ -251,6 +237,7 @@ func _fragments(notes:Array,old:Dictionary,now:Dictionary,at:float,ending:bool):
 		if i==0 and now.get("outcome","")=="win":continue
 		var moment=at
 		if ending:moment=.07 if report.get("ink_kill",false) and i==report.get("ink_target",-1) else REFLECT
+		if ending and report.get("deferred_hit",{}).get("index",-1)==i:moment=NEXT_HIT
 		if units[i].kind=="part":
 			# 拆毁部件与消耗数值护盾的音色不同，拆毁还带有该守门人的回声。
 			_beat(notes,moment+.045,"guardbreak",-6.1,.80,_seat(i),Priority.KEY)
@@ -284,8 +271,10 @@ func _enemy_part(notes:Array,report:Dictionary,at:float,pan:float,boss:bool,cove
 		_beat(notes,at-.152,FOE.get(kind,"papermix"),-10.6+softer,pitch,pan,Priority.DETAIL if backup else Priority.TEXTURE)
 	for j in count:
 		var when=at+FOLLOW*j
-		var stopped=loss==0 or cover.guard>=force
-		var split=not stopped and cover.guard>cover.cut and cover.guard<force
+		# 只追随战报。首击穿盾的部分直接受伤，不耗盾，也不等破盾音。
+		var through=report.get("pierced",0) if j==0 else 0
+		var stopped=loss==0 or (through==0 and cover.guard>=force)
+		var split=through==0 and not stopped and cover.guard>cover.cut and cover.guard<force
 		var sound="impact"
 		var db=(-6.3 if j==0 else -8.1)+softer
 		var priority=Priority.CONTACT if j==0 else Priority.TEXTURE
@@ -305,7 +294,7 @@ func _enemy_part(notes:Array,report:Dictionary,at:float,pan:float,boss:bool,cove
 		var position=LEFT+[0.,.065,-.04,.074][j]
 		var speed=(.99 if stopped else pitch)+[0.,.058,-.052,.023][j]
 		_beat(notes,when,sound,db,speed,position,priority)
-		cover.guard=maxi(0,cover.guard-force)
+		cover.guard=maxi(0,cover.guard-force+through)
 		cover.cut=maxi(0,cover.cut-force)
 	return at+(count-1)*FOLLOW
 
@@ -331,11 +320,16 @@ func _enemy(notes:Array,old:Dictionary,now:Dictionary,hero:int,boss:bool) -> flo
 		if report.get("reflected",0)>0:reflected=report.get("index",0)
 	var returned=hit.get("reflected",0)>0 or hit.get("reflected_kill",false)
 	var dream=old.get("dream",0)>0 and now.get("dream",0)==0 and hero==2
-	if returned or dream or old.foe_hp-now.foe_hp>ink:
+	var delayed=hit.get("deferred_hit",{})
+	var late=delayed.get("loss",0) if delayed.get("index",-1)==0 else 0
+	if returned or dream or old.foe_hp-now.foe_hp>ink+late:
 		var answer="whirlpool" if dream else ("anchor" if hero==1 else "slash")
 		_beat(notes,REFLECT,answer,-7.0,1.052,_seat(maxi(0,reflected)),Priority.KEY)
 		last=maxf(last,REFLECT)
-	elif now.get("outcome","")=="" and now.get("turn",0)>old.get("turn",0) and not now.get("hand",[]).is_empty():
+	if not delayed.is_empty():
+		_beat(notes,NEXT_HIT,["blade","anchor","ink","coin"][hero],-9.7,1.12,_seat(delayed.index),Priority.CONTACT)
+		last=NEXT_HIT
+	elif last<REFLECT and now.get("outcome","")=="" and now.get("turn",0)>old.get("turn",0) and not now.get("hand",[]).is_empty():
 		_beat(notes,maxf(.455,last+.062),"draw",-12.4,.97,-.14,Priority.DETAIL)
 	return last
 
@@ -356,27 +350,6 @@ func _notes(p,old:Dictionary,now:Dictionary,action:String,index:int) -> Array:
 			primary=COMBO if chain else FIRST
 			last=_play_card(notes,p,old,now,index,hero,chain)
 		"end":last=_enemy(notes,old,now,hero,boss)
-		"redirect":
-			primary=COMBO
-			_beat(notes,.032,"papermix",-8.2,.94,RIGHT,Priority.CONTACT)
-			_beat(notes,primary,"stamp",-5.8,1.02,LEFT if index<0 else RIGHT,Priority.KEY)
-			last=primary+.036
-			if now.get("tide_bursts",0)>old.get("tide_bursts",0):
-				_surge(notes,hero,primary)
-				last=primary+.316
-			elif now.get("combo_count",0)>old.get("combo_count",0):
-				_chain(notes,old,now,primary)
-			else:
-				var cue=["blade","anchor","ink","coin"][hero] if index<0 else ["blade","guardbreak","wing"][old.intercept.suit]
-				_beat(notes,last,cue,-9.2,1.04,LEFT if index<0 else RIGHT,Priority.CONTACT)
-		"reply":
-			var chain=now.get("combo_count",0)>old.get("combo_count",0) or not str(now.get("combo","")).is_empty()
-			primary=COMBO if chain else FIRST
-			_beat(notes,.016,"papermix",-10.,1.13,.05)
-			_beat(notes,primary,"stamp",-6.8,.83,LEFT,Priority.KEY)
-			_beat(notes,primary+.035,["blade","anchor","ink","coin"][hero],-10.2,.95,LEFT,Priority.TEXTURE)
-			if now.foe_hp<old.foe_hp:_beat(notes,primary+.058,"slash",-8.,1.1,RIGHT,Priority.CONTACT)
-			last=primary+.058
 		"mail":
 			_beat(notes,.04,"papermix",-9.2,1.06,LEFT)
 			_beat(notes,.19,"wing",-11.8,1.13,-.06,Priority.DETAIL)
@@ -417,6 +390,7 @@ func _notes(p,old:Dictionary,now:Dictionary,action:String,index:int) -> Array:
 
 func call_sign(enemy:int) -> String:
 	# 星骨鲸沿用原版鲸声。它与其余十七声同样只在入场和换幕时使用。
+	if enemy==112:return _resolve("stamp")
 	if enemy==15:return _resolve("leviathan")
 	if not GUARDIANS.has(enemy):return ""
 	return _resolve("headhit"+str(enemy))
@@ -576,6 +550,24 @@ func _arrange(p,notes:Array,active:bool=false):
 		var loop=p.get_tree()
 		_tree=weakref(loop)
 		loop.process_frame.connect(_drain)
+
+# Entry cues follow the same clock as the rig. Never enqueue a delayed
+# landing: a skipped entrance or a restored hand must fall silent at once.
+func arrival(p,h:Dictionary,previous:float):
+	if not p._motion or previous>=h.age or not p.has_method("sound"):return
+	var main=["blade","woodbell","ink","coin"][h.hero]
+	var when=[[.61,.57,.40,.53],[.66,.51,.46,.33],[.49,.49,.52,.39],[.35,.59,.54,.44]][h.hero][h.form]
+	var rate=[1.12,.93,1.07,1.15][h.hero]+.025*(h.form-1.5)
+	var hit=when*preload("res://scripts/arrivals.gd").DURATION-ATTACK_MS[main]*.001/rate
+	if previous<hit and hit<=h.age and h.age-hit<.085:
+		p.sound(main,[-14.,-12.,-13.,-12.][h.hero],rate,LEFT)
+	if h.hero==2:return
+	for j in h.steps.size():
+		var foot=([["papermix","papermix"],["anchor","anchor"],[],["paw","papermix"]])[h.hero][j]
+		var pitch=(.82 if h.hero==1 else 1.11)+.072*j
+		var time=h.steps[j].y*preload("res://scripts/arrivals.gd").DURATION-ATTACK_MS[foot]*.001/pitch
+		if previous<time and time<=h.age and h.age-time<.064:
+			p.sound(foot,-16. if h.hero!=1 else -15.,pitch,LEFT-.05)
 
 func begin(p,view:Dictionary):
 	if view.is_empty() or not _enter(p) or _opened or p.v.d.get("stage","")!="battle":return

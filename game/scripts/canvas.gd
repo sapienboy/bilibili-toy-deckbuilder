@@ -10,6 +10,7 @@ const EDGE = Color("547080a6")
 const JADE = Color("83e0c4")
 const RED = Color("ff9676")
 const Foundation=preload("res://scripts/foundation.gd")
+const ThreadCards=preload("res://scripts/thread_cards.gd")
 const ACCENTS=Foundation.ACCENTS
 const SUITS=Foundation.SUITS
 const RANKS=Foundation.RARITIES
@@ -31,6 +32,7 @@ const portrait=false
 var t: float = 0
 var zoom: float = 1
 var pocket=false
+var ink_run=Callable()
 var ink_plane=Transform2D.IDENTITY
 var _small_metrics={}
 var offset = Vector2.ZERO
@@ -129,7 +131,9 @@ func _device_line(face:Font,r:Rect2,text:String,px:int,color:Color,align:int):
 	var origin=r.position.x+(r.size.x-extent)*align*.5
 	var baseline=r.get_center().y+(face.get_ascent(px)-face.get_descent(px))*.5
 	draw_set_transform(Vector2.ZERO)
-	draw_string(face,Vector2(roundf(origin),roundf(baseline)),text,HORIZONTAL_ALIGNMENT_LEFT,-1,px,color)
+	var pt=Vector2(roundf(origin),roundf(baseline))
+	if ink_run.is_valid():ink_run.call(self,face,pt,text,px,color)
+	else:draw_string(face,pt,text,HORIZONTAL_ALIGNMENT_LEFT,-1,px,color)
 	draw_set_transform_matrix(ink_plane)
 
 func _physical_line(face:Font,r:Rect2,text:String,fs:float,color:Color,align:int)->bool:
@@ -243,7 +247,8 @@ func txt(r:Rect2,text:String,fs:float,color:Color,align:int=1,bold:bool=false):
 		width=_width(text,f)
 	var x=r.position.x+(r.size.x-width)*align*.5
 	var pt=Vector2(x,r.get_center().y+(font.get_ascent(f)-font.get_descent(f))*.5)
-	draw_string(font,pt,text,HORIZONTAL_ALIGNMENT_LEFT,-1,f,color)
+	if ink_run.is_valid():ink_run.call(self,font,pt,text,f,color)
+	else:draw_string(font,pt,text,HORIZONTAL_ALIGNMENT_LEFT,-1,f,color)
 
 const NO_LEAD="，。、？！…：；」』》）］】”’％%×"
 const NO_TAIL="「『《（［【“‘×"
@@ -325,7 +330,7 @@ func btn(r:Rect2,label:String,action:String,arg:int=-1,primary:bool=false,enable
 	hit(r,action,arg,enabled)
 
 func _tex(key:String):
-	if key.begins_with("tale") or key.begins_with("boss") or key.begins_with("head") or key.begins_with("drake") or key.begins_with("keepsake"):
+	if key.ends_with("_story") or key in ["cinema","huaihua","belowstairs","knock","stillmorning","sundepth",ThreadCards.SHEET] or key.begins_with("dayseal") or key.begins_with("gifts") or key.begins_with("lastport") or key.begins_with("tale") or key.begins_with("boss") or key.begins_with("head") or key.begins_with("drake") or key.begins_with("keepsake"):
 		_atlases.erase(key)
 		_atlases.append(key)
 		if not _pinned.has(key):_pinned.append(key)
@@ -365,9 +370,10 @@ func picture(r:Rect2,key:String,index:int=0,cols:int=1,rows:int=1,fit=false,pad:
 		area.size.y=(bounds[row+1]-bounds[row])*scale_y
 	var window=r
 	var shadow=-1
-	if cols==4 and rows==4 and not fit and key.begins_with("tale"):
-		var hero=int(key[4])
-		var art=hero*100+int(key[5])*16+index
+	if cols==4 and rows==4 and not fit and (key.begins_with("tale") or key==ThreadCards.SHEET):
+		var story=key==ThreadCards.SHEET
+		var hero=floori(index/4.) if story else int(key[4])
+		var art=hero*100+(ThreadCards.START+index%4 if story else int(key[5])*16+index)
 		if SEAL_CLEARANCE.has(art):
 			var seal:Vector2=SEAL_CLEARANCE[art]
 			anchor=Vector2(.5-.5*signf(seal.x),0.)
@@ -376,6 +382,8 @@ func picture(r:Rect2,key:String,index:int=0,cols:int=1,rows:int=1,fit=false,pad:
 			if r.size.x>r.size.y*1.3:
 				shadow=hero
 				r=r.grow_individual(-maxf(0.,seal.x)*r.size.x,-seal.y*r.size.y,minf(0.,seal.x)*r.size.x,0.)
+			elif SQUARE_ANCHORS.has(art):
+				anchor.x=SQUARE_ANCHORS[art]
 	area=area.grow(-pad)
 	var ratio=r.size/area.size
 	if fit:
@@ -385,7 +393,12 @@ func picture(r:Rect2,key:String,index:int=0,cols:int=1,rows:int=1,fit=false,pad:
 		var extent=r.size/maxf(ratio.x,ratio.y)
 		area=Rect2(area.position+(area.size-extent)*anchor,extent)
 	draw_texture_rect_region(tex,r,area,tint,false,true)
-	if shadow>=0:_print_margin(tex,window,r,area,PRINT_SHADOW[shadow])
+	if shadow>=0:
+		var border=PRINT_SHADOW[shadow]
+		# The two sky colours here differ from the courier's red paper.
+		if key==ThreadCards.SHEET and index==0:border=Color("a2452d")
+		if key==ThreadCards.SHEET and index==12:border=Color("131d35")
+		_print_margin(tex,window,r,area,border)
 
 func hero_art(r:Rect2,id:int):
 	picture(r,"heroes",id,2,2,true,1.0)
@@ -448,6 +461,9 @@ func base_enemy_art(r:Rect2,id:int,tint:Color=Color.WHITE,brush=null):
 	var tr=Transform2D(0,Vector2.ONE*factor,0,r.get_center()-mesh[2].get_center()*factor)
 	painter.draw_polygon(tr*mesh[0],PackedColorArray([tint]),mesh[1],tex)
 func scene_art(r:Rect2,map_id:int):
+	if map_id==6:
+		picture(r,"sundepth")
+		return
 	if map_id<0:
 		picture(r,"cover")
 		return
@@ -460,20 +476,34 @@ func scene_art(r:Rect2,map_id:int):
 # Positive x protects a subject on the left, negative x one on the right.
 # Keys are courier * 100 + collection index, shared by both editions.
 const SEAL_CLEARANCE={
-	2:Vector2(-.145,.10),4:Vector2(-.143,.042),37:Vector2(0.,.16),46:Vector2(-.14,.09),
+	2:Vector2(-.145,.10),4:Vector2(-.143,.042),9:Vector2(-.085,.155),
+	12:Vector2(-.17,.12),23:Vector2(0.,.15),28:Vector2(0.,.043),
+	# Keep the candle's sword hand, the five arcs, the six afterimages
+	# and the returning bird's two wings inside the printed window.
+	36:Vector2(-.09,.175),38:Vector2(.08,.07),40:Vector2(.175,.166),
+	41:Vector2(.117,.159),42:Vector2(-.14,.125),
+	46:Vector2(-.20,.19),47:Vector2(.125,.095),
 	51:Vector2(.105,.055),
-	118:Vector2(.12,.07),121:Vector2(-.185,.12),134:Vector2(.09,.08),
+	118:Vector2(.12,.07),121:Vector2(.145,.18),128:Vector2(-.129,.08),
+	134:Vector2(.09,.08),
 	147:Vector2(-.16,.06),148:Vector2(-.195,.23),149:Vector2(0.,.17),
 	151:Vector2(-.102,.07),157:Vector2(-.15,.095),161:Vector2(0.,.19),
 	202:Vector2(0.,.18),216:Vector2(-.105,.075),
-	237:Vector2(.12,.07),241:Vector2(.095,.08),
+	237:Vector2(.12,.07),241:Vector2(.095,.08),246:Vector2(0.,.102),
 	248:Vector2(-.07,.075),249:Vector2(0.,.117),
 	300:Vector2(-.195,.135),306:Vector2(-.10,.085),316:Vector2(-.135,.13),
-	324:Vector2(-.16,.14),332:Vector2(.11,.07),333:Vector2(-.15,.10),
+	324:Vector2(-.16,.14),332:Vector2(-.178,.16),333:Vector2(-.158,.193),
 	344:Vector2(-.10,.09),348:Vector2(-.125,.08),
-	349:Vector2(-.185,.17),363:Vector2(-.11,.165)
+	349:Vector2(-.185,.17),358:Vector2(-.078,.052),363:Vector2(-.11,.165),
+	# Paper swallows fly up towards the suit seal. Keep each beak and wing
+	# below the crest. Both paws must still touch the rims in the fourth row.
+	72:Vector2(-.208,.19),172:Vector2(-.147,.17),272:Vector2(-.150,.174),
+	372:Vector2(-.239,.20),373:Vector2(0.,.16)
 }
 const PRINT_SHADOW=[Color("4d1925"),Color("123335"),Color("221533"),Color("531e13")]
+# Preserve the flame and its shadow, gull and sail, both oarlocks,
+# and the eye and watch respectively in the square crops.
+const SQUARE_ANCHORS={36:.31,121:.43,128:.82,358:.64}
 
 func _print_margin(tex,window:Rect2,inner:Rect2,area:Rect2,ink:Color):
 	# Continue the pigment at the trimmed edge into the shadow of the
@@ -499,6 +529,13 @@ func _print_margin(tex,window:Rect2,inner:Rect2,area:Rect2,ink:Color):
 		shade(Rect2(window.position+Vector2(0,h),Vector2(window.size.x,window.size.y*.08)),veil,clear)
 
 func card_art(r:Rect2,hero:int,index:int):
+	if index>=ThreadCards.START and index<ThreadCards.START+ThreadCards.COUNT:
+		var cell=hero*ThreadCards.COUNT+index-ThreadCards.START
+		if _tex(ThreadCards.SHEET)==null:
+			push_error("缺少支线卡面图集 "+ThreadCards.SHEET)
+			return
+		picture(r,ThreadCards.SHEET,cell,4,4,false,5.)
+		return
 	# Each courier has four 16-painting sheets and an 8-print inlay. The print area
 	# is identical on the original and upgraded editions. Keep dark gutters
 	# out of the gilded window, even when the hand fans out to ten.

@@ -6,17 +6,14 @@ extends "res://tests/difficulty_panel.gd"
 ## No action script supplies cards, outcomes, unlocks, currency or health.
 const FIXTURE="res://tests/trial_charts.json"
 const ORDER=[0,1,3,2]
-const ROUTES=[
-	["024","135","035","124","025"],
-	["135","024","125","034","134"],
-	["025","134","035","125","024"],
-	["034","125","124","025","024"]
-]
+# Coverage starts only. Mist assigns each sea and the regular game draws
+# keepers and rewards. No profile is carried over from the control.
+const CONTROL=6190867
 const SEEDS=[
-	[111,126,141,157,111],
-	[126,141,157,111,126],
-	[141,157,111,126,157],
-	[157,111,126,141,111]
+	[6190866,5813365,5814399,5817110,5820251],
+	[5809504,5812215,5815012,5817852,5820520],
+	[5811278,5812914,5815582,5818465,5822638],
+	[5810988,5815935,5816281,5819164,5822821]
 ]
 
 class Post extends "res://scripts/main.gd":
@@ -38,6 +35,9 @@ var bosses=0
 var landings=0
 var receipts=0
 var resumes=[0,0,0]
+var final_resumes=[0,0,0]
+var final_saved=false
+var last_wins=0
 var epochs=0
 var settled={}
 var frozen={}
@@ -77,11 +77,11 @@ func _compact(run:Dictionary)->Dictionary:
 	for f in run.battles:
 		list.append([f.chapter,f.station,f.id,f.before,f.after,f.rounds,f.plays])
 	var end=[run.hp,run.max_hp,run.rounds,run.plays,run.mail,run.gold,run.talent,run.awakening]
-	return {"hero":run.hero,"rank":run.rank,"seed":run.seed,"sea":run.sea,"chart":run.chart,
+	return {"rules":run.get("rules",6),"hero":run.hero,"rank":run.rank,"seed":run.seed,"sea":run.sea,"chart":run.chart,
 		"encounters":list,"summary":end,"deck":run.deck,"relics":run.relics}
 
 func _generate(source:String)->Dictionary:
-	var low=_sail(2,1,157,"024","plan","empty",Ledger.snapshot({},2),[],"letter")
+	var low=_sail(2,1,CONTROL,assigned(CONTROL),"plan","empty",Ledger.snapshot({},2),[],"letter")
 	if not _check(not low.is_empty() and Ledger.story_complete(last_world) and not Ledger.completed(last_world),"need an eligible story below rank five"):return {}
 	var pack={"control":_compact(low),"campaign":[]}
 	if source!="":
@@ -95,11 +95,12 @@ func _generate(source:String)->Dictionary:
 			spot="plan %d/%d"%[hero,rank]
 			if not _check(Trial.allowed(ledger,hero,rank),"locked campaign start"):return {}
 			var goal="letter" if rank==5 and hero==2 else ""
-			var run=_sail(hero,rank,SEEDS[hero][rank-1],ROUTES[hero][rank-1],"plan","ladder",Ledger.snapshot(ledger,hero),[],goal)
+			var serial=SEEDS[hero][rank-1]
+			var run=_sail(hero,rank,serial,assigned(serial),"plan","ladder",Ledger.snapshot(ledger,hero),[],goal)
 			if run.is_empty():return {}
 			if not _check(run.won,"planner stopped at "+run.location+" "+run.stop):return {}
 			for b in run.battles:
-				if b.boss and b.won:Ledger.award(ledger,hero,b.zone,b.id)
+				if b.boss and b.won and b.zone!=Fourth.MAP:Ledger.award(ledger,hero,b.zone,b.id)
 			if not _check(Trial.clear(ledger,last_world),"rank rejected"):return {}
 			if goal!="" and not _check(run.qualified,"last trip missed a delivery condition"):return {}
 			pack.campaign.append(_compact(run))
@@ -157,7 +158,11 @@ func _run():
 			epochs=0
 		if group=="campaign":
 			_check(_levels()==[5,5,5,5] and app._record.wins==20 and app._record.runs==20,"campaign totals")
-			_check(landings==480 and battles>=60 and bosses==60 and resumes==[7,7,6],"incomplete route coverage")
+			var sailed=pack.campaign.map(func(x):return x.sea)
+			for route in SEAS:_check(route in sailed,"unvisited chart "+route)
+			for h in ORDER:_check(Ledger.snapshot(app._record,h).seas.size()==6,"courier missed a sea")
+			_check(landings==612 and battles>=64 and bosses==64 and last_wins==4,"incomplete route coverage")
+			_check(resumes==[7,7,6] and final_resumes==[1,2,1],"missing cold restart")
 			_check(Ledger.has_final(app._record) and app._record.true_ending,"epilogue lost after restart")
 			_go("office",2)
 			_go("reel",2)
@@ -165,7 +170,7 @@ func _run():
 			_dismiss()
 	if app!=null:app.free()
 	if errors==0 and regenerate:_publish(pack)
-	print("Trial campaign ",checks," checks, ",errors," failures | ",played," wins, ",landings," stations, ",battles," battles, ",bosses," keepers, ",receipts," receipts, ",letters," mailed, restores ",resumes,", scenes ",epochs)
+	print("Trial campaign ",checks," checks, ",errors," failures | ",played," wins, ",landings," stations, ",battles," battles, ",bosses," keepers, ",receipts," receipts, ",letters," mailed, restores ",resumes," + ",final_resumes,", scenes ",epochs)
 	await process_frame
 	quit(int(errors!=0))
 
@@ -232,8 +237,12 @@ func _persist()->bool:
 		if not _check(app.modal=="restore_slot","slot confirmation missing"):return false
 		_go("slot_confirm")
 	if not _check(app.screen=="run" and app.modal=="" and app.v.save_data()==before and app.fight.save_data()==fight,"restored state differs"):return false
-	resumes[mode]+=1
-	saved=true
+	if before.chapter==4:
+		final_resumes[mode]+=1
+		final_saved=true
+	else:
+		resumes[mode]+=1
+		saved=true
 	return true
 
 func _trip(row:Dictionary,control:bool)->bool:
@@ -244,6 +253,7 @@ func _trip(row:Dictionary,control:bool)->bool:
 	if not _check(before[hero]+1==rank and app.level_cap(hero)==rank,"rank gate before start"):return false
 	frozen=Ledger.snapshot(app._record,hero)
 	app.serial=int(row.seed)
+	if not _check(row.sea==assigned(app.serial),"fixture requests a different sea than the game"):return false
 	_go("new")
 	_go("crew",hero)
 	if rank<Trial.LAST:
@@ -257,11 +267,15 @@ func _trip(row:Dictionary,control:bool)->bool:
 	_go("start")
 	_dismiss()
 	if not _check(app.screen=="run" and app.crew==hero and app.difficulty==rank and app.v.d.seed_value==app.serial and app.v.d.unlocks==frozen,"incorrect departure"):return false
+	if not _check(row.get("rules",6)==7 and app.v.d.get("rules",6)==7,"wrong voyage rules"):return false
 	saved=false
+	final_saved=false
 	var next=0
-	for chapter in 3:
+	var length=4 if rank==Trial.LAST else 3
+	if not _check(row.chart.size()==length,"missing chapter"):return false
+	for chapter in length:
 		var stops=row.chart[chapter].split("/")
-		if not _check(stops.size()==9,"bad chapter chart"):return false
+		if not _check(stops.size()==(Fourth.STOPS if chapter==3 else Voyage.STATIONS+1),"bad chapter chart"):return false
 		for station in stops.size():
 			for token in stops[station].split(" ",false):
 				spot="%s #%d H%d R%d %d.%d %s"%["control" if control else "campaign",current,hero,rank,chapter+1,station,token]
@@ -274,7 +288,10 @@ func _trip(row:Dictionary,control:bool)->bool:
 				elif not _choose(token):return false
 				if not _check(app.v.d.unlocks==frozen and not app._progress_error,"in-voyage unlock change or storage error"):return false
 	var d=app.v.d
+	for i in 3:
+		if not _check(d.history.size()>=3 and d.history[i]==int(row.sea[i]),"departed on an unassigned chart"):return false
 	if not _check(d.stage=="ending" and app.v.info().won and saved and next==row.encounters.size(),"missing win"):return false
+	if not _check(d.chapter==length and final_saved==(length==4) and d.get("seal_lifted",false)==(length==4),"wrong finish or fourth chapter restart"):return false
 	if not _check([d.hp,d.max_hp,d.turns,d.plays,d.mail_count,d.gold,d.talent,d.awakening]==row.summary and d.deck==row.deck and d.relics==row.relics,"arrival mismatch"):return false
 	before[hero]+=1
 	if not _check(before==_levels() and app.new_rank==(rank+1 if rank<Trial.LAST else 0),"wrong courier advanced"):return false
@@ -291,14 +308,15 @@ func _trip(row:Dictionary,control:bool)->bool:
 	return _check(not app._can_continue and _levels()==before and app._read(app.SLOT).is_empty(),"cold start revived a trip or lost rank")
 
 func _choose(token:String)->bool:
-	if not _check(token[0] in Review.COMMANDS,"unknown travel action"):return false
-	var action="voy_"+Review.COMMANDS[token[0]]
+	var action=_travel_action(token[0])
+	if not _check(not action.is_empty(),"unknown travel action"):return false
 	var arg=int(token.substr(1)) if token.length()>1 else -1
 	var options=app.v.info().options
+	if action=="voy_region" and not _check(options.size()==1 and options[0].arg==Mist.sea(app.v.d.seed_value,app.v.d.chapter),"chapter is not sealed to its assigned sea"):return false
 	for index in options.size():
 		var o=options[index]
 		if o.action!=action or o.arg!=arg or not o.enabled:continue
-		if action=="voy_node":landings+=1
+		if action in ["voy_node","voy_last_path","voy_last_rest","voy_last_knock"]:landings+=1
 		if action=="voy_deck":_go("inspect",index)
 		_go("choose",index)
 		return true
@@ -306,9 +324,12 @@ func _choose(token:String)->bool:
 
 func _battle(keys:String,expected:Array)->bool:
 	if not _check(app.v.d.stage=="battle","missing battle"):return false
+	if not _check(app.fight.s.get("rules",6)==7,"wrong combat rules"):return false
 	var d=app.v.d
 	var first=app.fight.view()
 	var zone=d.map_id
+	if not _check((d.chapter==4)==(first.enemy==Fourth.ENEMY),"fourth chapter encounter"):return false
+	if not _check(d.floor>0 or not d.page.elite,"first station is an elite"):return false
 	var hero=d.hero
 	var old=Ledger.snapshot(app._record,hero)
 	var earlier=[]
@@ -321,19 +342,14 @@ func _battle(keys:String,expected:Array)->bool:
 		var key=keys[i]
 		if not _check(app._on_board(),"battle ended before input "+str(i)):return false
 		var w=app.fight.view()
+		if not _check(Pilot.valid_key(w,key),"unknown battle action "+key):return false
 		if key in Pilot.TARGETS:_go("aim",Pilot.TARGETS.find(key))
 		elif key==".":_go("end")
 		elif key in "123":
 			_go("ability")
 			_go("art",int(key)-1)
-		elif key in "~@":
-			_go("intercept")
-			if not _check(app.intercepts.armed,"interception not armed"):return false
-			if key=="~":_go("intercept_to",w.target)
-			else:_go("intercept_keep")
 		else:
-			var reply=key in Pilot.REPLY
-			var slot=Pilot.REPLY.find(key) if reply else Pilot.HAND.find(key.to_lower())
+			var slot=Pilot.HAND.find(key.to_lower())
 			if not _check(slot in range(w.hand.size()),"illegal card slot"):return false
 			_go("hand",slot)
 			if not _check(app.selected==slot,"selection failed"):return false
@@ -342,18 +358,15 @@ func _battle(keys:String,expected:Array)->bool:
 				if not _check(app.modal=="send","mail confirmation missing"):return false
 				_go("confirm_mail")
 				letters+=1
-			elif reply:_go("reply",slot)
 			else:_go("play")
 		var after=settled if not settled.is_empty() else app.fight.view()
 		var accepted=after.plays==w.plays+1
 		if key in Pilot.TARGETS:accepted=after.target==Pilot.TARGETS.find(key)
 		elif key==".":accepted=after.turn==w.turn+1 or not settled.is_empty()
 		elif key in "123":accepted=after.art_count==w.art_count+1
-		elif key in "~@":accepted=after.intercept.get("used",false)
 		elif key in Pilot.HAND.to_upper():accepted=after.sent==w.hand[Pilot.HAND.find(key.to_lower())]
-		elif key in Pilot.REPLY:accepted=accepted and after.reply_used
 		if not _check(accepted,"unresolved battle action "+str(i)+" "+key):return false
-		if not saved and app._on_board() and app.fight.view().plays>0:
+		if not (final_saved if zone==Fourth.MAP else saved) and app._on_board() and app.fight.view().plays>0:
 			if not _persist():return false
 	if not _check(settled.get("outcome")=="win","combat not won"):return false
 	actual=[settled.hp,settled.turn,settled.plays]
@@ -362,6 +375,10 @@ func _battle(keys:String,expected:Array)->bool:
 	if book.is_boss(first.enemy):
 		bosses+=1
 		var earned=Ledger.snapshot(app._record,hero)
+		if zone==Fourth.MAP:
+			last_wins+=1
+			if not _check(first.enemy==Fourth.ENEMY and old==earned and app.modal!="receipt","a fourth chapter win unlocked ordinary loot"):return false
+			return _check(app.v.d.get("seal_lifted",false) and app.v.d.page.kind=="fourth" and app.v.d.page.step==3,"missing last decision")
 		var is_new=zone not in old.seas or first.enemy not in old.bosses
 		if not _check(zone in earned.seas and first.enemy in earned.bosses and is_new==(app.modal=="receipt"),"first clear receipt mismatch"):return false
 		for h in 4:

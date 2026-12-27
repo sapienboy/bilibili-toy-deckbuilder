@@ -62,6 +62,13 @@ func _ticket(p,r,label,action,mark,active):
 	for side in [x,x+w]:
 		for i in 7:
 			p.dot(Vector2(side,y+(i+.5)*h/7.0),3.3,Color("0a2131"))
+	if w<360:
+		var seal_w=h*.81
+		_seal(p,Vector2(x+seal_w*.61,mid.y),h*.29,mark,Ruby if active else Sea)
+		p.draw_dashed_line(Vector2(x+seal_w+9,y+11),Vector2(x+seal_w+9,y+h-11),Color("7e522ba5"),1.4,5)
+		p.brush(Rect2(x+seal_w+16,y+2,w-seal_w-30,h-5),label,h*.435,Ink)
+		p.hit(r,action)
+		return
 	var v=Vector2(x+80,mid.y)
 	p.draw_dashed_line(Vector2(v.x+4,y+9),Vector2(v.x+4,y+h-10),Color("7e522ba5"),1.4,5)
 	_seal(p,Vector2(x+43,mid.y),h*.33,mark,Ruby if active else Sea)
@@ -122,11 +129,17 @@ func home(p):
 	var by=y+48
 	var x=mid-wide/2
 	if p._can_continue:
-		_ticket(p,Rect2(x,by,wide,hh),"继续航行","resume","续",true)
-		by+=hh+8
 		var s=p._checkpoint
+		var combat=s.has("fight") and s.get("voyage",{}).get("stage")=="battle"
+		if combat:
+			var width=312 if tall else 254
+			_ticket(p,Rect2(mid-width-9,by,width,hh),"继续战斗","resume","续",true)
+			_ticket(p,Rect2(mid+9,by,width,hh),"从头再战","retry_battle","重",false)
+		else:_ticket(p,Rect2(x,by,wide,hh),"继续航行","resume","续",true)
+		by+=hh+8
 		var line="%s    第 %d 章 · %d/%d 站" % [p.book.hero(int(s.hero)).name,int(s.chapter),mini(int(s.stations) if s.has("stations") else 8,int(s.floor)+1),int(s.get("stations",8))]
-		p.txt(Rect2(x-20,by,wide+40,39),line,22,p.IVORY)
+		if combat:line+="    "+p.book.enemy(int(s.fight.enemy)).name+" · 第%d回合"%int(s.fight.turn)
+		p.txt(Rect2(mid-293,by,586,39),line,22,p.IVORY)
 		by+=49
 	if not p._can_continue:
 		_ticket(p,Rect2(x,by,wide,hh),"启    程","new","寄",true)
@@ -209,7 +222,8 @@ func run_page(p,info):
 		"region": atlas.region(p,info)
 		"map": atlas.chart(p,info)
 		"choice":
-			if info.kind in ["relic","shop","card"]:
+			if info.kind=="fourth":preload("res://scripts/last_chapter_page.gd").choice(p,info)
+			elif info.kind in ["relic","shop","card"]:
 				_get_counter().choice(p,info)
 			else: atlas.story(p,info)
 		"deckpick": _get_counter().deckpick(p,info)

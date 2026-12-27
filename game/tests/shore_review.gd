@@ -41,7 +41,7 @@ class Post extends "res://scripts/main.gd":
 var p:Post
 var vp:SubViewport
 var target=""
-const SIZES={"wide":Vector2i(1600,900),"tablet":Vector2i(1280,800),"phone":Vector2i(844,390)}
+const SIZES={"wide":Vector2i(1920,1080),"tablet":Vector2i(1280,800),"phone":Vector2i(844,390)}
 var device="wide"
 var prefix=""
 var spot=""
@@ -62,28 +62,19 @@ func check(ok:bool,why:String)->bool:
 	return ok
 
 func gather():
-	# 灯鱼直接用 A 线首站。其他样本定位到生成的泊位，省略前置战斗。
-	for seed_value in range(111,311):
-		var v=Voyage.new()
-		v.start(0,0,seed_value)
-		v.act("voy_region",0)
-		v.act("voy_relic",37 if seed_value==111 else v.info().options.front().arg)
-		if seed_value==111:samples[16]=[v.save_data(),1]
-		for row in v.d.rows.size():
-			for col in v.d.rows[row].size():
-				var n=v.d.rows[row][col]
-				var id=n.get("event",-2) if n.kind!="shop" else -1
-				if id not in [-1,0,1] or samples.has(id):continue
-				var located=Voyage.new()
-				located.load_data(v.save_data())
-				located.d.ticket=1
-				for i in row:
-					located.d.path.append(0 if i==0 else located.d.rows[i-1][located.d.path.back()].next.front())
-				located.d.floor=row
-				located._map_page()
-				samples[id]=[located.save_data(),col]
-		if samples.size()==4:break
-	check(samples.size()==4,"找不到升级、移除或商店样本")
+	# 灯鱼直接从新局的首站出发。其余沿用规则专项的海图定位样本，只跳过前面的战斗。
+	samples=preload("res://tests/shore_secrets_test.gd").catalogue()
+	if not check(samples.size()==Stories.size()+3,"60 个旧故事、船坞、托运和商店样本"):return
+	var v=Voyage.new()
+	v.start(0,1,11)
+	var assigned=v.info().options.front()
+	if not check(v.act(assigned.action,assigned.arg) and v.act("voy_relic",v.info().options.front().arg),"启航领行装"):return
+	var choices=v.info().options
+	for i in choices.size():
+		if choices[i].kind=="event" and not choices[i].has("service"):
+			samples[16]=[v.save_data(),i]
+			return
+	check(false,"未找到首站灯鱼")
 
 func frame(tag:String=""):
 	if tag!="":spot=tag
@@ -144,6 +135,7 @@ func words()->String:
 func load_chart(id:int):
 	p.v=Voyage.new()
 	check(p.v.load_data(samples[id][0]),"海图未恢复")
+	p.crew=p.v.d.hero
 	p.enter_stage()
 	await frame("01_chart" if id==16 else "")
 
@@ -168,9 +160,11 @@ func hover_options(id:int,tag:String):
 func lamp():
 	await load_chart(16)
 	var data=p.v.save_data()
-	var node=data.rows[0][1]
-	check(node.get("event")==16 and not words().contains(Stories[16][0]),"首站提前露出灯鱼")
-	legible(node.desc)
+	var index=samples[16][1]
+	var option=p.v.info().options[index]
+	var node=data.rows[0][option.arg]
+	check(node.get("event")==16 and not option.has("event") and not words().contains(Stories[16][0]) and node.desc not in words(),"首站提前露出灯鱼")
+	legible(str(option.arg+1)+"  奇遇")
 	var previewed=false
 	for h in p.hits.duplicate():
 		if h[1]!="port":continue
@@ -178,22 +172,23 @@ func lamp():
 		if not n.has("event"):continue
 		click("port",h[2])
 		await frame("02_future")
-		check(p.modal=="port" and not words().contains(Stories[n.event][0]),"远处泊位预览暴露真名")
-		legible(n.desc)
+		check(p.modal=="port" and not words().contains(Stories[n.event][0]) and n.desc not in words(),"远处泊位预览暴露真名")
+		legible("奇遇")
 		previewed=true
 		await escape()
 		check(p.modal=="" and p.v.save_data()==data,"关闭预览改变航程")
 		break
 	check(previewed,"未预览远处奇遇")
-	click("choose",1)
+	click("choose",index)
 	await frame()
 	if not check(p.v.info().get("event_id")==16,"未进入蓝火求救"):return
+	legible(Stories[16][0],18)
 	await hover_options(16,"03_lamp")
 	var event=p.v.save_data()
 	click("choose",1)
 	await frame("04_after")
 	check(p.v.d.light and p.v.d.gold==data.gold-29 and p.v.d.floor==1,"船票或灯鱼结算错误")
-	legible(Stories[16][0],18)
+	legible("到",18)
 	legible(Echoes[16][1])
 	# 不足额且恰好致死的专用样本，不能让禁用项透露结果。
 	p.v.load_data(event)
@@ -235,20 +230,16 @@ func craft(id:int):
 	legible(Echoes[id][1])
 
 func all_sizes():
-	# 只校验排版，统一放到第一站，逐场从足额、可疗伤的同档选三个分支。
+	# 同一自然生成海图上的足额展示样本，逐场重读并做三个选择。
 	var minima={"正文":999,"按钮":999,"回音":999,"收讫":999}
 	for id in Stories.size():
 		spot="奇遇 "+str(id)
-		p.v.load_data(samples[16][0])
+		if not check(p.v.load_data(samples[id][0]),"无法恢复排版样本"):return
+		p.crew=p.v.d.hero
 		p.v.d.hp=26
 		p.v.d.gold=120
-		p.v.d.light=id in [17,18]
-		var node=p.v.d.rows[0][1]
-		node.event=id
-		node.desc=Voyage.shore_hint(0,id)
-		p.v._map_page()
-		if not check(p.v.act("voy_node",1),"排版样本进站失败"):return
-		await frame()
+		if not check(p.v.act("voy_node",samples[id][1]) and p.v.info().event_id==id,"排版样本进站失败"):return
+		await frame("event_%02d"%id if device=="wide" else "")
 		var start=p.v.save_data()
 		legible(start.page.text,20)
 		minima["正文"]=mini(minima["正文"],p.sizes.get(start.page.text,0))

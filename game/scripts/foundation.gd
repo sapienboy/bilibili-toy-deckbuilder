@@ -5,12 +5,12 @@ extends RefCounted
 # Shared PC, tablet and phone frame. Letterbox narrow desktop windows.
 # When a touch host cannot rotate, rotate the Control and its input together.
 const TABLE=Vector2(1600,900)
+## Three charted seas, then the submerged office at the highest tide.
 const CHAPTERS=3
-const STATIONS=8
+const FINAL_CHAPTER=4
+const STATIONS=10
 const HAND_LIMIT=10
 const BASE_ENERGY=3
-const TIDE_LIMIT=3
-const REPLY_COST=2
 const SUITS=["刃","潮","星"]
 const RARITIES=["初始","普通","稀有","史诗","传说"]
 const HEROES=["阿翎","钟伯","砚璃","橘九"]
@@ -32,7 +32,8 @@ const BONUS_END=BASE_SET+2*FIRST_CLEAR_PAIRS
 const COLLECTION_SIZE=BONUS_END+8
 const STARTING_POOL=COLLECTION_SIZE-2*FIRST_CLEAR_PAIRS
 const COMMON_RELICS=60
-const RELICS=78
+const ORDINARY_POOL_END=78
+const RELICS=190
 const ATLAS_CAP=6
 const ART_REFERENCE=["heroes","monsters","rivals","wardens"]
 const KEEPER_ORDER=[11,100,101,12,102,103,13,104,105,14,106,107,15,108,109,16,110,111]

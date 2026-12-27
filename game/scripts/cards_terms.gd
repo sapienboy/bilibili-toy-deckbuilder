@@ -1,0 +1,243 @@
+extends RefCounted
+## 只从已翻开的牌面取词，不查其它卡位或未得的信物。
+const INK=Color("982f21")
+const GOLD=Color("f7ce85")
+const PAPER=Color("fff0d1")
+const BASE=Color("10252a")
+const HAND_TOP=156.
+const HAND_BOTTOM=548.
+const COMMON={
+	"留到轮末":"轮末仍在手里才算。照常弃掉，下轮开头生效。",
+	"余牌":"打出这张后手里还剩的牌。已打出和寄走的牌都不算。",
+	"下轮收回本牌":"先拿回，再照常抽牌。手牌至多十张。",
+	"下轮":"下一轮开头生效。这一轮不能提前用。",
+	"回能":"给当轮补能，可以超过起手的能量。轮末清空。",
+	"先手":"本轮打出的第一张牌。用战技不算出牌。",
+	"牌击":"牌面打出的伤害。力和破绽都能加伤。",
+	"下次牌击":"下次用牌打出伤害时生效。若是连打，加伤只算第一段。",
+	"半血":"生命上限的一半。恰好剩一半，也算在内。",
+	"力":"每点力使每段牌击多打1伤。",
+	"破绽":"牌击的伤害提高一半，零头舍去。",
+	"虚弱":"敌人每段基础攻击降到原来的四分之三，最低1伤。",
+	"穿盾":"越过护盾，直接扣生命。",
+	"剩盾":"接完敌人的招，身上还留下的盾。",
+	"至多留40盾":"先按原盾值打伤害，再扣掉超过40的盾。之后仍能添盾。",
+	"受击":"敌人打中一段就算一次，盾挡住也算。",
+	"领队":"敌阵中为首的那一个，另两位不算。",
+	"零费":"打这张牌不花能量。",
+	"付费牌":"打出时要花能量的牌。",
+	"置顶":"放到抽牌堆最上面，下次先抽。",
+	"本战移除":"打出后这场不再抽到，下场仍在牌组里。",
+	"能力":"打出才生效。持续部分留到战斗结束，同名可叠加。",
+	"已出牌":"本轮在这张之前打出的牌，不算这张。",
+	"已出刃":"本轮在这张之前打出的刃牌，改过花色的按新花色算。",
+	"已出零费":"本轮在这张之前打出的零费牌。",
+	"上张":"只看本轮刚打出的上一张牌的花色。",
+	"同色戳":"照这张牌出手时的花色再盖戳。",
+	"异色":"和本轮上一张牌的花色不同。",
+	"集戳":"凑齐三枚邮戳就结算，没凑齐的留到下轮。",
+	"本牌集戳":"轮到这张牌时已有两枚戳，正好补齐一组。",
+	"纯色":"一组三枚戳全同色，连招效果翻倍。",
+	"截击":"刃、潮、星各一枚。本轮拦10伤，逐段反弹一半，零头进一。",
+	"连招":"每集满三枚戳发动一次，看这三枚的花色。",
+	"刃戳":"一组三枚里有两刃，打6伤。三刃翻倍。",
+	"潮戳":"一组三枚里有两潮，得6盾。三潮翻倍。",
+	"星戳":"一组三枚里有两星，回1能抽1张。三星翻倍。",
+	"锋":"出刃蓄1锋。每满4锋，自动追斩一次。",
+	"追斩":"另打7伤，得2盾。追斩不算牌击。",
+	"羽":"最多存6羽。需要花羽的招，攒够了才使得出。",
+	"剑式":"花锋把本轮下一张牌改成刃、潮或星。",
+	"换式":"这轮已经用剑式出过牌。",
+	"棘":"每段受击都照棘值反伤，轮末通常减半。",
+	"舱":"最多装24舱，能留到下轮。可用来开炮或急救。",
+	"入舱":"从现有的盾里扣。移进船舱的那部分不再挡伤。",
+	"压舱":"一次把至多10盾移进船舱，满24舱就装不下了。",
+	"船技":"压舱、起锚炮、急救，每轮选一次。用牌装舱不算用船技。",
+	"起锚炮":"按舱量打伤害，每满4舱再添2伤。",
+	"墨":"敌人行动前，瞄准的目标受等量穿盾伤。轮末通常减2墨。",
+	"烬":"烧掉1墨留1烬，至多12烬。烧一半时零头进一。",
+	"梦":"梦值最多36点。每轮开始长一次，满三轮自动破裂。",
+	"梦龄":"梦种长过的轮数。满三轮自动破裂。",
+	"封梦":"封入2到6墨，添双倍梦值。续梦不重算梦龄。",
+	"惊醒":"立刻结束梦境，照梦值打穿盾伤。",
+	"碎梦":"梦值换墨，余数清空。不打穿盾伤。",
+	"梦术":"砚璃每轮可选封梦或续梦、惊醒、回梦中的一种。",
+	"铃":"出零费牌得1铃。每满4铃自动响铃，每轮至多自动响两次。",
+	"响铃":"回1能，抽1张。牌上写的立即响铃不花铃。",
+	"筹":"押中牌费得1筹，至多存8筹。能留到下轮。",
+	"猜费":"押抽牌堆顶是零费还是付费。猜中收牌得1筹，猜错断连。",
+	"连中":"连续押中的次数，能留到下轮。猜错或收摊就清零。",
+	"押中":"本轮用战技猜对了牌堆顶是零费还是付费。",
+	"押错":"本轮用战技猜错了牌费。没押过不算猜错。",
+	"下次押错":"等下一次猜错才生效，能留到下轮。",
+	"收摊":"清空连中，每次连中打4伤，再抽1张。"
+}
+const ALIASES={
+	"本战力":"力","本轮力":"力","每段受击":"受击",
+	"付费":"付费牌","零费牌":"零费",
+	"三色截击":"截击","纯色集戳":"纯色","刃牌":"刃戳","潮牌":"潮戳","星牌":"星戳",
+	"上张潮":"上张","上张刃":"上张","上张星":"上张","接异色":"异色",
+	"舱量":"舱","梦种":"梦","续梦":"封梦","猜中":"猜费","猜错":"猜费"
+}
+var TERMS=COMMON.duplicate()
+var _by_first={}
+var _cache={}
+var _rows=[]
+var _frame=-1
+var last_box=Rect2()
+var last_terms=[]
+
+func _init():
+	TERMS.merge(preload("res://scripts/courier_prints.gd").TERMS)
+	TERMS.merge(preload("res://scripts/harbour_prints.gd").TERMS)
+	TERMS.merge(preload("res://scripts/card_links.gd").TERMS)
+	for token in TERMS.keys()+ALIASES.keys():
+		if not _by_first.has(token[0]):_by_first[token[0]]=[]
+		_by_first[token[0]].append(token)
+	for ch in _by_first:
+		_by_first[ch].sort_custom(func(a,b):return a.length()>b.length())
+
+func scan(text:String)->Array:
+	if _cache.has(text):return _cache[text]
+	var marks=[]
+	var pos=0
+	while pos<text.length():
+		var start=pos
+		if text[pos]=="回" and pos+2<text.length() and text[pos+1].is_valid_int():
+			var end=pos+2
+			while end<text.length() and text[end].is_valid_int():end+=1
+			if end<text.length() and text[end]=="能":
+				pos=end+1
+				marks.append([start,pos,"回能"])
+				continue
+		for token in _by_first.get(text[pos],[]):
+			if text.substr(pos,token.length())==token:
+				pos+=token.length()
+				marks.append([start,pos,ALIASES.get(token,token)])
+				break
+		if start==pos:pos+=1
+	_cache[text]=marks
+	return marks
+
+func words(card:Dictionary)->Array:
+	var result=[]
+	for span in scan(card.text):
+		if not span[2] in result:result.append(span[2])
+	# The specific entry already explains when it resolves. The shorter
+	# phrase remains individually inspectable on the printed line.
+	if "留到轮末" in result or "下轮收回本牌" in result:result.erase("下轮")
+	if card.kind=="power" and "能力" not in result:result.append("能力")
+	if result.is_empty():result.append(["刃戳","潮戳","星戳"][card.suit])
+	return result
+
+func begin():
+	var now=Engine.get_frames_drawn()
+	if now==_frame:return
+	_frame=now
+	clear_layer()
+
+func clear_layer():
+	_rows.clear()
+	last_box=Rect2()
+	last_terms=[]
+
+func record(p,face:Font,origin:Vector2,text:String,px:int,color:Color,marks:Array,start:int,id:String,card:Rect2):
+	# Preserve the line's original origin and fitted font size. The same
+	# boundaries are used by the desktop and native-size device painters.
+	var cursor=0
+	var native=p.pocket and absf(p.ink_plane.x.y)<=.0001
+	for mark in marks:
+		var lo=maxi(mark[0]-start,0)
+		var hi=mini(mark[1]-start,text.length())
+		if lo>=hi:continue
+		if lo>cursor:
+			p.draw_string(face,origin+Vector2(p._width(text.left(cursor),px),0),text.substr(cursor,lo-cursor),HORIZONTAL_ALIGNMENT_LEFT,-1,px,color)
+		var at=origin+Vector2(p._width(text.left(lo),px),0)
+		var part=text.substr(lo,hi-lo)
+		p.draw_string(face,at,part,HORIZONTAL_ALIGNMENT_LEFT,-1,px,INK)
+		var box=Rect2(at-Vector2(0,face.get_ascent(px)),Vector2(p._width(part,px),face.get_height(px)))
+		if native:box=p.ink_plane.affine_inverse()*box
+		_rows.append([id,card,Rect2(box.position-card.position,box.size),mark[2]])
+		cursor=hi
+	if cursor<text.length():
+		p.draw_string(face,origin+Vector2(p._width(text.left(cursor),px),0),text.substr(cursor),HORIZONTAL_ALIGNMENT_LEFT,-1,px,color)
+
+func pointed(p,id:String,card:Rect2)->String:
+	if p.get("_touch_mode")==true or not p.hover(card):return ""
+	var local=p.mouse-card.position
+	for row in _rows:
+		if row[0]==id and row[1].is_equal_approx(card) and row[2].has_point(local):return row[3]
+	return ""
+
+func _label_width(p,keys:Array)->float:
+	var width=99.
+	for word in keys:
+		width=maxf(width,ceilf(maxf(p._width(word,24),p.brush_font.get_string_size(word,HORIZONTAL_ALIGNMENT_LEFT,-1,24).x))+4.)
+	return width
+
+func _heights(p,keys:Array,width:float)->Array:
+	var heights=[]
+	var body=width-49.-_label_width(p,keys)
+	var gap=13. if keys.size()>=5 else 17.
+	for word in keys:
+		heights.append(maxf(55.,p.lines_for(TERMS[word],body,22).size()*30.+gap))
+	return heights
+
+func sheet(p,keys:Array,area:Rect2):
+	if keys.is_empty():return
+	var heights=_heights(p,keys,area.size.x)
+	var height=heights.reduce(func(a,b):return a+b,18.)
+	var r=Rect2(area.position+Vector2(0,(area.size.y-height)*.5),Vector2(area.size.x,height))
+	last_box=r
+	last_terms=keys.duplicate()
+	p.box(r.grow(3),Color("080f18c0"),Color.TRANSPARENT,14)
+	p.box(r,BASE,Color("c19059"),12,2)
+	p.box(r.grow(-6),Color.TRANSPARENT,Color("9c754666"),8,1)
+	var y=r.position.y+9
+	var label_width=_label_width(p,keys)
+	for j in keys.size():
+		var row=Rect2(r.position.x+18,y,r.size.x-36,heights[j])
+		if j>0:p.line(row.position,Vector2(row.end.x,row.position.y),Color("e4be7c4d"),1.)
+		p.txt(Rect2(row.position,Vector2(label_width,row.size.y)),keys[j],24,GOLD,1,true)
+		p.wrap(row.grow_individual(-label_width-13.,0,0,0),TERMS[keys[j]],22,PAPER)
+		y+=row.size.y
+
+func _popup_rect(p,keys:Array,card:Rect2,hand:bool)->Rect2:
+	var width=353.+_label_width(p,keys)
+	var height=_heights(p,keys,width).reduce(func(a,b):return a+b,18.)
+	var bottom=minf(HAND_BOTTOM,card.position.y-18)
+	# Grow across the open space between the two HUD rails before trying
+	# to place a tall sheet above a raised card. Keep the text size fixed.
+	while hand and height>bottom-HAND_TOP and width<p.w-840.:
+		width=minf(width+60.,p.w-840.)
+		height=_heights(p,keys,width).reduce(func(a,b):return a+b,18.)
+	var x=card.get_center().x-width*.5
+	var y=card.get_center().y-height*.5
+	var right=card.end.x+20
+	var left=card.position.x-width-20
+	if hand:
+		# Leave the hand, the stamp rail and the drag boundary free.
+		y=bottom-height
+		x=clampf(x,420.,p.w-width-420.)
+	elif right+width<=p.w-22 and (left<22 or card.get_center().x<p.w*.5):
+		x=right
+	elif left>=22:x=left
+	elif card.position.y>height+40:y=card.position.y-height-16.
+	else:y=card.end.y+16.
+	return Rect2(clampf(x,16.,p.w-width-16.),clampf(y,HAND_TOP if hand else 86.,p.h-height-16.),width,height)
+
+func popup(p,keys:Array,card:Rect2,hand:bool=false):
+	if keys.is_empty():return
+	sheet(p,keys,_popup_rect(p,keys,card,hand))
+
+func peek(p,center_y:float)->bool:
+	if p.get("_touch_mode")==true:return false
+	for row in _rows:
+		if p.hover(row[1]) and row[2].has_point(p.mouse-row[1].position):
+			# In a gallery, use the space above the cards. The next card
+			# and all its purchase / selection controls stay visible.
+			var width=clampf(p._width(TERMS[row[3]],22)+_label_width(p,[row[3]])+75.,552.,968.)
+			var left=clampf(row[1].get_center().x-width*.5,126.,p.w-width-126.)
+			sheet(p,[row[3]],Rect2(left,center_y-37,width,74))
+			return true
+	return false

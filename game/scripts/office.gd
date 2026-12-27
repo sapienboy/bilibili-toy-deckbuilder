@@ -15,7 +15,7 @@ const SEALS=[Color("9c3225"),Color("155961"),Color("735181")]
 const MARKS=["归","海","灯"]
 const REELS=[
 	["十三年前，照潮城发大水。槐花街沉下去的时候，卖粥的老梁还在扯着嗓子吆喝。","那夜，活下来的人挨个儿往蓝信箱塞信。写下哪桩伤心事，吹熄心灯，就能忘了哪一桩。","今夜，箱口挤出三封退信。你还没拆，屋里忽然响起一声吆喝。\n“滚烫的粥哎——”"],
-	["一纸发黄的寄存公约贴上船舷。水底那轮月亮眨了一下。\n你低头，正对上鲸的眼睛。","鲸使劲往上游。系在它身上的万盏心灯，跟着往上挪了一寸。\n浪一打，又沉了下去。","公约末尾的浓墨叫雨冲开了。第七条，底下有鲸的鳍印。\n“受寄者若不堪其重，得退。凡同舟者，共担之。”"],
+	["雨下了一路，那只小纸船也跟了一路。\n你拿桨轻轻一拨，一纸发黄的寄存公约贴上了船舷。","鲸使劲往上游。系在它身上的万盏心灯，跟着往上挪了一寸。\n浪一打，又沉了下去。","公约末尾的浓墨叫雨冲开了。第七条，底下有鲸的鳍印。\n“受寄者若不堪其重，得退。凡同舟者，共担之。”"],
 	["第四封信终于送到了。鲸给城里人写了一张借条。\n“借一夜好睡。夜里若是魇住了，烦请哪位摇醒我。”","最先按手印的是个卖粥的老汉。\n“寅时到卯时归我。横竖得起来熬粥。”","@","那夜，鲸做了十三年来头一个自己的梦。它游进槐花街，两边人家把屋檐往上托了托，好让它的双鳍也能过去。","“粥里搁葱么？”\n鲸想了好半天。还从来没人问过它的口味呢。“多搁些。”"]
 ]
 const AFTER=[
@@ -132,7 +132,7 @@ func _relics(p,r):
 		var box=Rect2(x+(i%cols)*w,y+floori(i/float(cols))*81,w-5,74 if tall else 54)
 		_chip(p,box,Tide.ZONES[i].name,"office_sea",i,z==i)
 	y+=185 if tall else 65
-	p.txt(Rect2(x,y,width,50),"入匣 %d / 18 件    ·    每位守门人留一件"%pool.size(),27 if tall else 25,Indigo,0,true)
+	p.txt(Rect2(x,y,width,50),"首胜入匣 %d / 18 件    ·    四人共用"%pool.size(),27 if tall else 25,Indigo,0,true)
 	y+=68 if tall else 54
 	var step=(r.end.y-y-(143 if tall else 58))/3.0
 	for i in 3:
@@ -149,12 +149,12 @@ func _relics(p,r):
 		p.brush(Rect2(text.position.x,text.position.y+(14 if tall else 5),text.size.x-125,54),p.book.enemy(boss).name,36 if tall else 32,Ink,0)
 		if open:
 			var item=p.book.relic(id)
-			p.txt(Rect2(text.position.x,text.position.y+(69 if tall else 53),text.size.x-122,41),item.name,29 if tall else 24,Rust,0,true)
+			p.txt(Rect2(text.position.x,text.position.y+(69 if tall else 53),text.size.x-122,41),item.name+"   ·   "+item.rarity,29 if tall else 24,item.ink,0,true)
 			p.wrap(Rect2(text.position.x,text.position.y+(115 if tall else 91),text.size.x-135,88 if tall else 40),item.text,25 if tall else 22,Ink,0)
 			p.relic_art(Rect2(area.end.x-119,middle-54,108,108),id)
 			p.hit(area.grow(-4),"relic_detail",id)
 		else:
-			p.wrap(Rect2(text.position.x,text.position.y+(74 if tall else 51),text.size.x-133,103 if tall else 73),p.book.enemy(boss).trait,25 if tall else 22,Gray)
+			p.wrap(Rect2(text.position.x,text.position.y+(74 if tall else 51),text.size.x-133,103 if tall else 73),"还没收到这位守门人的信物。",25 if tall else 22,Gray)
 			p.panels._seal(p,Vector2(area.end.x-63,middle),39,"封",Gray)
 	y+=step*3
 	p.line(Vector2(x,y),Vector2(x+width,y),LINE,1.5)
@@ -241,8 +241,9 @@ func _receipt(p):
 			var len_=minf(cw*.71,194)
 			var image=Rect2(center-Vector2(len_*.5,len_*.5+28),Vector2.ONE*len_)
 			p.relic_art(image,relic)
-			p.txt(Rect2(area.position.x,image.end.y+8,cw,51),p.book.relic(relic).name,27,Rust,1,true)
-			label="共用信物"
+			var token=p.book.relic(relic)
+			p.txt(Rect2(area.position.x,image.end.y+8,cw,51),token.name,27,token.ink,1,true)
+			label=token.rarity+"信物"
 			p.hit(area,"relic_detail",relic)
 		p.txt(Rect2(area.position.x,area.end.y+2,cw,43),label,25 if tall else 22,Indigo,1,true)
 	var foot=sheet.end.y-(297 if tall else 150)
@@ -289,6 +290,45 @@ func _puzzle(p):
 	p.wrap(Rect2(x,y+10,w,142 if tall else 75),txt,29 if tall else 23,Rust if p.puzzle_sent else Gray,1)
 	p.panels._ribbon(p,Rect2(p.w*.5-193,a.end.y-(154 if tall else 116),386,100 if tall else 76),"交给鲸","deliver",-1,true,not result.is_empty(),38)
 
+# 雨只落在第二幅。水纹跟着画里的灯影和日光，不跨进窗框、纸船和前景。
+func _current(p,pic:Rect2,i:int):
+	if p.portrait:
+		return
+	var tide=p.t
+	if i==0:
+		for k in 12:
+			var pt=pic.position+pic.size*Vector2(.33+.375*fposmod(k*.37,1.)+.008*cos(tide*.35+k),.13+.4*fposmod(k*.651,1.)+.042*sin(tide*.54+4*k))
+			var glow=maxf(0.,sin(k*13+tide*.94))
+			p.dot(pt,5,Color("efa045",.084*glow))
+			p.dot(pt,1.+k%3*.37,Color("ffea89",.84*glow))
+	elif i==1:
+		for k in 62:
+			var u=fposmod(.377*k-tide*(.078+.006*(k%7)),1.)
+			var v=fposmod(k*.618+tide*(.91+.068*(k%7)),1.)
+			var pt=pic.position+Vector2(u,v)*(pic.size-Vector2(14,50))
+			var drop=Vector2(-8,28+8*(k%3))
+			p.line(pt+Vector2(11,0),pt+Vector2(11,0)+drop,Color("c1dbf0",.13*sin(v*PI)),1.15)
+		for k in 14:
+			var age=fposmod(k*.52+tide*(.82+.04*(k%9)),1.)
+			var water=pic.position+pic.size*Vector2(.405+.559*fposmod(.237*k,1.),.512+.421*fposmod(.624*k,1.))
+			var a=Vector2(19.,3.8)*sqrt(age)
+			var pts=PackedVector2Array()
+			for j in 15:
+				pts.append(water+Vector2.from_angle(j*.43+k)*a)
+			p.draw_polyline(pts,Color("dcf3ff",.42*pow(1.-age,1.7)),1.12,true)
+	var axis=[.615,.233,.55][i]
+	var horizon=[.727,.702,.595][i]
+	for k in 27:
+		var depth=fposmod(k*.381,1.)
+		var phase=tide*(2.1+k%4*.39)+k*51.
+		var ux=axis+(.026+.043*depth)*sin(7.31*k)+.006*sin(phase*.36)
+		var uy=horizon+(.87-horizon)*depth+.004*cos(phase*.91)
+		var spot=pic.position+pic.size*Vector2(ux,uy)
+		var light=maxf(sin(phase),0.)
+		var half=Vector2(1.+(6.2+k%3*1.8)*light*depth,sin(k*5.21+phase*.44)*depth)
+		var glint=Color("ffca84" if i==0 else "fff4b8",[.31,.46,.52][i]*light)
+		p.line(spot-half,spot+half,glint,.9+depth*.96)
+
 func _reel(p):
 	var tall=p.portrait
 	var i=p.reel_id
@@ -300,20 +340,11 @@ func _reel(p):
 	var full=Rect2(0,0,p.w,p.h)
 	p.draw_rect(full,Color("05101b"))
 	var pic=Rect2(0,271,900,703) if tall else Rect2(0,90,1600,532)
-	var crop=[[.1,.59,.88],[.32,.63,.78],[.1,.55,.2,.75,.51]][i][f] if tall else .5
+	var crop=[[.65,.12,.055],[.072,.382,.21],[.91,.48,.038,.73,.52]][i][f] if tall else .5
 	p.picture(pic,"cinema",i,1,3,false,3,Color.WHITE,Vector2(crop,.5))
 	p.shade(Rect2(0,pic.end.y-141,p.w,141),Color("03112200"),Color("03112297"))
-	p.sparks(pic,.9)
 	if p._motion:
-		if i==1:
-			for j in 73:
-				var pt=pic.position+Vector2(fposmod(.377*j-p.t*.023,1.0),fposmod(j*.618+p.t*(.39+.03*(j%11)),1.0))*(pic.size-Vector2(17,59))
-				p.line(pt+Vector2(14,0),pt+Vector2(3,39+10*(j%3)),Color("94d5f646"),1.1)
-		else:
-			for j in 4:
-				var ux=fposmod(p.t*.061+j*.239,.99)
-				var at=pic.position+pic.size*Vector2(ux,.51-.36*ux+.079*sin(ux*8+j*42))
-				p.panels._bird(p,at,.8+.27*(j%3),-.31)
+		_current(p,pic,i)
 	p.line(pic.position,Vector2(pic.end.x,pic.position.y),HONEY,1.5)
 	p.line(Vector2(0,pic.end.y),pic.end,HONEY,1.5)
 	p.brush(Rect2(43,60 if tall else 6,p.w-286,141 if tall else 76),title,52 if tall else 43,LETTER,0)

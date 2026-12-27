@@ -17,7 +17,7 @@ exe = BUILD / (name + ".exe")
 with ZipFile(windows, "w", ZIP_DEFLATED, compresslevel=8) as z:
     z.write(exe, exe.name)
     z.write(BUILD / (name + ".ico"), name + ".ico")
-    z.writestr("值夜须知.txt", ("鲸落邮局  " + version + "\r\n\r\n请先解压到常用的文件夹，再打开 WhalefallPost.exe。\r\n若想留盏灯在桌面，右键点它，选择发送到桌面快捷方式。\r\n\r\nF11 切换全屏。航行中 F5 快存，F9 读回。暂停时另有三本手动存档。\r\n存档在 %APPDATA%\\WhalefallPost，和这个文件夹分开保管。\r\n制作与许可请在邮局首页打开设置查看。\r\n").encode("utf-8-sig"))
+    z.writestr("值夜须知.txt", ("鲸落邮局  " + version + "\r\n\r\n请先解压到常用的文件夹，再打开 WhalefallPost.exe。\r\n若想留盏灯在桌面，右键点它，选择发送到桌面快捷方式。\r\n\r\nF11 切换全屏。航行中 F5 快存，F9 读回。暂停时另有三本手动存档。\r\n打到一半，点暂停回邮局。想接着打就选「继续战斗」，想换个打法就选「从头再战」。\r\n存档在 %APPDATA%\\WhalefallPost，和这个文件夹分开保管。\r\n制作与许可请在邮局首页打开设置查看。\r\n").encode("utf-8-sig"))
 shutil.copyfile(BUILD / (name + "-Toy.zip"), web)
 for archive in (windows, web):
     with ZipFile(archive) as z:

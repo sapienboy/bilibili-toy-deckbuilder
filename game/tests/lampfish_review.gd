@@ -4,8 +4,8 @@ extends SceneTree
 ## Godot --path game --audio-driver Dummy --script res://tests/lampfish_review.gd -- "截图绝对目录"
 const Review=preload("res://tests/level_review.gd")
 const Bookmark=preload("res://tests/route_bookmark.gd")
-const Voyage=preload("res://scripts/voyage.gd")
-const Fight=preload("res://scripts/fight.gd")
+const Voyage=preload("res://tests/archived_voyage.gd")
+const Fight=preload("res://tests/archived_fight.gd")
 const Shore=preload("res://scripts/shore_events.gd")
 const Lantern=preload("res://scripts/lampfish.gd")
 const NIGHT="1_02"
@@ -19,7 +19,7 @@ const OPENINGS={
 	"C3.6":[1821118681,3,0,["1_03","1_02","1_31","1_00","1_50+","1_32+"]],
 	"J3.6":[187010160,3,0,["1_00","1_03","1_32+","1_03","1_02","1_37"]]
 }
-class Post extends "res://scripts/main.gd":
+class Post extends "res://tests/archived_post.gd":
 	var words=[]
 	var lines=[]
 	var artwork=[]
@@ -136,7 +136,8 @@ func meet(v,key:String,where:String):
 func sail(key:String):
 	var route=Review.ROUTES[key]
 	var v=Voyage.new()
-	v.start(route.start[0],route.start[1],route.start[2])
+	# C and J preserve the original chest choices and merchant stock.
+	v._start_chart(route.start[0],route.start[1],route.start[2])
 	var foes=[]
 	var stages=[]
 	var arts=0

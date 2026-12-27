@@ -2,6 +2,7 @@ extends RefCounted
 ## A bookcloth catalogue, loose case files and the purser's log.
 ## Only draw and register targets here. All modal navigation belongs to Main.
 const Reliquary = preload("res://scripts/reliquary.gd")
+const Mist = preload("res://scripts/mist_chart.gd")
 const Case = preload("res://scripts/guild_skin.gd")
 const Words=preload("res://scripts/foundation.gd")
 const TABS = ["卡牌",Words.KEEPSAKE,"敌人","档案","邮戳",Words.CORRESPONDENCE]
@@ -276,7 +277,7 @@ func paint(p):
 	_title(p)
 	match p.cat_tab:
 		0: _cards(p)
-		1: _relics(p,range(p.book.RELICS.size()+Reliquary.ITEMS.size()),false)
+		1: _relics(p,_catalog_relics(p),false)
 		2: _foes(p)
 		3: _tale(p)
 		4: _stamps(p)
@@ -319,6 +320,7 @@ func _closed_card(p,r:Rect2,hero:int,index:int)->void:
 	p.brush(Rect2(face.position.x+12,face.end.y-56,face.size.x-24,42),p.v.region(region).name,34,WHITE)
 
 func _cards(p):
+	p.cards.terms.clear_layer()
 	var tall=p.portrait
 	var active=int(p.cat_hero)
 	var chosen=int(p.cat_rank)
@@ -387,10 +389,31 @@ func _cards(p):
 		_seal(p,Vector2(p.w*.5,p.h*.56),62,"空")
 		p.txt(Rect2(52,p.h*.56+75,p.w-104,65),"没有符合条件的牌，试试选择「全部」。",29,SILVER)
 	_pager(p,p.h-(64 if tall else 76),page,ceili(count/float(per)),"catalog_page",p.w*.5)
+	if count>0:p.cards.terms.peek(p,312)
 
 
 func relic_page_size(p)->int:
 	return 6 if p.portrait else 8
+
+func _catalog_relics(p)->Array:
+	var items=range(Reliquary.Gifts.LIMIT)
+	# 沿途朋友送来的物件，收到才装订。不替未曾相遇的人留空页。
+	for id in range(Reliquary.Gifts.LIMIT,Words.RELICS):
+		if p.relic_open(id):items.append(id)
+	return items
+
+func _relic_visible(p,id:int)->bool:
+	if id<0 or id>=Words.RELICS:return false
+	# A voyage restored from another profile can carry an object the local
+	# catalogue has never recorded. Reveal that object, not its whole set.
+	if p.screen=="run":
+		if id in p.v.d.get("relics",[]):return true
+		# 跨设备续航时，首胜收条可能还留在上一台。只准看摊开的三件。
+		var reward=p.v.d.get("page",{})
+		if Reliquary.Gifts.valid(id) and reward.get("kind")=="relic" and reward.get("source")=="boss" and reward.get("enemy")==Reliquary.keeper(id):
+			for offered in reward.get("options",[]):
+				if offered.get("relic",-1)==id:return true
+	return id<Words.COMMON_RELICS or (p.has_method("relic_open") and p.relic_open(id))
 
 func _relics(p,items,owned:bool):
 	var tall=p.portrait
@@ -409,27 +432,35 @@ func _relics(p,items,owned:bool):
 	for i in mini(per,items.size()-page*per):
 		var row=floori(float(i)/columns)
 		var id=int(items[page*per+i])
-		var open=owned or id<60 or (p.has_method("relic_open") and p.relic_open(id))
+		var open=_relic_visible(p,id)
 		var item=p.book.relic(id) if open else {}
 		var target=Rect2(r.position.x+spacing+(i%columns)*(width+spacing),r.position.y+23+row*step,width,step-1)
 		var center=target.get_center()
 		var art=Rect2(target.position.x+5,center.y-edge*.5,edge,edge)
 		if open:p.relic_art(art,id)
 		else:
-			var keeper=Reliquary.KEEPERS[id-60]
-			var name=p.book.enemy(keeper).name
-			item={"name":"守门人的密匣","text":"首次击退「"+name+"」后解锁。"}
-			p.scene_art(art,_foe_region(p,keeper))
-			p.draw_rect(art,Color(NAVY,.61))
+			item={"name":"守门人的密匣","text":"打赢相应的守门人，才可查阅。"}
+			p.draw_rect(art,NAVY)
 			_seal(p,art.get_center(),edge*.33,"封")
 		_trim_photo(p,art)
+		if open:
+			var ribbon=Rect2(art.get_center().x-32,art.end.y-24,64,29)
+			p.box(ribbon,Color("201825"),item.color,4.,1.4)
+			p.txt(ribbon,item.rarity,20,item.color,1,true)
 		var x=art.end.x+22
 		var line_w=target.end.x-x-4
 		var hover=open and p.hover(target)
-		p.brush(Rect2(x,target.position.y+6,line_w-82,step*.43),item.name,39 if tall else 35,WINE if hover else DARK,0)
 		var owner=p.book.hero(floori((id-36)/6.0)).name if id>=36 and id<60 else ""
-		if id>=60:owner="首领" if open else "待启"
-		p.txt(Rect2(target.end.x-80,target.position.y+8,72,step*.39),owner if owner!="" else "%02d"%(id+1),23,WINE,2)
+		var tag=72
+		if id>=Reliquary.Gifts.LIMIT:
+			owner="奇遇"
+		elif id>=Words.COMMON_RELICS:
+			owner="待启"
+			if open:
+				owner=p.book.enemy(Reliquary.keeper(id)).name+(" · 专属" if Reliquary.Gifts.valid(id) else " · 首胜")
+				tag=196
+		p.brush(Rect2(x,target.position.y+6,line_w-tag-10,step*.43),item.name,39 if tall else 35,WINE if hover else DARK,0)
+		p.txt(Rect2(target.end.x-tag-8,target.position.y+8,tag,step*.39),owner if owner!="" else "%02d"%(id+1),23,WINE,2)
 		var y=target.position.y+step*.46
 		p.wrap(Rect2(x,y,line_w,target.end.y-y-10),item.text,26 if tall else 23,PENCIL)
 		if row<rows-1:
@@ -443,6 +474,9 @@ func _relics(p,items,owned:bool):
 		p.txt(Rect2(r.position.x,r.get_center().y+55,r.size.x,64),"沿途取得的信物会收在这里。",29,PENCIL)
 	var cy=p.h-(150 if tall else 110) if owned else p.h-66
 	_pager(p,cy,page,ceili(items.size()/float(per)),"overlay_page" if owned else "catalog_page",p.w*.5)
+	if not tall and not items.is_empty():
+		var label="随身 %d 件"%items.size() if owned else "信物 %d 至 %d  /  共 %d 件"%[page*per+1,mini((page+1)*per,items.size()),items.size()]
+		p.txt(Rect2(48 if not owned else 149,cy-27,284 if not owned else 188,54),label,22,HONEY)
 
 func _boss(p,id:int)->bool:
 	return p.book.is_boss(id) if p.book.has_method("is_boss") else id in range(11,17)
@@ -477,6 +511,7 @@ func _populate_foes(p):
 
 func _foes(p):
 	_populate_foes(p)
+	var known=p.Registry.snapshot(p._record,0).bosses
 	var tall=p.portrait
 	var per=4 if tall else 3
 	var page=_page_index(p.cat_page,_bestiary.size(),per)
@@ -488,6 +523,7 @@ func _foes(p):
 		var position=page*per+j
 		var item=_bestiary[position]
 		var id=item.id
+		var open=item.role!=0 or id in known
 		var foe=p.book.enemy(id)
 		var map_id=item.region
 		var extra=(per-last)*extent*.5
@@ -501,18 +537,20 @@ func _foes(p):
 			var tab=Rect2(art.end.x-113,art.end.y-49,106,42)
 			p.box(tab,Color("091527eb"),HONEY if p.hover(core) else BRASS,6)
 			p.txt(tab,"听潮室",23,HONEY,1,true)
-			p.hit(core,"listen",id)
+			p.hit(core.grow(-1),"listen",id)
 		var left=art.end.x+19 if tall else art.position.x
 		var width=core.end.x-left-7 if tall else art.size.x
 		var y=core.position.y+20 if tall else art.end.y+12
 		var role=["守门人","精英","生灵"][item.role]+"  ·  "+p.v.region(map_id).name
-		if str(foe.get("skill",""))!="":role+="  ·  "+foe.skill
+		if open and str(foe.get("skill",""))!="":role+="  ·  "+foe.skill
 		p.txt(Rect2(left,y,width,36),role,24 if tall else 21,WINE if item.role==0 else JADE)
-		var second=str(foe.get("phase2",""))
+		var second=str(foe.get("phase2","")) if open else ""
 		var title_h=69 if tall or second=="" else 55
 		p.brush(Rect2(left,y+36,width,title_h),foe.name,43 if tall else 42,DARK)
 		_rule(p,Rect2(left+width*.21,y+title_h+36,width*.58,12),Color(PENCIL,.62))
-		if second!="":
+		if not open:
+			p.wrap(Rect2(left+4,y+128,width-8,112 if tall else 74),"打赢这位守门人，招式就记在这里。",26 if tall else 23,PENCIL,1)
+		elif second!="":
 			var guide=foe.get("counter",foe.trait)
 			p.wrap(Rect2(left+4,y+title_h+49,width-8,66 if tall else 53),guide,25 if tall else 22,PENCIL,1)
 			var onset=y+(192 if tall else 162)
@@ -655,8 +693,8 @@ func _overlay_header(p,r:Rect2,title:String,hero:int=-1):
 		_rule(p,Rect2(cx-433,r.position.y+49,273,10),Color(BRASS,.65))
 		_rule(p,Rect2(cx+160,r.position.y+49,271,10),Color(BRASS,.65))
 
-const NOTE_PICTURES=["鲸落邮局 · 夜航","阿翎的燕尾斩","刃、潮、星","阿翎、钟伯、砚璃、橘九","钟伯的破晓铁舟","折帆集","无昼钟庭","鲸骨星海 · 星骨鲸","柜台上的鲸印","碎镜伶人、白面武生、灯水母","阿翎的出征鼓","信箱蟹的潮信"]
-const NOTE_TOPICS=["出海","出牌","集戳","战技","寄信","选牌","海图","来信","存档","瞄准","能力","截信"]
+const NOTE_PICTURES=["鲸落邮局 · 夜航","阿翎的燕尾斩","刃、潮、星","阿翎、钟伯、砚璃、橘九","钟伯的破晓铁舟","折帆集","无昼钟庭","鲸骨星海 · 星骨鲸","柜台上的鲸印","碎镜伶人、白面武生、灯水母","阿翎的出征鼓","钟伯的撞角"]
+const NOTE_TOPICS=["出海","出牌","集戳","战技","寄信","选牌","海图","来信","存档","瞄准","能力","留手"]
 
 func _notes_index(p,r:Rect2):
 	var tall=p.portrait
@@ -713,23 +751,12 @@ func _help(p,r:Rect2):
 		p.shade(art,Color("#071929cc"),Color("#07183150"))
 		var edge=art.size.y*.78
 		p.draw_texture_rect(preload("res://assets/whale_seal.png"),Rect2(art.get_center()-Vector2.ONE*edge*.5,Vector2.ONE*edge),false)
-	elif j==11:
-		p.scene_art(art,0)
-		p.draw_rect(art,Color("07162577"))
-		var c=art.get_center()
-		var edge=art.size.y*.76
-		var at=Vector2(c.x+art.size.x*.23,c.y-9)
-		p.enemy_art(Rect2(at-Vector2.ONE*edge*.5,Vector2.ONE*edge),0)
-		var start=Vector2(c.x-art.size.x*.25,c.y)
-		p.draw_dashed_line(start+Vector2(66,0),c+Vector2(23,0),HONEY,3,10)
-		_print(p,"letter",Rect2(start-Vector2(89,63),Vector2(178,126)))
-		p.cards.stamp(p,start+Vector2(0,18),41,1)
-	elif j==10:
-		p.scene_art(art,1)
+	elif j in [10,11]:
+		p.scene_art(art,1 if j==10 else 0)
 		p.draw_rect(art,Color("0a163ab5"))
 		var cx=art.get_center()
 		var size=minf(215,art.size.y*.57)
-		p.cards.paint(p,"0_27",Rect2(cx.x-size*.5,cx.y-size*.71,size,size*1.42))
+		p.cards.paint(p,"0_27" if j==10 else "1_03",Rect2(cx.x-size*.5,cx.y-size*.71,size,size*1.42))
 	elif j==9:
 		p.scene_art(art,2)
 		p.draw_rect(art,Color("0c153780"))
@@ -753,6 +780,7 @@ func _help(p,r:Rect2):
 	_pager(p,r.end.y-69,j,MANUAL.size(),"overlay_page",r.get_center().x)
 
 func _deck(p,r:Rect2):
+	p.cards.terms.clear_layer()
 	var tall=p.portrait
 	var deck=p.v.d.deck
 	var per=9 if tall else 10
@@ -785,8 +813,10 @@ func _deck(p,r:Rect2):
 		p.hit(card,"my_card",n)
 	if deck.is_empty():p.txt(r,"邮袋空了",28,SILVER)
 	_pager(p,r.end.y-64,page,ceili(deck.size()/float(per)),"overlay_page",cx)
+	if not deck.is_empty():p.cards.terms.peek(p,91)
 
 func _compare(p,r:Rect2):
+	p.cards.terms.clear_layer()
 	var base=p.cat_item.trim_suffix("+")
 	var data=p.book.card(base)
 	var owner=p.book.hero(data.hero).name
@@ -799,32 +829,41 @@ func _compare(p,r:Rect2):
 			p.txt(Rect2(r.position.x+40,r.position.y+92,r.size.x-80,49),note,31 if tall else 27,Color("#8de4e0"))
 			subtitle=""
 	p.txt(Rect2(r.position.x+40,r.position.y+95,r.size.x-80,43),subtitle,25,SILVER)
-	var offset=285 if not tall else 0
-	var art=Vector2(380,528) if tall else Vector2(389,547)
+	var art=Vector2(365,514)
+	var first=r.position.x+55
+	var terms=p.cards.terms
+	var keys=terms.words(data)
+	for word in terms.words(p.book.card(base+"+")):
+		if word not in keys:keys.append(word)
+	var focus=""
 	for i in 2:
-		var x=cx+(-offset if i==0 else offset)-art.x*.5
-		var y=r.position.y+(198+i*622 if tall else 215)
+		var x=first+i*456
+		var y=r.position.y+220
 		var cr=Rect2(Vector2(x,y),art)
 		var title="原始" if i==0 else "升级后"
 		var ink=WHITE if i==0 else Color("#9fe5c9")
 		p.brush(Rect2(x,y-62,art.x,56),title,37,ink)
 		_rule(p,Rect2(x,y-40,art.x*.29,10),Color(ink,.62))
 		_rule(p,Rect2(x+art.x*.71,y-40,art.x*.29,10),Color(ink,.62))
-		p.cards.paint(p,base+("+" if i==1 else ""),cr)
-		if preload("res://scripts/reply.gd").marked(data):
-			var face=p.book.card(base+("+" if i==1 else ""))
-			var alt="回函 · 付2血，"+preload("res://scripts/reply.gd").label(face)
-			p.txt(Rect2(cr.position.x-52,cr.end.y+3,cr.size.x+104,34),alt,23,HONEY)
-	if not tall:
-		_seal(p,Vector2(cx,r.get_center().y+62),51,"升")
-	else:
-		_seal(p,Vector2(cx+260,r.get_center().y+12),46,"升")
+		var id=base+("+" if i==1 else "")
+		p.cards.paint(p,id,cr)
+		var term=terms.pointed(p,id,cr)
+		if term!="":focus=term
+	_seal(p,Vector2(first+410,r.get_center().y+62),36,"升")
+	var column=Rect2(first+865,r.position.y+216,435,522)
+	p.brush(Rect2(column.position.x,column.position.y-62,column.size.x,56),"牌上用语",35,HONEY)
+	terms.sheet(p,[focus] if focus!="" else keys,column)
 
 func _relic_detail(p,r:Rect2):
 	var id=p._relic_id
-	var item=p.book.relic(id)
 	var tall=p.portrait
 	var page=r.grow_individual(-45,-118,-45,-61)
+	if not _relic_visible(p,id):
+		_paper(p,page,not tall,2)
+		_seal(p,page.get_center()-Vector2(0,53),57,"封")
+		p.txt(Rect2(page.position.x,page.get_center().y+42,page.size.x,64),"还没收到这件信物。" if id>=Reliquary.Gifts.LIMIT else "打赢相应的守门人，才可查阅。",29,PENCIL)
+		return
+	var item=p.book.relic(id)
 	_paper(p,page,not tall,2+id)
 	var side=361 if tall else 384
 	var photo=Rect2(page.get_center().x-side*.5,page.position.y+87,side,side) if tall else Rect2(page.position+Vector2(127,94),Vector2(side,side))
@@ -832,12 +871,19 @@ func _relic_detail(p,r:Rect2):
 	_trim_photo(p,photo)
 	_seal(p,photo.end-Vector2(19,26),56,"藏")
 	var owner=p.book.hero(floori((id-36)/6.0)).name+"专属" if id>=36 and id<60 else "四人通用"
-	if id>=60:owner=p.book.enemy(Reliquary.KEEPERS[id-60]).name+"信物"
-	p.txt(Rect2(photo.position.x,photo.end.y+20,photo.size.x,65),"失物簿 %02d    /    "%(id+1)+owner,24,PENCIL)
+	if id>=Reliquary.Gifts.LIMIT:
+		owner="奇遇"
+		p.txt(Rect2(photo.position.x-22,photo.end.y+83,photo.size.x+44,43),"沿途结识的朋友送给你的。",23,PENCIL)
+	elif id>=Words.COMMON_RELICS:
+		var gift=Reliquary.Gifts.valid(id)
+		owner=p.book.enemy(Reliquary.keeper(id)).name+("专属" if gift else "首胜")
+		var source="只有打赢这位守门人，才有机会领到。" if gift else "下趟起，四人都有机会领到。"
+		p.txt(Rect2(photo.position.x-22,photo.end.y+83,photo.size.x+44,43),source,23,PENCIL)
+	p.txt(Rect2(photo.position.x,photo.end.y+20,photo.size.x,65),item.rarity+"  ·  "+owner,25,item.ink)
 	var x=page.position.x+64 if tall else page.get_center().x+56
 	var width=page.end.x-x-52
 	var y=photo.end.y+123 if tall else page.position.y+87
-	p.brush(Rect2(x,y,width,94),item.name,59,WINE)
+	p.brush(Rect2(x,y,width,94),item.name,59,item.ink)
 	p.wrap(Rect2(x,y+114,width,164),item.text,34 if tall else 29,DARK,1)
 	_rule(p,Rect2(x+25,y+293,width-50,13),Color(SEAL,.55))
 	var note=Reliquary.fragment(id) if id>=24 else p.v.fragment(id)
@@ -847,11 +893,6 @@ func _list(p,r:Rect2,is_log:bool):
 	var tall=p.portrait
 	var state={} if is_log else p.fight.view()
 	var entries=p.v.d.journal.duplicate() if is_log else state.buffs.duplicate()
-	if not is_log and int(state.get("tide_bursts",0))>0:
-		for index in entries.size():
-			if entries[index].contains(str(state.get("tide_name","潮汐"))):
-				entries[index]+=" 本战已发动%d次。"%state.tide_bursts
-				break
 	if is_log:entries.reverse()
 	var per=(13 if tall else 9) if is_log else (9 if tall else 7)
 	var page=_page_index(p.overlay_page,entries.size(),per)
@@ -877,30 +918,30 @@ func _list(p,r:Rect2,is_log:bool):
 	_pager(p,r.end.y-63,page,ceili(entries.size()/float(per)),"overlay_page",r.get_center().x)
 
 func _port(p,r:Rect2):
-	var port=p.port_tip
-	var subject=port.desc.split(" · ")[0]
+	# 旧档的泊位可能还留有敌阵和招式。预览永远与海图共用同一份可见内容。
+	var port=Mist.visible(p.port_tip)
 	var desc=port.desc
+	if desc.is_empty():
+		desc={
+			"fight":"靠岸后，看看这回是谁拦船。",
+			"elite":"靠岸后再看对手。打赢了，选牌时至少一张史诗或传说。",
+			"event":"靠岸听一听。若不想插手，也可以悄悄离开。",
+			"camp":"在这里歇一歇，整顿行装。",
+			"shop":"用邮贝添置行装。",
+			"chest":"靠岸打开宝匣。",
+			"boss":"打赢守门人，拆开这一章的信。",
+			"dock":"修船、卸货，或卖掉多余的木料。",
+			"freight":"接下差事，记好交货的渡口。"
+		}.get(port.get("service",port.kind),"")
 	var sheet=r.grow_individual(-34,-105,-34,-44)
 	_paper(p,sheet)
 	var art=Rect2(sheet.position+Vector2(28,39),Vector2(225,225))
-	if port.has("enemy"):
-		p.enemy_art(art,port.enemy)
-		desc=p.book.enemy(port.enemy).trait
-		if port.has("formation"):
-			var units=[]
-			for member in port.formation:units.append(p.book.enemy(member).name)
-			subject="渡口 · "+port.label
-			var pairs=preload("res://scripts/formation.gd").TEAMS[p.v.d.map_id]
-			desc="、".join(units)+"。"+pairs[1]+(pairs[3] if units.size()==3 else "")
-		elif port.kind=="elite":desc+=" 精英战通常可得到信物和高品质牌。"
-	else:
-		p.picture(art,"objects",{"shop":12,"event":9,"chest":14,"camp":13,"contract":9}.get(port.kind,8),4,4,true,5)
-		if port.kind=="event" and not port.has("dock"):desc="靠岸听一听。若不想插手，也可以悄悄离开。"
+	p.panels.atlas.marker(p,port,art.get_center(),92.)
 	var x=art.end.x+13
 	var width=sheet.end.x-x-32
-	p.brush(Rect2(x,sheet.position.y+23,width,64),subject,37,WINE,0)
+	p.brush(Rect2(x,sheet.position.y+23,width,64),port.label,37,WINE,0)
 	p.wrap(Rect2(x,sheet.position.y+91,width,152),desc,25,DARK)
-	p.txt(Rect2(x,sheet.end.y-57,width,43),"这处泊位还在前头",21,PENCIL,0)
+	p.txt(Rect2(x,sheet.end.y-57,width,43),"回车启航，数字键换一处，Esc 收起" if p.overlay_index>=0 else "这处泊位还在前头",21,PENCIL,0)
 
 func _settings(p,name:String,r:Rect2):
 	var cx=r.get_center().x
@@ -969,6 +1010,9 @@ func _enclosed_card(p,sheet:Rect2):
 	var x=origin.x+258
 	var w=sheet.size.x-280
 	p.brush(Rect2(x,origin.y+12,w,53),"本战",34,WINE,0)
+	var note="不盖戳，能力不生效" if card.kind=="power" else "不盖戳，不触发牌效"
+	if p.fight.s.get("kindled",-1)==p.selected:note="回火 · 穿盾12伤"
+	p.txt(Rect2(x+108,origin.y+16,w-108,44),note,23,WINE,2)
 	p.txt(Rect2(x,origin.y+62,w,36),"花 1 能，得 3 盾，移出此牌",27,DARK,0)
 	p.line(Vector2(x,origin.y+106),Vector2(x+w,origin.y+106),Color(PENCIL,.33),1.3)
 	p.brush(Rect2(x,origin.y+108,w,49),"下一战",34,JADE,0)
@@ -978,13 +1022,16 @@ func _confirm(p,name:String,r:Rect2):
 	var sheet=r.grow_individual(-38,-113,-38,-163)
 	_paper(p,sheet)
 	var description="开启新航程会替换自动续航。快速档、手动档和收集的邮戳都会保留。"
+	if name=="retry":
+		var enemy=p.book.enemy(int(p._checkpoint.fight.enemy)).name
+		description="再战"+enemy+"，回到开打前的血量和手牌。\n本场打到一半的进度会被替换，快速档和手动档保留。"
 	if name=="abandon":description="放弃本局会清除自动续航。快速档、手动档和收集的邮戳都会保留。"
 	if name=="send" and p.selected in range(p.fight.s.hand.size()):
 		_enclosed_card(p,sheet)
 	else:
 		p.wrap(sheet.grow_individual(-40,-25,-40,-25),description,28,DARK,1)
-	var label={"send":"确认寄信","replace":"开启新航程","abandon":"确认放弃"}[name]
-	var action={"send":"confirm_mail","replace":"confirm_start","abandon":"retire"}[name]
+	var label={"retry":"从头再战","send":"确认寄信","replace":"开启新航程","abandon":"确认放弃"}[name]
+	var action={"retry":"confirm_retry","send":"confirm_mail","replace":"confirm_start","abandon":"retire"}[name]
 	var cx=r.get_center().x
 	_tool(p,Rect2(cx-308,r.end.y-129,288,82),"再想想","back")
 	_tool(p,Rect2(cx+20,r.end.y-129,288,82),label,action,-1,"red" if name=="abandon" else "gold")
@@ -1001,7 +1048,7 @@ func overlay(p,name:String):
 		bounds=Rect2((Vector2(p.w,p.h)-wh)*.5,wh)
 	var title={
 		"video":"分辨率","pause":"暂停航行","help":"随船手记" if p.overlay_index!=-2 else "手记目录","options":"设置","replace":"重新启程？","licenses":"制作与许可",
-		"abandon":"放弃本次投递？","card":"信笺详情","deck":"本局牌组","journal":"航行日志",
+		"retry":"重打这一场？","abandon":"放弃本次投递？","card":"信笺详情","deck":"本局牌组","journal":"航行日志",
 		"owned":"随身信物","relic_detail":"信物详情","send":"寄给下一场战斗","buffs":"本战状态","port":"航线预览"
 	}.get(name,"鲸落邮局")
 	var hero=-1
@@ -1019,7 +1066,7 @@ func overlay(p,name:String):
 		"relic_detail": _relic_detail(p,bounds)
 		"owned": _relics(p,p.v.d.relics,true)
 		"port": _port(p,bounds)
-		"send","replace","abandon": _confirm(p,name,bounds)
+		"send","replace","abandon","retry": _confirm(p,name,bounds)
 		"video":p.video.paint(p,self,bounds)
 		"pause","options": _settings(p,name,bounds)
 

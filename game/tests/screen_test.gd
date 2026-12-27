@@ -1,6 +1,7 @@
 extends SceneTree
 ## Render full campaign screens and verify navigability. Run with a real renderer and --audio-driver Dummy.
 ## Pass an optional absolute path after -- to save a compact screenshot set for local review.
+const Mist=preload("res://scripts/mist_chart.gd")
 class RenderPost extends "res://scripts/main.gd":
 	var missing={}
 	var small={}
@@ -70,11 +71,11 @@ func _choose(idx):
 		await _shot("inspect")
 	_act("choose",idx)
 
-func _through(seed_number,hero,route):
+func _through(seed_number,hero):
 	seed(seed_number)
 	_act("new")
 	_act("crew",hero)
-	_act("difficulty",0)
+	_act("difficulty",1)
 	await _shot("crew")
 	await _shot("crew"+str(hero))
 	_act("introduction")
@@ -146,6 +147,16 @@ func _through(seed_number,hero,route):
 						await _shot(phase)
 			continue
 		await _shot(info.kind)
+		if d.stage=="region":
+			var coast=Mist.sea(d.seed_value,d.chapter)
+			var buttons=p.hits.filter(func(h):return h[1]=="choose")
+			if info.options.size()!=1 or info.options[0].arg!=coast or buttons.size()!=1 or buttons[0][2]!=0:
+				_fail("assigned sea and departure button differ")
+				return
+			if info.options[0].has("enemy") or info.options[0].has("risk"):_fail("gate intelligence in departure")
+		if d.stage=="map":
+			for o in info.options:
+				if o!=Mist.visible(o) or o.get("desc")!="":_fail("berth shown before landing")
 		if info.kind=="card" and not covered.has(prefix+"redraw"):
 			covered[prefix+"redraw"]=true
 			_act("scout")
@@ -168,7 +179,7 @@ func _through(seed_number,hero,route):
 			if not o.enabled or o.action=="voy_cancel":continue
 			var score=0
 			match o.action:
-				"voy_region":score=11 if i==route else -10
+				"voy_region":score=11
 				"voy_node":
 					if o.kind=="event" and d.floor==0:score+=4
 					if o.kind=="shop" and d.gold>24:score+=3
@@ -226,7 +237,7 @@ func run():
 		if p.notices.visible:_fail("license text retained outside the overlay")
 		_act("back")
 		for r in 2:
-			await _through(1038+r, r+(2 if dim.x==844 else 0),r)
+			await _through(1038+r, r+(2 if dim.x==844 else 0))
 		var real=p._record.duplicate(true)
 		for sea in 6:
 			for id in p.book.boss_pool(sea):p.Registry.award(p._record,p.crew,sea,id)

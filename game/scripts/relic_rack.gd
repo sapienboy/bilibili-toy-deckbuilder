@@ -21,7 +21,7 @@ func paint(p,bar:float,objective:bool=false)->float:
 	var size=step-(10. if tall else 6.)
 	var left=9. if tall else 14.
 	var center=roundf(bar*.5)-3.
-	var enabled=p.modal=="" and not p.intercepts.active() and not p.lifting and p._battle_result.is_empty()
+	var enabled=p.modal=="" and not p.lifting and p._battle_result.is_empty()
 	if p.mouse.distance_squared_to(_hidden_at)>9:_hidden_at=Vector2(-999,-999)
 	var cursor=enabled and not p._touch_mode and p.pointer_id==-2 and _hidden_at.x<0
 	var current=NONE
@@ -45,6 +45,13 @@ func paint(p,bar:float,objective:bool=false)->float:
 			p.hit(cell,"owned",-1,enabled)
 		else:
 			p.relic_art(art,id)
+			var item=p.book.relic(id)
+			var gap=8. if tall else 6.5
+			var at=Vector2(art.get_center().x,art.end.y-3.)
+			var band=Rect2(at.x-item.rank*gap*.5-3,at.y-4,item.rank*gap+6,8)
+			p.box(band,Color("100e18"),Color(item.color,.67),3.,1.)
+			for notch in item.rank:
+				p.diamond(at+Vector2((notch-(item.rank-1)*.5)*gap,0),gap*.41,item.color)
 			p.hit(cell,"relic_detail",id,enabled)
 	if current!=_hover:
 		_hover=current
@@ -53,13 +60,13 @@ func paint(p,bar:float,objective:bool=false)->float:
 	p.line(Vector2(edge,center-bar*.29),Vector2(edge,center+bar*.29),Color(p.GOLD,.45),1.5)
 	return edge+13
 
-## Use the intent note's empty space, including the current power icons. A
+## Prefer the space beneath the left gauge and avoid active controls. A
 ## pinned order returns as soon as the pointer leaves the rack.
 func peek(p,state:Dictionary={},cells:Array=[])->bool:
 	if _hover==NONE or p.t-_since<.12:return false
 	var area=Rect2(19,105,510,136) if p.portrait else Rect2(21,93,466,124)
-	if state:area=p.intel._area(p,state,cells,0,false)
+	if state:area=p.intel._area(p,state,cells,0,false,true)
 	var item=p.book.relic(_hover) if _hover!=CASE else {
 		"name":"随身信物","text":"沿途取得的信物会收在这里。" if p.v.d.relics.is_empty() else "点开信物匣，查看全部%d件信物。"%p.v.d.relics.size()}
-	p.intel._bubble(p,area,item.name,"L  ·  随身信物" if _hover!=CASE else "L",item.text,p.GOLD,p.portrait)
+	p.intel._bubble(p,area,item.name,item.rarity+"   ·   L 信物匣" if _hover!=CASE else "L",item.text,item.get("color",p.GOLD),p.portrait)
 	return true

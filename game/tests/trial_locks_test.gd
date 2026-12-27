@@ -107,6 +107,15 @@ func complete_story():
 	d.letters=["守灯","放海","归岸"]
 	d.light=true
 	d.mail_count=3
+	if d.difficulty==5 and Trials.current(d):
+		var incomplete=d.duplicate(true)
+		incomplete.stage="ending"
+		incomplete.page={"won":true}
+		check(not Registry.completed(incomplete),"第三章不能代替取件")
+		check(not Trials.clear(p._record.duplicate(true),incomplete),"漏过押日兽不能记作覆海通关")
+		p.v._fourth()
+		d.path=[0,0,0]
+		d.seal_lifted=true
 	p.v._ending(true)
 	p.enter_stage()
 

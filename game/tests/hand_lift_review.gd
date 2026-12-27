@@ -1,4 +1,4 @@
-extends "res://tests/intercept_review.gd"
+extends "res://tests/battle_bookmark_review.gd"
 ## Replay actual hands with viewport input. The desk and save isolation come
 ## from interaction_review.gd. Neither the hand nor its resources are edited.
 
@@ -81,7 +81,7 @@ func _inspect(label:String="",delta:float=.37):
 				_expect(Rect2(Vector2.ZERO,page.face.size).grow(.5).encloses(field[1]),"print beyond the paper")
 			_expect(page.words.has(card.name) and card.text.replace("\n","") in "".join(page.words),"missing title or effect")
 			_expect(page.words.has(str(card.cost)) and page.words.has(p.SUITS[card.suit]),"missing cost or suit")
-			var kind="回函" if preload("res://scripts/reply.gd").marked(card) else ("能力" if card.kind=="power" else "行动")
+			var kind="能力" if card.kind=="power" else "行动"
 			_expect(page.words.has(kind),"missing use")
 			_expect(not page.words.any(func(x):return x in p.RANKS),"rarity text on face")
 		else:
@@ -279,26 +279,24 @@ func _cancel(touch:bool):
 	_expect(p.pointer_id==-2 and not p.lifting and p.scrub_index<0 and p.selected==before,"cancel retained a pointer or changed selection")
 	_expect(p.fight.save_data()==saved,"cancel spent a card")
 
-func _ticket():
-	# This turn has three enemies and an incoming delivery.
+func _open_hand():
+	# Three enemies must leave the hand available with no extra decision.
 	move(Vector2(1,1))
 	await load_scene("G1.7",7)
-	title="ticket"
+	title="group"
 	saved=p.fight.save_data().duplicate(true)
 	originals.clear()
 	seats.clear()
 	await _inspect()
 	for i in p.fight.view().hand.size():seats.append(pos("hand",i))
-	check(pos("intercept").x>0 and not seats.is_empty(),"delivery fixture unavailable")
+	check(pos("intercept").x<0 and not seats.is_empty(),"retired delivery button")
 	move(seats[0])
 	await _inspect("left")
 	_front(0)
-	click("intercept",-1,touch_input())
-	await frame("ticket_open")
-	_expect(p.intercepts.armed and pos("hand").x<0 and p.board.lift_index==-1,"hand remained above delivery")
-	key(KEY_ESCAPE)
-	await _inspect()
-	_expect(not p.intercepts.active() and p.fight.save_data()==saved,"opening delivery spent a card")
+	key(KEY_F)
+	key(KEY_R)
+	await _inspect("ordinary_hand")
+	_expect(pos("hand").x>=0 and p.fight.save_data()==saved,"old input changed hand or stamps")
 	print(prefix," ",spot," errors by type ",report)
 	report.clear()
 
@@ -363,4 +361,4 @@ func _cases():
 		await _hand("G3.7",4,10)
 		await _hand("K3.8",0,5)
 		if touch_input():await _hand("K3.8",3,3)
-		await _ticket()
+		await _open_hand()

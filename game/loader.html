@@ -37,6 +37,36 @@ $GODOT_HEAD_INCLUDE
 </div>
 <script src="$GODOT_URL"></script>
 <script>
+// IDBFS writes land after the frame. Keep the last accepted pair together
+// across refreshes, including a retired run represented by an empty object.
+globalThis.WhalefallSaves = (() => {
+  const key = file => 'whalefall-post:1:' + file;
+  function pair(file) {
+    try {
+      const entry = JSON.parse(localStorage.getItem(key(file)));
+      if (entry && typeof entry.now === 'string' && typeof entry.backup === 'string') return entry;
+    } catch (_) { /* Private browsing and embedded frames can deny storage. */ }
+    return null;
+  }
+  return Object.freeze({
+    read(file, backup) {
+      const entry = pair(file);
+      return entry ? (backup ? entry.backup : entry.now) : null;
+    },
+    commit(file, now, previous, preserve, retire) {
+      try {
+        const entry = pair(file);
+        const backup = retire ? '' : (entry ? (preserve ? entry.backup : entry.now) : previous);
+        localStorage.setItem(key(file), JSON.stringify({now, backup}));
+        return true;
+      } catch (_) {
+        // A stale shadow must never hide a more recent IndexedDB write.
+        try { localStorage.removeItem(key(file)); } catch (_) {}
+        return false;
+      }
+    }
+  });
+})();
 const config = $GODOT_CONFIG;
 const shell = document.getElementById('loading');
 const state = document.getElementById('state');
@@ -50,6 +80,9 @@ if (location.protocol === 'file:') {
   fail('网页版需要通过网页服务器打开。本机请运行 Windows 版，或按说明启动本地预览。');
 } else if (typeof Engine === 'undefined') {
   fail('未能加载引擎，请检查网络或刷新重试。');
+} else if (globalThis.WhalefallPackages && (!globalThis['xz-decompress'] ||
+           typeof globalThis['xz-decompress'].XzReadableStream !== 'function')) {
+  fail('引擎解压组件未能打开，请重新载入网页或检查压缩包。');
 } else if (globalThis.WhalefallPackages && typeof DecompressionStream === 'undefined') {
   fail('此浏览器无法解压航图，请更新浏览器或哔哩哔哩客户端。');
 } else {

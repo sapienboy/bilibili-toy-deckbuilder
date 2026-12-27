@@ -1,4 +1,6 @@
 extends RefCounted
+const Pace=preload("res://scripts/keeper_pace.gd")
+const Seal=preload("res://scripts/day_seal.gd")
 const Trial=preload("res://scripts/sea_trials.gd")
 const Master=preload("res://scripts/master_orders.gd")
 const Orders = preload("res://scripts/enemy_orders.gd")
@@ -34,6 +36,7 @@ const FINALES = [
 	[[17,1,0,"dragon"],[15,1,5,"dragon"],[21,1,0,"dragon"]]
 ]
 const NAMES = {
+	"impress":"压印","rubout":"涂日","sign":"落款",
 	"claw":"钳击", "guard":"盾撞", "flap":"刃羽", "buff":"蓄势", "dive":"突刺",
 	"sword":"斩击", "drain":"麻痹", "spark":"放电", "bind":"封线",
 	"string":"提线", "wipe":"抹印", "sky":"星陨", "venom":"毒牙", "fang":"缠咬",
@@ -48,67 +51,120 @@ const STAR_FORCE = 6
 # The shield appears after card four. Finishing on four cards wastes none of
 # the player's damage; playing on can still pay off with pierce, ink or utility.
 static func surge_guard(s:Dictionary) -> int:
+	if s.enemy==Seal.ID:return 0
 	if s.foe_hp==0 or (s.enemy==16 and Formation.broken(s,2)):return 0
-	if s.difficulty==0 or s.chapter<2 or not (s.elite or s.base_enemy>=11) or s.plan[3]=="bell":
+	if s.difficulty==0 or (s.chapter<2 and not Trial.current(s)) or not (s.elite or s.base_enemy>=11) or s.plan[3]=="bell":
 		return 0
 	return (12 if s.base_enemy>=11 else 8) + 4*(s.chapter-2)
 
 # An unfinished group exposes the courier only while playing a long turn.
-# Count cards, not extra stamps or arts. Recompute from live state so a set
-# completed by a reply or an intercepted letter closes the window too.
+# Extra stamps and arts do not count as plays.
 static func pursuit_rate(s:Dictionary) -> int:
-	if s.difficulty==0 or s.chapter<2 or (not s.elite and s.base_enemy<11):return 0
+	if s.enemy==Seal.ID:return 0
+	if s.difficulty==0 or (s.chapter<2 and not Trial.current(s)) or (not s.elite and s.base_enemy<11):return 0
 	return Trial.PURSUIT[s.difficulty]
 
 static func pursuit(s:Dictionary) -> int:
 	if s.played<=SAFE_PLAYS or s.stamps.is_empty() or s.plan[1]<=0:return 0
 	var budget=mini(MAX_EXCESS,s.played-SAFE_PLAYS)*pursuit_rate(s)
-	# One shared budget. A redirected segment also takes its share away.
+	# Share the total pursuit damage between the announced hits.
 	return floori(budget/float(s.plan[1]))
 
 static func _new_stars(s:Dictionary,phase:int,step:int,held:int) -> int:
 	var limit=1 if Formation.broken(s,1) else 5
+	if Trial.current(s):return mini(limit,held+2)
 	return mini(limit,held+(2 if phase==2 and step%3==1 else 1))
+
+# The end-of-turn offer is reversible. Recompute from the opening count,
+# never from a previous preview. Only the master reward and a broken core
+# permanently release a star before the player chooses to stop.
+static func stars_if_stopped(s:Dictionary,book)->int:
+	if not s.has("opening_stars") or Formation.broken(s,1):return s.stars
+	var ready=false
+	match s.enemy:
+		15:ready=s.stamps.size()==2 and s.stamps[0]!=s.stamps[1]
+		108:ready=s.played>=2 and s.paid_sum>0 and s.paid_sum%2==0
+		109:
+			var color=Orders.beacon(s)
+			for id in s.hand:
+				if book.card(id).suit==color:
+					ready=true
+					break
+	var extra=int(s.difficulty==5 and s.master.reward)
+	return maxi(0,s.opening_stars-2*int(ready)-extra)
+
+static func update_stars(s:Dictionary,book):
+	if s.has("opening_stars"):s.stars=stars_if_stopped(s,book)
+
+static func valid_stars(s:Dictionary,book)->bool:
+	if not s.has("opening_stars"):return true
+	if not Trial.current(s) or s.enemy not in [15,108,109]:return false
+	if not s.opening_stars is int or s.opening_stars not in range(1,6) or s.stars not in range(6):return false
+	if Formation.broken(s,1):return s.stars<=1
+	if s.opening_stars<(3 if s.difficulty==5 else 2):return false
+	return s.outcome!="" or s.stars==stars_if_stopped(s,book)
 
 static func _song(s:Dictionary,stars:int,hits:int) -> int:
 	if s.difficulty==0 or Formation.broken(s,2):return 0
 	return floori(STAR_FORCE*stars/float(hits))
 
+static func _patrol_watch(s:Dictionary)->bool:
+	return s.get("hazards",false) and not s.elite and s.base_enemy<11
+
 static func max_health(s: Dictionary) -> int:
+	if s.enemy==Seal.ID:return Seal.HP
 	var chapter_scale = 1.0 if s.base_enemy >= 11 else [1.0,1.62,2.21][s.chapter-1]
 	if s.base_enemy>=13 and s.difficulty>=1:
 		chapter_scale*=1.14
 
-	var elite_scale = 1.39 if s.elite else 1.0
+	var elite_scale = (1.64 if Trial.current(s) else 1.39) if s.elite else 1.0
 	var hp=HP[s.base_enemy]
 	if s.enemy>=100:hp=Orders.LIEGES[s.enemy-100][0]
 	elif s.enemy>=17:hp=Orders.PATROLS[s.enemy-17][0]
-	return roundi(hp*chapter_scale*elite_scale*Trial.HP[s.difficulty])
+	if _patrol_watch(s):chapter_scale*=1.15
+	return roundi(hp*chapter_scale*elite_scale*Trial.health(s))
 
 static func sequence(s: Dictionary, phase: int, step: int) -> Array:
+	if s.enemy==Seal.ID:return Seal.plan(phase,step)
 	var pattern = FINALES[s.base_enemy-11] if phase==2 and s.base_enemy>=11 else PATTERNS[s.base_enemy]
 	if s.enemy>=100:pattern=Orders.LIEGES[s.enemy-100][phase]
 	elif s.enemy>=17:pattern=Orders.PATROLS[s.enemy-17][1]
-	return pattern[(step-1)%pattern.size()]
+	var special=Pace.sequence(s,phase,step,pattern)
+	if not special.is_empty():return special
+	var index=(step-1)%pattern.size()
+	if s.get("patrol",false) and s.enemy in [0,1] and index<2:
+		# 第三站起，盾撞和磨羽提前亮相。预告与出手共用同一套顺序。
+		if index==0:return [8,1,14,"guard"] if s.enemy==0 else [14,1,6,"buff"]
+		return pattern[0]
+	return pattern[index]
 
 static func begin(s: Dictionary):
 	s.pturn += 1
-	if s.base_enemy>=11 and s.phase==1 and s.foe_hp*2<=s.foe_max:
+	if s.enemy==Seal.ID:
+		s.erase("stamp_in_ink")
+		if Seal.shifts(s):
+			s.phase+=1
+			s.pturn=1
+	elif s.base_enemy>=11 and s.phase==1 and s.foe_hp*2<=s.foe_max:
 		s.phase = 2
 		s.pturn = 1
 		s.stars = 0
+	if s.phase==2 and Pace.armed(s):s.last_attack["second_order"]=true
 	s.plan = sequence(s,s.phase,s.pturn).duplicate()
-	s.foe_block = s.plan[2] + (4 if s.elite and s.turn==1 else 0)
+	s.foe_block = s.plan[2] + ((8 if Trial.current(s) else 4) if s.elite and s.turn==1 else 0)
 	s.order = [(s.turn+1)%3]
 	if s.phase==2:
 		s.order.append(s.turn%3)
 	s.need = 0
 	s.ticks = [3,2,4][(s.pturn-1)%3] if s.phase==2 else 3
+	if s.enemy==14 and s.phase==1 and Trial.current(s):s.ticks=2 if s.pturn%2 else 3
+	if Pace.owed(s):s.ticks=3
 	if s.base_enemy==15:
 		s.stars = _new_stars(s,s.phase,s.pturn,s.stars)
 	Orders.prepare(s)
 	Formation.begin(s)
 	Master.arrive(s)
+	if s.base_enemy==15 and Trial.current(s):s.opening_stars=s.stars
 
 static func record_suit(s: Dictionary, suit: int):
 	if not s.seen.has(suit):
@@ -126,19 +182,34 @@ static func amount(s: Dictionary, raw: int, hits: int, plus: int=0, weakness: in
 	if raw<=0:
 		return 0
 	var chapter_scale = 1.0 if s.base_enemy>=11 else [1.0,1.33,1.68][s.chapter-1]
-	var damage_by_rank=Trial.strike(s.difficulty,s.chapter,s.get("old_course",false))
+	var damage_by_rank=Trial.strike(s.difficulty,s.chapter,s.get("old_course",false),Trial.current(s))
 
 	var scale = chapter_scale * damage_by_rank * (1.30 if s.elite else 1.0)
 	var calm = 9 if s.base_enemy>=11 else 6
 	if s.base_enemy>=15 and s.difficulty>0:calm=4
+	var growth=2.
+	if s.get("hazards",false):
+		if _patrol_watch(s):
+			scale*=1.12
+			calm=1
+		elif s.elite:calm=4
+		else:calm=mini(calm,5)
+		growth=3.
 	var tide = maxi(0, s.turn+plus-calm)
-	var impact = roundi(raw*scale) + s.rage + int(ceil(tide*2.0/max(1,hits)))
+	var impact = roundi(raw*scale) + s.rage + int(ceil(tide*growth/max(1,hits)))
 	var weak_turns = s.weak if weakness<0 else weakness
 	if weak_turns>0:
 		impact = floori(impact*0.75)
 	return maxi(1,impact)
 
+# 精英拿手的一招有额外六伤。先按原本的段数分摊，再结算截击。
+# 避免三段攻击重复加成，或打断招式后凭空冒出一段伤害。
+# -1 表示当前没有这项威胁，0 表示玩家已经避开。
+static func elite_force(s:Dictionary)->int:
+	return Trial.elite_force(s)
+
 static func attack(s: Dictionary) -> int:
+	if s.enemy==Seal.ID:return Seal.per_hit(s)
 	if s.foe_hp==0 and Formation.squad(s):return 0
 	var raw = s.plan[0]
 	var offset = 0
@@ -162,9 +233,28 @@ static func attack(s: Dictionary) -> int:
 			offset = (2 if Formation.broken(s,2) else 5)*s.stars
 		"dragon":
 			offset = s.scales*(3 if Formation.broken(s,2) else (5 if s.phase==1 else 7))
+	# Missed counters on the lightest patrols cost more after the first
+	# two berths. A successful interrupt still cancels every hit.
+	if s.get("hazards",false):
+		match s.enemy:
+			1,19:
+				if s.plan[3]=="dive":raw+=3
+			18:
+				if s.plan[3]=="steal" and s.energy>0:raw+=3
+			28:
+				if s.plan[3]=="cinder" and Orders.prior(s)!=2:raw+=3
+			29:
+				if s.plan[3]=="flame":raw+=2
+			11,12:
+				if s.plan[3] in ["bell","wind"]:raw+=3
 	var total=Orders.tweak(s,maxi(0,amount(s,raw,s.plan[1])+offset))
 	if total>0:total+=pursuit(s)
-	return Master.attack(s,Formation.main_attack(s,total,s.plan[3]))
+	total=Formation.main_attack(s,total,s.plan[3])
+	if total>0:total+=maxi(0,elite_force(s))
+	if total>0 and Trial.exposure(s)>0:
+		total+=floori(Trial.charge(s)/float(maxi(1,s.plan[1])))
+	total=Master.attack(s,total)
+	return ceili(total*1.25) if s.get("fragile",0)>0 else total
 
 static func describe(plan:Array,dmg:int) -> String:
 	if dmg==0:
@@ -173,15 +263,17 @@ static func describe(plan:Array,dmg:int) -> String:
 	return label+" "+str(dmg)+("×"+str(plan[1]) if plan[1]>1 else "")
 
 static func shifting(s:Dictionary)->bool:
+	if s.enemy==Seal.ID:return Seal.shifts(s)
 	return s.base_enemy>=11 and s.phase==1 and s.foe_hp>0 and s.foe_hp*2<=s.foe_max
 
 static func upcoming(s:Dictionary)->Array:
 	var shifts=shifting(s)
-	return sequence(s, 2 if shifts else s.phase, 1 if shifts else s.pturn+1)
+	return sequence(s,s.phase+int(shifts),1 if shifts else s.pturn+1)
 
 static func forecast(s: Dictionary) -> String:
 	if Formation.squad(s) and s.foe_hp==0:return "搭档继续行动"
 	if s.outcome!="":return "本场已结束"
+	if s.enemy==Seal.ID:return Seal.forecast(s)
 	# 轮末反击、墨伤仍可能换幕，报出下招条件，不推算下一手造成的伤害。
 	var shifts=shifting(s)
 	var phase=2 if shifts else s.phase
@@ -195,25 +287,69 @@ static func forecast(s: Dictionary) -> String:
 	if s.base_enemy==15:
 		var held=0 if shifts or s.plan[3] in ["swallow","eclipse","lullaby"] else s.stars
 		var stars=Master.stars(s,_new_stars(s,phase,step,held))
-		note="现在收手预计%d星"%stars
+		# Carried stamps are visible. The next hand's colors are not.
+		if s.has("opening_stars") and s.enemy==109:
+			note="发牌前%d星，留%s牌放2星"%[stars,SUITS[2 if phase==1 else (s.turn+2)%3]]
+		else:
+			if s.has("opening_stars") and s.enemy==15 and not Formation.broken(s,1) and s.stamps.size()==2 and s.stamps[0]!=s.stamps[1]:
+				stars=maxi(0,stars-2)
+			note="现在收手预计%d星"%stars
+	elif a[3]=="dial" and Trial.current(s):
+		note="出%d张"%([3,2,4][(step-1)%3] if phase==2 else (2 if step%2 else 3))
 	elif a[3]=="mask":
 		if not Formation.broken(s,1) or not Formation.broken(s,2):
 			note="面具"+SUITS[(s.turn+2)%3]
 			if phase==2 and not Formation.broken(s,2):note+="、"+SUITS[(s.turn+1)%3]
 	else:
 		note=Orders.next_condition(s,a[3],phase,step)
+	note=Pace.forecast(s,phase,step,a,note)
 	return label+(" · "+note if not note.is_empty() else "")+("*" if Orders.is_warning(a) else "")
 
 static func hint(s: Dictionary, book) -> String:
-	var text=_counter(s,book)
+	if s.enemy==Seal.ID:return Seal.hint(s)
+	var text=Pace.hint(s,_counter(s,book))
+	var force=elite_force(s)
+	if force>0:
+		text+=("每段" if s.plan[1]>1 else "")+"已加%d伤，首击穿盾上限+%d。"%[force,Trial.ELITE_PRESSURE]
+	elif force==0:text+="已免额外6伤和6点穿盾。"
+	if Trial.current(s) and s.base_enemy>=11:
+		if s.enemy==110:
+			text+="避开连色，再用战技或以%s收尾。"%SUITS[Orders.thread(s)]
+		elif s.base_enemy==16 and not Formation.broken(s,2):
+			if s.phase==2:text+="本轮还需两色。"
+			elif s.enemy==111:text+="至少出一张。"
+		var through=Trial.exposure(s)
+		if through>0 and s.base_enemy!=15:
+			var per_hit=floori(Trial.charge(s)/float(maxi(1,s.plan[1])))
+			text+=("每段" if s.plan[1]>1 else "")+"已加%d伤，首击穿盾上限+%d。"%[per_hit,through]
 	var rate=pursuit_rate(s)
 	if rate>0 and s.played>=SAFE_PLAYS-1 and s.foe_hp>0:
 		text+="第%d张起留戳每张至多+%d攻，上限%d，集齐即消。"%[SAFE_PLAYS+1,rate,MAX_EXCESS*rate]
 	return text+Master.hint(s)
 
+# 星海每颗星的攻、穿盾都已计入当轮意图。只有星骨鲸可破胃骨。
+static func _star_counter(s:Dictionary)->String:
+	var release="每次集戳放出1星。"
+	if s.has("opening_stars"):
+		match s.enemy:
+			15:release="星核已破，集戳放1星。" if Formation.broken(s,1) else "收手留两枚异色戳，放2星。"
+			108:release="出至少2张，牌费共2、4、6…时放2星。现%d费。"%s.paid_sum
+			109:release="收手留一张%s牌，放2星。"%SUITS[Orders.beacon(s)]
+	elif s.enemy==108:release="每满2费放出1星，已出%d费。"%s.paid_sum
+	elif s.enemy==109:release="每张%s牌放出1星。"%SUITS[Orders.beacon(s)]
+	var text="胃中%d星。"%s.stars+release
+	var song=s.plan[3]=="star"
+	if Formation.broken(s,2):
+		return text+("胃骨已破，鲸歌每段减3伤，星不加攻。" if song else "每星+2攻，清空打断吞星。")
+	var per_star=floori(float(STAR_FORCE+Trial.STAR_CHARGE)/s.plan[1]) if song else 5+Trial.STAR_CHARGE
+	text+="每星%s+%d攻，首击穿盾+%d。"%["每段" if s.plan[1]>1 else "",per_star,Trial.STAR_PIERCE]
+	if not song:text+="清空打断"+NAMES.get(s.plan[3],Orders.NAMES.get(s.plan[3],""))+"。"
+	return text
+
 static func _counter(s: Dictionary, book) -> String:
 	var custom=Master.signature(s)
 	if not custom.is_empty():return custom
+	if s.base_enemy==15 and Trial.current(s):return _star_counter(s)
 	if s.plan[3]=="star" and _song(s,1,s.plan[1])>0:
 		var method="集齐三戳放出1星。"
 		if s.enemy==108:method="每满2费放出1星，已出%d费。"%s.paid_sum

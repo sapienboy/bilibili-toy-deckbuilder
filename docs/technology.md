@@ -1,6 +1,6 @@
-# 鲸落邮局 0.6 · 运行与实机验收
+# 鲸落邮局 0.7 · 运行与实机验收
 
-《鲸落邮局》使用 Godot 4.5.1 标准版、GDScript 和兼容渲染器。工程入口在 [game/project.godot](../game/project.godot)。主场景是 [main.tscn](../game/main.tscn)。Web 和 Windows 共用规则与存档格式，各自在本机保存。选人和存读档见[第一次出海](../README.md#第一次出海)。
+《鲸落邮局》使用 Godot 4.5.1 标准版、GDScript 和兼容渲染器。工程入口在 [game/project.godot](../game/project.godot)。主场景是 [main.tscn](../game/main.tscn)。Web 和 Windows 共用规则与存档格式，各自在本机保存。选人和存读档见[第一次出海](quick-start.md)。
 
 ## 初次运行
 
@@ -12,11 +12,11 @@
 ```powershell
 $env:GODOT = (Resolve-Path -LiteralPath '.work/godot/Godot_v4.5.1-stable_win64_console.exe').Path
 & $env:GODOT --headless --path game --script res://tests/trial_locks_test.gd
-& $env:GODOT --headless --path game --script res://tests/level_review.gd
+& $env:GODOT --headless --path game --script res://tests/trial_campaign.gd
 & $env:GODOT --path game --audio-driver Dummy --script res://tests/difficulty_ui_review.gd
 ```
 
-三条测试依次检查解锁与旧档迁移、[固定航程](level-review.md)、横屏选人操作。最后一条需要真实渲染器。单看航程 A，在第二条命令末尾加 `-- A --trace`。自动回放耗时不作真人游玩时长。
+三条测试依次检查解锁与旧档迁移、[四人五档的固定航程](balance.md)、横屏选人操作。最后一条需要真实渲染器。若要复查 0.6 的档案，用 `res://tests/level_review.gd -- A --trace`。档案脚本和旧规则不随游戏导出。自动回放耗时不作真人游玩时长。
 
 ## 一次构建
 
@@ -47,7 +47,7 @@ python -m http.server 8765 --bind 127.0.0.1 --directory build/toy
 
 访问[本地游戏](http://127.0.0.1:8765/)，首次操作后检查音效。重载时保持协议、主机和端口不变。更换地址或浏览器、使用隐私窗口、清除站点数据都可能使旧进度不可见。按 Ctrl+C 停止本机服务。
 
-[打包器](../tools/bundle.py)使用 gzip 与 Base85，把 WebAssembly 和牌局资源分装到同源静态模块中。每段及完整资源都经过解码比对。浏览器用[加载脚本](../tools/packs.js)按需还原，再交给原生 Godot 加载器。条件包括 WebGL 2、WebAssembly、ReadableStream 和 DecompressionStream。入口页会报告缺失条件。游戏没有接支付、登录、远程排行榜或跨设备云存档。
+[打包器](../tools/bundle.py)用 XZ 压缩 WebAssembly，用 gzip 压缩牌局资源。浏览器从包内加载 [XZ 解码器](../tools/vendor/xz-decompress-0.2.3.min.js)，[许可随包](../game/credits/WEB-UNPACK.txt)。压好的内容，按约 960 KB 分成带内容指纹的同源 `.data` 数据块。打包时重新拼合与解压，和引擎导出的原件逐字节比较。加载器每份资源至多同时读取四块，丢包或长度不符时停止加载。浏览器用[加载脚本](../tools/packs.js)按需还原，再交给原生 Godot 加载器。条件包括 WebGL 2、WebAssembly、ReadableStream 和 DecompressionStream。入口页会报告缺失条件。游戏没有接支付、登录、远程排行榜或跨设备云存档。
 
 ## 导出后的实机复核
 
@@ -55,7 +55,7 @@ python -m http.server 8765 --bind 127.0.0.1 --directory build/toy
 2. 换两位投递员，对照同档说明和各自的锁。翻看未解锁档后返回，确认实际选择没有改变。进战斗试拖牌、拖回取消、选目标、暂停和翻看信物。
 3. 记下回合、手牌和能量，按 F5，再把另一个局面存到手动档。按 F9，先取消再确认。Windows 正常关闭后重新启动，网页刷新后重开，分别读自动、快速和手动档，对照保存时的局面。
 
-旧版本地 Chrome 校样覆盖快存、手动档和刷新后读回。Windows 0.5.1 曾在独立目录运行，关闭窗口后正常退出。0.6 的导出、浏览器复测、Windows 启停和 Toy 真机预览分别记在[进度页](status.md)。
+网页的本机存档会在写入虚拟文件系统的同一帧保留新旧两份记录。浏览器若拦截本地存储，仍尝试从文件系统读取。自动档、手动档和快速档各自校验。试玩包当前的导出、浏览器复测、Windows 启停和 Toy 预览分别记在[进度页](status.md)。
 
 ## Toy 上线前
 
