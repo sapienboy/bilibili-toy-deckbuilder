@@ -130,9 +130,9 @@ def version_block(key, value='', children=()):
 
 def version_resource(title, version, filename):
     numbers = [int(n) for n in version.split('.')]
-    if len(numbers) not in (2, 3, 4) or not all(0 <= x <= 65535 for x in numbers):
-        raise ValueError('Windows requires two to four numeric version fields.')
-    a, b, c, d = (numbers + [0, 0])[:4]
+    if len(numbers) not in (3, 4) or not all(0 <= x <= 65535 for x in numbers):
+        raise ValueError('Windows requires three or four numeric version fields.')
+    a, b, c, d = (numbers + [0])[:4]
     hi, lo = (a << 16) | b, (c << 16) | d
     fixed = struct.pack('<13I', 0xFEEF04BD, 0x10000, hi, lo, hi, lo, 0x3F, 0, 0x40004, 1, 0, 0, 0)
     fields = {

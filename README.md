@@ -12,9 +12,9 @@
 
 我把箱门撬开。里头躺着三封退信，最上头那封还烫手。
 
-**[下载 Windows 免安装版](https://github.com/sapienboy/whalefall-post/raw/refs/heads/main/downloads/WhalefallPost-Windows-x64.zip)**　·　[下载网页包](https://github.com/sapienboy/whalefall-post/raw/refs/heads/main/downloads/WhalefallPost-Web.zip)　·　[按键与存档](docs/quick-start.md)　·　[试玩反馈](https://github.com/sapienboy/whalefall-post/issues/new?template=bug.yml)
+**[下载 Windows 免安装版](https://github.com/sapienboy/whalefall-post/releases/download/v0.7.1/WhalefallPost-Windows-x64.zip)**　·　[下载网页包](https://github.com/sapienboy/whalefall-post/releases/download/v0.7.1/WhalefallPost-Web.zip)　·　[按键与存档](docs/quick-start.md)　·　[试玩反馈](https://github.com/sapienboy/whalefall-post/issues/new?template=bug.yml)
 
-**[试航版 0.71](https://github.com/sapienboy/whalefall-post/releases/tag/v0.71)**　单人卡牌冒险，横屏游玩。Windows 版解压后，双击 `WhalefallPost.exe` 即可出海。
+**[试航版 0.7.1](https://github.com/sapienboy/whalefall-post/releases/tag/v0.7.1)**　单人卡牌冒险，横屏游玩。Windows 版解压后，双击 `WhalefallPost.exe` 即可出海。
 
 ![阿翎在回信港出剑，信箱蟹守在栈桥另一头](docs/review/port-07.webp)
 
