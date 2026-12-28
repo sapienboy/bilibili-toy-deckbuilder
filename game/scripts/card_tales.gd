@@ -214,14 +214,14 @@ func _daybreak():
 	_glow(root,45,FIRE,.28+.17*sin(_time*3.6))
 
 func _echo():
-	# The gold blossom worn behind her ear catches a voice on the wind.
-	var ear=Vector2(181,147)
+	# The gold bloom on the hairpin catches a voice on the wind.
+	var ear=Vector2(284,60)
 	for i in 3:
 		var f=_loop(2.42,.33*i)
-		_arc(ear,17+92*f,16+86*f,4.99,6.69,WARM,_pulse(f)*.66,3.2-1.2*f)
+		_arc(ear,17+92*f,16+86*f,1.97,3.58,WARM,_pulse(f)*.66,3.2-1.2*f)
 	for i in (3 if _small else 5):
 		var f=_loop(4.36+i*.12,i*.207)
-		var point=ear+Vector2(f*166,-63*f+32*sin(f*TAU+i*.73))
+		var point=ear+Vector2(-f*166,71*f+32*sin(f*TAU+i*.73))
 		var axis=Vector2.from_angle(_time*2.1+i*3.24)
 		_leaf(point,point+axis*(13+3*(i%2)),4.8,WARM,_pulse(f)*.85)
 	_glow(ear,42,WARM,.55+.16*sin(_time*1.94))
@@ -399,7 +399,7 @@ func _fracture():
 		_spark(at,9*k,PAPER,k)
 
 func _lotus():
-	var base=Vector2(249,133)
+	var base=Vector2(208,148)
 	var f=.5+.5*sin(_time*1.03)
 	_glow(base,66,WARM,.30+.35*f)
 	for i in [2,-2,0,1,-1]:
@@ -411,7 +411,7 @@ func _lotus():
 		var u=_loop(4.31+i*.094,i*.167)
 		var pt=Vector2(59+53*i+23*sin(u*TAU),177-119*u)
 		_leaf(pt,pt+Vector2(7,12).rotated(u*6.0),6,LAVENDER,_pulse(u))
-	_ripple(Vector2(246,178),_loop(2.43),76,LAVENDER)
+	_ripple(Vector2(212,169),_loop(2.43),76,LAVENDER)
 
 func _tides():
 	var rise=sin(_time*1.7)

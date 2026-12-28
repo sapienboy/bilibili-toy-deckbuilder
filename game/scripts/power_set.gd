@@ -49,7 +49,7 @@ const TERMS={
 	"brush_cloak":"每轮首次消耗羽，获得%d点护盾",
 	"river_post":"每轮首次在潮牌后打出刃牌，造成%d点穿盾伤害",
 	"whetstone":"每轮首次追斩后，下次牌击多造成%d点伤害",
-	"twin_plumes":"出剑生效时，得%d盾",
+	"twin_plumes":"每轮首次燕返时，得%d盾",
 	"palm_wind":"每轮开始，每点锋获得%d点护盾",
 	"sun_halo":"每轮首次三色集戳，得%d锋",
 	"geese":"每轮首次纯色集戳，下轮多抽%d张",
@@ -57,7 +57,7 @@ const TERMS={
 	"hook_vine":"每轮首次消耗舱量，得%d棘",
 	"bronze_coat":"每轮首次用牌耗棘，获得%d点护盾",
 	"mooring":"敌人行动后，每点剩盾装1舱，至多%d舱",
-	"keel_spike":"起锚炮后，下次牌击多造成%d点伤害",
+	"keel_spike":"回澜炮后，下次牌击多造成%d点伤害",
 	"reef_seal":"无伤接下敌方本轮攻击，造成%d点穿盾伤害",
 	"lightship":"每轮首次在不足6舱时集戳，获得%d点护盾",
 	"north_wall":"轮末有至少8舱，棘衰减时少掉%d点",
@@ -65,17 +65,17 @@ const TERMS={
 	"red_incense":"每轮首次消耗墨，得%d盾",
 	"sleep_pearl":"轮初有墨，得%d盾",
 	"firefly":"每轮首次耗墨，追加%d穿盾伤",
-	"paper_doll":"落笔后抽%d张",
-	"ice_heart":"落笔后下轮得%d盾",
+	"paper_doll":"每轮首次拓梦后抽%d张",
+	"ice_heart":"每轮首次拓梦后下轮得%d盾",
 	"butterfly":"每轮首张刃牌得%d墨",
 	"star_pillow":"每轮首次三色集戳，得%d墨",
 	"cat_scale":"每轮出过零费牌后，首张付费牌得%d筹",
 	"gold_thread":"每轮首次消耗筹，下次牌击多造成%d点伤害",
 	"night_market":"每轮开始时有至少3筹，获得%d点护盾",
-	"fish_sticks":"摸鱼抽到零费牌，下次牌击多%d伤",
-	"moon_debt":"摸鱼抽到付费牌，得%d筹",
+	"fish_sticks":"每轮首次顺爪抽到零费牌，下次牌击多%d伤",
+	"moon_debt":"每轮首次顺爪抽到付费牌，得%d筹",
 	"mouse_gift":"响铃时至多3张手牌，下轮得%d盾，每轮一次",
-	"ferry_coin":"摸鱼后下轮多抽%d张",
+	"ferry_coin":"每轮首次顺爪后下轮多抽%d张",
 	"plummet":"每轮首次纯色集戳，每张手牌打%d穿盾伤"
 }
 
@@ -218,10 +218,11 @@ static func combo(f,pure:bool,three_colors:bool):
 		3:
 			if pure:f._damage(s.hand.size()*_once(s,"plummet"),true)
 
-static func art(f,_index:int):
+static func art(f,_index:int,caught:bool=true):
 	var s=f.s
 	if s.boons.is_empty() or s.outcome!="":return
 	match s.hero:
+		0:f._shield(_once(s,"twin_plumes"))
 		1:
 			f._gain(_once(s,"hook_vine"))
 			s.next+=_once(s,"keel_spike")
@@ -232,6 +233,7 @@ static func art(f,_index:int):
 			s.slow+=_once(s,"ice_heart")
 		3:
 			s.extra+=_once(s,"ferry_coin")
+			if not caught:return
 			if s.win_bet:s.next+=_once(s,"fish_sticks")
 			else:s.chips=mini(8,s.chips+_once(s,"moon_debt"))
 

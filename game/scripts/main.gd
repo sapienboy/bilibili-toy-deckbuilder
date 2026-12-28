@@ -844,7 +844,8 @@ func _input(event):
 					act("power",(intel.pin_slot+1)%fight.view().powers.size() if intel.pinned=="power" else 0)
 			KEY_M: act("sound")
 			KEY_Q:
-				if screen=="run" and v.d.stage=="battle" and modal=="":act("ability")
+				if modal=="ability":act("back")
+				elif screen=="run" and v.d.stage=="battle" and modal=="":act("ability")
 			KEY_SPACE,KEY_ENTER,KEY_KP_ENTER:
 				if modal=="listening":act("album_phase",1-album_room.side)
 				elif modal=="reel":act("next_frame")
@@ -1001,8 +1002,6 @@ func _play(action,arg=-1):
 	var ok=false
 	if action=="play":
 		ok=fight.play(selected)
-	elif action=="art":
-		ok=fight.ability(arg)
 	elif action=="end":
 		ok=fight.end_turn()
 	var contacts=fight.take_contacts() if filming else []
@@ -1010,7 +1009,8 @@ func _play(action,arg=-1):
 		note("暂时不能这样出牌")
 		return
 	var now=fight.view()
-	var index=arg if action =="art" else selected
+	var index=selected
+	if filming and not fight.seal_cue.is_empty():now.seal_cue=fight.seal_cue.duplicate(true)
 	score.cue(self,before,now,action,index)
 	if now.phase>before.phase:update_music()
 	selected=-1
@@ -1142,10 +1142,7 @@ func act(action:String,arg:int=-1):
 			_pick_courier(crew)
 		"introduction": _modal(action)
 		"ability":
-			if _on_board():
-				var skill=fight.ability_info()
-				if skill.options[0].enabled:_play("art",0)
-				else:note(skill.summary+" · "+skill.detail)
+			if _on_board() and modal=="":_modal("ability")
 		"scout":
 			scout_slot=0
 			_modal("scout")
@@ -1156,10 +1153,6 @@ func act(action:String,arg:int=-1):
 				sound("bell",0)
 				save_run()
 				note("已换成「"+v.info().options[scout_slot].label+"」")
-		"art":
-			if modal=="ability":
-				close_overlay()
-				_play("art",arg)
 		"crew":
 			_pick_courier(arg)
 			if not muted and loudness>0 and fx_level>0:
@@ -1248,6 +1241,17 @@ func act(action:String,arg:int=-1):
 					modal=action
 					overlay_page=0
 				else:_modal(action)
+		"shore_detail":
+			if screen!="run" or not modal.is_empty() or arg<0:return
+			var offers=v.event_offer(floori(arg/3.0))
+			if arg%3 not in range(offers.size()):return
+			var prize=offers[arg%3]
+			if prize.kind=="card":
+				cat_item=prize.id
+				_modal("card")
+			else:
+				_relic_id=prize.id
+				_modal("relic_detail")
 		"card_detail": cat_item=v.info().options[arg].card; _modal("card")
 		"my_card":
 			var cards_here=library.deck_contents(self)

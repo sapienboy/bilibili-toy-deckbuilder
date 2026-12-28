@@ -5,7 +5,7 @@ extends SceneTree
 const Bookmark=preload("res://tests/save_encounter.gd")
 const Slots=preload("res://scripts/save_slots.gd")
 const SCRIPT="res://tests/save_slots_test.gd"
-const HAND=["3_42+","3_42+","3_22+","3_40+","3_22+"]
+const HAND=["3_22+","3_42+","3_22+","3_40+","3_22+"]
 const SAVED_MOVES=[8,5,5,3,8]
 
 class Post extends "res://scripts/main.gd":
@@ -76,12 +76,12 @@ func _seconds(n:int)->float:
 func _reference()->bool:
 	var scene=Bookmark.start()
 	if not check(not scene.is_empty(),"missing dragon itinerary"):return false
-	keys=">cddcegggiiiggccdaaaa.aa"
+	keys=">"+Bookmark.TRACE+"aaaa.aaa"
 	for n in 19:
 		if n>0 and not check(Bookmark.move(scene.fight,keys[n-1]),"reference move "+str(n)):return false
 		expected[n]={"voyage":scene.voyage.save_data(),"fight":scene.fight.save_data(),"seconds":_seconds(n)}
-	check(expected[0].fight.hand==HAND and expected[0].fight.hp==57 and expected[0].fight.foe_hp==343,"dragon opening")
-	check(expected[1].fight.target==2 and expected[5].fight.energy==5 and expected[5].fight.energy_capacity==5,"target and energy peak")
+	check(expected[0].fight.hand==HAND and expected[0].fight.hp==57 and expected[0].fight.foe_hp==378,"dragon opening")
+	check(expected[1].fight.target==2 and expected[5].fight.energy==4 and expected[5].fight.energy_capacity==4,"target and energy peak")
 	check(expected[3].fight.energy==3 and expected[3].fight.energy_capacity==3,"no opening bonus")
 	check(expected[17].fight.energy==9 and expected[18].fight.energy==8,"peak and spend")
 	return faults==0

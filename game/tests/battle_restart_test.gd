@@ -73,7 +73,7 @@ func dragon(first_target:int):
 	var v=p.v.save_data()
 	var opening=p.fight.save_data()
 	expect(not opening.has("tide") and not v.has("bursts"),"retired meter restored")
-	var trace=(">" if first_target==2 else "<")+"cddcegggiiiggccdaaaa."
+	var trace=(">" if first_target==2 else "<")+Bookmark.TRACE
 	for code in trace:expect(dragon_action(code),"bad input "+code)
 	var halfway=p.fight.save_data()
 	expect(halfway.phase==2 and p.fight.view().turn==2,"missing second phase")

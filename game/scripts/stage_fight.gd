@@ -7,8 +7,27 @@ var _ending=false
 var _striker=-1
 var _number=0
 var _contacts=[]
+var seal_cue={}
+
+# 结算时记下真正合拢的三枚戳和受益的那一张牌。演出不重新抽牌或猜测目标。
+func _stamp(suit:int):
+	if not _rolling or _probe or s.outcome!="" or s.stamps.size()!=2 or s.stamps[0]==s.stamps[1] or suit in s.stamps:
+		super._stamp(suit)
+		return
+	var start=_contacts.size()
+	var guard=s.block
+	var before=s.hand.size()
+	seal_cue={"colors":s.stamps+[suit],"slot":_seal_note.get("index",-1),"target":-1}
+	super._stamp(suit)
+	if s.hero==3 and s.hand.size()>before:seal_cue.slot=before
+	seal_cue.guard=s.block-guard
+	for i in range(start,_contacts.size()):
+		_contacts[i].seal=true
+		if i==start:seal_cue.target=_contacts[i].slot
+
 
 func start_contacts(ending:bool):
+	seal_cue={}
 	_contacts=[]
 	_rolling=true
 	_ending=ending

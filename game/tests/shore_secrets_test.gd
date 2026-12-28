@@ -66,7 +66,9 @@ func encounter(v):
 	var story=Stories[id]
 	seen[id]=true
 	verify_echo(v,id)
-	check(info.title==story[0] and info.text==story[1],"靠岸后缺标题或正文")
+	var copy=story[1]
+	if id in [16,17,18]:copy=Voyage.Lantern.scene(v.d,v.book,id,copy,info.options.duplicate(true),Voyage.Lantern.keepsake(v.d,v.book))
+	check(info.title==story[0] and info.text==copy,"靠岸后缺标题或正文 "+str(id))
 	if not check(info.options.size()==4 and info.options.back().action=="voy_leave","选项或离开键缺失"):return
 	var before=v.save_data()
 	var old=old_save(v)
@@ -223,7 +225,7 @@ func lamp_descriptions():
 		check("生命已满" in v.info().options[1].desc,"满血时仍承诺回血")
 
 func thread_descriptions():
-	var special={"thread_keep":"接下这份托付","thread_card":"将1张专属牌加入牌组","thread_relic":"获得1件专属信物"}
+	var special={"thread_keep":"接下这份托付"}
 	var v=Voyage.new()
 	v.start(0,1,9)
 	v.d.hp=20
@@ -238,7 +240,11 @@ func thread_descriptions():
 		for i in 3:
 			var e=choices[i]
 			var desc=v.info().options[i].desc
-			check(not desc.is_empty() and desc==special.get(e[1],v._event_desc(e[1],e[2])),"直接效果缺失或提前揭晓物件")
+			check(not desc.is_empty() and desc==special.get(e[1],v._event_desc(e[1],e[2])),"当前选项缺失")
+			if e[1] in ["thread_card","thread_relic"]:
+				var gift=v.book.card(v.book.thread_card(v.d.hero,e[2])) if e[1]=="thread_card" else v.book.relic(186+e[2])
+				check(gift.name in desc and gift.text in desc,"回礼效果缺失")
+			else:check(v.event_offer(i).is_empty(),"提前泄露回礼")
 
 func _init():
 	lamp_descriptions()

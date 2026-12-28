@@ -141,6 +141,26 @@
     "reviewer": "Codex · 游戏内画面实检",
     "sha256": "c1216c4045ee53df266a8598cfeee787a688915e52c77ad8c1030707bbe98fa2"
   },
+  "game/assets/art/confluence.webp": {
+    "evidence": {
+      "docs/review/imprint-073-full.webp": "a98cf8bf864e0503c056c865286e32685de9cddd8e4f9c3e7470cc59fe33207a",
+      "docs/review/imprint-073-info.webp": "13746cbba4098ce69fe484ca0b947b27373c788518c7520ee2bf5002d7450d84",
+      "docs/review/imprint-073-inspection.webp": "4ee13b568c1305bcf07355f38f868b4fec22460875d2c23d3f56598302b16f37",
+      "docs/review/imprint-073-paper.webp": "550d182af8695f1991a4ee021b6bf7030990320261280219cf2fc3c42eb3058d",
+      "docs/review/imprint-073-reward.webp": "2d818f44577c12984a3556ed1b9bd4ad59e6f62e433003700e9af8c94df7192e",
+      "docs/review/imprint-073-seal.webp": "481ef5c2315d3861bcef25a4452056ef0644c994ef1185caa1f6cc6470289f83"
+    },
+    "import": "d61ffa5aaf686aaddffa98f3da476c58ec923799a6a226d7fb58d4694be9deda",
+    "references": {
+      "heroes": "61e7af6344a85a573c3fd02714920058f236434d1a8cbeec7bfe539e2e3ae96f",
+      "monsters": "bfb458486d55636bce65a29d3fd5d30156f6b868c8a32ea02888cb5a47df3baf",
+      "rivals": "caedcaed4974819817c8cb9005af491dbd1f3991a6aaa2d8ffc554d57397c1c8",
+      "wardens": "2293fd0c4403e21bf30ee628825023551ccb571415b8e60a44e5ed3e52fc2537"
+    },
+    "result": "四位投递员实战、五档稀有度、十张手牌、战利品、合印、部位与多敌。保留圆戳，稀有度菱纹与角色名签分开。角色立绘裁入头像，出牌预览与合印特效分别复核。",
+    "reviewer": "Codex",
+    "sha256": "0a7f97b20ec027ea2c2e4620ac345a44daa6d8af2ed4e8afc62bb121c4b14ce7"
+  },
   "game/assets/art/cover.webp": {
     "evidence": {
       "docs/review/home.webp": "f995b750c45029a91ced997e957ab0e50728ae3d5976563af8bcc58411bf37ff"
@@ -1040,56 +1060,60 @@
   },
   "game/assets/art/tale01.webp": {
     "evidence": {
-      "docs/review/cards-07-up.webp": "f7bda0e00736cbbddbe733cd47ef5a94f90de24e28a46c4ec42aefbc332e2ab4",
-      "docs/review/cards-07.webp": "46691ef3ae41c1a6d1f0c43cf4d567c2dbdc262d396d14908a92272f21fdcafe"
+      "docs/review/imprint-073-live0.webp": "f6a39a488656d4b3b31b2d8e8323dacfd248f75ed9e313f164e798e72a5cf41e",
+      "docs/review/imprint-073-live1.webp": "d77bbe9f038e1aa7c679c2e0a2c63c035b5c5a6a6754b544970f5b4a50216723",
+      "docs/review/imprint-073-live2.webp": "752e55c4f10e02159664582cc60c88a3451d876f8f4abc26cefe53de7ca8f682",
+      "docs/review/imprint-073-live3.webp": "3b728aa4b24b18a2608eb2346549032cb4424d4c9ed7ac226cc5671ee4463d11",
+      "docs/review/imprint-073-paper.webp": "550d182af8695f1991a4ee021b6bf7030990320261280219cf2fc3c42eb3058d"
     },
-    "import": "e9a18af3628a83bbcf4b3dfade0ceb25e1c6816d303b172f07f9c1670337ad09",
+    "import": "49fe5d16f0b15f0ace0ad04e06bdbd2b712391d8954f3466c408ea4c67233a78",
     "references": {
       "heroes": "61e7af6344a85a573c3fd02714920058f236434d1a8cbeec7bfe539e2e3ae96f",
       "monsters": "bfb458486d55636bce65a29d3fd5d30156f6b868c8a32ea02888cb5a47df3baf",
       "rivals": "caedcaed4974819817c8cb9005af491dbd1f3991a6aaa2d8ffc554d57397c1c8",
       "wardens": "2293fd0c4403e21bf30ee628825023551ccb571415b8e60a44e5ed3e52fc2537"
     },
-    "result": "实看 36 张原卡及升级卡。阿翎由剑锋发力，陨星急雨五弧可数，七剑叠影同柄，烛火与投影分开。借一刻立在木桌上，金砂垂直落下。双桨各有桨座，测天盘有吊环，海螺入梦，怀表与橘九的鼻尖留距。《归巢双燕》分清双翼和燕尾，巢口避开牌名。《穿风针》从针眼穿线，针尖入涡。《九影》双爪握住笔杆，身后的两道残影带着笔和信囊。实机核对卡角和小图。",
-    "reviewer": "Codex · 卡面与动作联合校样",
-    "sha256": "43807bcd4cb2eb7159b1c35e1a027ed38f05e804fb7c70f245cf151c9d0de56a"
+    "result": "牌面和小图实看。眠珠改为蚌中珠光，海眼保留旋涡，碧眼改为橘九看鱼，猫眼星图改为望远镜。牌角改圆后重新取景，鱼骨镖的尖端和点梦的宝珠均在角标之内。",
+    "reviewer": "Codex",
+    "sha256": "1d8b99c804da4610553c4b4ad55174df0e0c8bde3a1b3f9a67c55498b10a0ea1"
   },
   "game/assets/art/tale02.webp": {
     "evidence": {
-      "docs/review/cards-07-up.webp": "f7bda0e00736cbbddbe733cd47ef5a94f90de24e28a46c4ec42aefbc332e2ab4",
-      "docs/review/cards-07.webp": "46691ef3ae41c1a6d1f0c43cf4d567c2dbdc262d396d14908a92272f21fdcafe"
+      "docs/review/imprint-073-live0.webp": "f6a39a488656d4b3b31b2d8e8323dacfd248f75ed9e313f164e798e72a5cf41e",
+      "docs/review/imprint-073-live1.webp": "d77bbe9f038e1aa7c679c2e0a2c63c035b5c5a6a6754b544970f5b4a50216723",
+      "docs/review/imprint-073-live2.webp": "752e55c4f10e02159664582cc60c88a3451d876f8f4abc26cefe53de7ca8f682",
+      "docs/review/imprint-073-live3.webp": "3b728aa4b24b18a2608eb2346549032cb4424d4c9ed7ac226cc5671ee4463d11",
+      "docs/review/imprint-073-paper.webp": "550d182af8695f1991a4ee021b6bf7030990320261280219cf2fc3c42eb3058d"
     },
-    "import": "e9a18af3628a83bbcf4b3dfade0ceb25e1c6816d303b172f07f9c1670337ad09",
+    "import": "49fe5d16f0b15f0ace0ad04e06bdbd2b712391d8954f3466c408ea4c67233a78",
     "references": {
       "heroes": "61e7af6344a85a573c3fd02714920058f236434d1a8cbeec7bfe539e2e3ae96f",
       "monsters": "bfb458486d55636bce65a29d3fd5d30156f6b868c8a32ea02888cb5a47df3baf",
       "rivals": "caedcaed4974819817c8cb9005af491dbd1f3991a6aaa2d8ffc554d57397c1c8",
       "wardens": "2293fd0c4403e21bf30ee628825023551ccb571415b8e60a44e5ed3e52fc2537"
     },
-    "result": "实看 36 张原卡及升级卡。阿翎由剑锋发力，陨星急雨五弧可数，七剑叠影同柄，烛火与投影分开。借一刻立在木桌上，金砂垂直落下。双桨各有桨座，测天盘有吊环，海螺入梦，怀表与橘九的鼻尖留距。《归巢双燕》分清双翼和燕尾，巢口避开牌名。《穿风针》从针眼穿线，针尖入涡。《九影》双爪握住笔杆，身后的两道残影带着笔和信囊。实机核对卡角和小图。",
-    "reviewer": "Codex · 卡面与动作联合校样",
-    "sha256": "d27968f286c9bbdaab43fd2857b990acfba1129dbfa68c48e508b1f5935b40ab"
+    "result": "牌面和小图实看。眠珠改为蚌中珠光，海眼保留旋涡，碧眼改为橘九看鱼，猫眼星图改为望远镜。牌角改圆后重新取景，鱼骨镖的尖端和点梦的宝珠均在角标之内。",
+    "reviewer": "Codex",
+    "sha256": "13f304851ee10cefa473f5d1f480b947c4e27d5079e3d93cad3c71e0a0d19e6d"
   },
   "game/assets/art/tale03.webp": {
     "evidence": {
-      "docs/review/tale-crops.webp": "4f01201968b0485aab963f3bd9de74cb5bfabfda0283d9725d1346821d91de3e",
-      "docs/review/tale-upgrades.webp": "41e421321306ec22d51c515d0b704234b609bb0cbfca6ca6b960ccf6a29b6029",
-      "docs/review/tale00.webp": "8b0dc70ea00d291801e339360bd7e30ec20e2a3c56b776f505a23f9efa1eedbb",
-      "docs/review/tale01.webp": "32861be59414674d26c3849a873dfbcf6f5455209146b8d157e20dd384748d17",
-      "docs/review/tale02.webp": "99f750e0bdafb83baf1cb7fb69ef37f81047b9d7b4ea7a8178352160d69e4221",
-      "docs/review/tale03.webp": "b7494e8fdb114a2a5c48a7cdf98cf8197c57d920cbeb1e5320bd97a5ab1cd3fb",
-      "docs/review/tale04.webp": "29b9e86682aa44dc36b283050a21a1a25ac056c46062c4ebf566a6ef6eeba94f"
+      "docs/review/imprint-073-live0.webp": "f6a39a488656d4b3b31b2d8e8323dacfd248f75ed9e313f164e798e72a5cf41e",
+      "docs/review/imprint-073-live1.webp": "d77bbe9f038e1aa7c679c2e0a2c63c035b5c5a6a6754b544970f5b4a50216723",
+      "docs/review/imprint-073-live2.webp": "752e55c4f10e02159664582cc60c88a3451d876f8f4abc26cefe53de7ca8f682",
+      "docs/review/imprint-073-live3.webp": "3b728aa4b24b18a2608eb2346549032cb4424d4c9ed7ac226cc5671ee4463d11",
+      "docs/review/imprint-073-paper.webp": "550d182af8695f1991a4ee021b6bf7030990320261280219cf2fc3c42eb3058d"
     },
-    "import": "e9a18af3628a83bbcf4b3dfade0ceb25e1c6816d303b172f07f9c1670337ad09",
+    "import": "49fe5d16f0b15f0ace0ad04e06bdbd2b712391d8954f3466c408ea4c67233a78",
     "references": {
       "heroes": "61e7af6344a85a573c3fd02714920058f236434d1a8cbeec7bfe539e2e3ae96f",
       "monsters": "bfb458486d55636bce65a29d3fd5d30156f6b868c8a32ea02888cb5a47df3baf",
       "rivals": "caedcaed4974819817c8cb9005af491dbd1f3991a6aaa2d8ffc554d57397c1c8",
       "wardens": "2293fd0c4403e21bf30ee628825023551ccb571415b8e60a44e5ed3e52fc2537"
     },
-    "result": "阿翎 72 张。朱漆、利刃与信件在小图中仍可辨。重看追星箭的星芒、破笼的鸟喙和牵红线的手势，主体已避开角章。 Godot 4.5.1 逐页对照原卡、升级、244×140 插图及 56 像素图标。升级前后中心图像一致，牌名、正文和类型未见越框，稀有度由边框区分。静帧审阅。",
-    "reviewer": "Codex · 卡牌与信物实图复核",
-    "sha256": "48e19bfa05292cfbbfb997e18966ab29e3331e6307567fdf4f61dbebe2731bd6"
+    "result": "牌面和小图实看。眠珠改为蚌中珠光，海眼保留旋涡，碧眼改为橘九看鱼，猫眼星图改为望远镜。牌角改圆后重新取景，鱼骨镖的尖端和点梦的宝珠均在角标之内。",
+    "reviewer": "Codex",
+    "sha256": "f183fad54f03b9ab38670ead234046ec71cebf1834b0e3c761e67cb406580367"
   },
   "game/assets/art/tale04.webp": {
     "evidence": {
@@ -1114,25 +1138,22 @@
   },
   "game/assets/art/tale10.webp": {
     "evidence": {
-      "docs/review/tale-crops.webp": "4f01201968b0485aab963f3bd9de74cb5bfabfda0283d9725d1346821d91de3e",
-      "docs/review/tale-tenth.webp": "5c3c874e45e1acf5b9bcb3d35a68e3e2c78885b7f98a48a7e1c584a1b4714ebc",
-      "docs/review/tale-upgrades.webp": "41e421321306ec22d51c515d0b704234b609bb0cbfca6ca6b960ccf6a29b6029",
-      "docs/review/tale10.webp": "fe5f0d792e2ed668b8f8934977a22626d8ba23add5a7053e3ba5ee73473601f8",
-      "docs/review/tale11.webp": "e2199c94cf660698eb1a96723e918eebb70397ca100f84489ddb75777131b54a",
-      "docs/review/tale12.webp": "f2550fa8abeec1d78b13c2bdfa87295b56a2a71ada01304b6b1715edfe8363e7",
-      "docs/review/tale13.webp": "da49b0918acc0df55b6a045e6cb7259ddeb477e0ee38173014bc63e0e4780acd",
-      "docs/review/tale14.webp": "77d32af084c831937f1b8fca67175befcd0c6d2435b3c977759b52798a0cba8b"
+      "docs/review/imprint-073-live0.webp": "f6a39a488656d4b3b31b2d8e8323dacfd248f75ed9e313f164e798e72a5cf41e",
+      "docs/review/imprint-073-live1.webp": "d77bbe9f038e1aa7c679c2e0a2c63c035b5c5a6a6754b544970f5b4a50216723",
+      "docs/review/imprint-073-live2.webp": "752e55c4f10e02159664582cc60c88a3451d876f8f4abc26cefe53de7ca8f682",
+      "docs/review/imprint-073-live3.webp": "3b728aa4b24b18a2608eb2346549032cb4424d4c9ed7ac226cc5671ee4463d11",
+      "docs/review/imprint-073-paper.webp": "550d182af8695f1991a4ee021b6bf7030990320261280219cf2fc3c42eb3058d"
     },
-    "import": "e9a18af3628a83bbcf4b3dfade0ceb25e1c6816d303b172f07f9c1670337ad09",
+    "import": "49fe5d16f0b15f0ace0ad04e06bdbd2b712391d8954f3466c408ea4c67233a78",
     "references": {
       "heroes": "61e7af6344a85a573c3fd02714920058f236434d1a8cbeec7bfe539e2e3ae96f",
       "monsters": "bfb458486d55636bce65a29d3fd5d30156f6b868c8a32ea02888cb5a47df3baf",
       "rivals": "caedcaed4974819817c8cb9005af491dbd1f3991a6aaa2d8ffc554d57397c1c8",
       "wardens": "2293fd0c4403e21bf30ee628825023551ccb571415b8e60a44e5ed3e52fc2537"
     },
-    "result": "钟伯 72 张。旧铜、船木与浪花分层可辨。单独按白鸥号所在图集的实际行界取景，黑潮炮下沿无邻格，白鸥头部和借身上场的面具露出。tale-tenth 是交互测试专用十牌与十五种能力展示。 Godot 4.5.1 逐页对照原卡、升级、244×140 插图及 56 像素图标。升级前后中心图像一致，牌名、正文和类型未见越框，稀有度由边框区分。静帧审阅。",
-    "reviewer": "Codex · 卡牌与信物实图复核",
-    "sha256": "e7f8a9015f6262b090ddd6163c014ad06a1c0c4b4e1aa21f121ef6ec5b547851"
+    "result": "牌面和小图实看。眠珠改为蚌中珠光，海眼保留旋涡，碧眼改为橘九看鱼，猫眼星图改为望远镜。牌角改圆后重新取景，鱼骨镖的尖端和点梦的宝珠均在角标之内。",
+    "reviewer": "Codex",
+    "sha256": "0ff65d6965ef1f77b2395723bc24aee9b59c28052dadcbf42a4096735d617c20"
   },
   "game/assets/art/tale11.webp": {
     "evidence": {
@@ -1152,47 +1173,41 @@
   },
   "game/assets/art/tale12.webp": {
     "evidence": {
-      "docs/review/tale-crops.webp": "4f01201968b0485aab963f3bd9de74cb5bfabfda0283d9725d1346821d91de3e",
-      "docs/review/tale-tenth.webp": "5c3c874e45e1acf5b9bcb3d35a68e3e2c78885b7f98a48a7e1c584a1b4714ebc",
-      "docs/review/tale-upgrades.webp": "41e421321306ec22d51c515d0b704234b609bb0cbfca6ca6b960ccf6a29b6029",
-      "docs/review/tale10.webp": "fe5f0d792e2ed668b8f8934977a22626d8ba23add5a7053e3ba5ee73473601f8",
-      "docs/review/tale11.webp": "e2199c94cf660698eb1a96723e918eebb70397ca100f84489ddb75777131b54a",
-      "docs/review/tale12.webp": "f2550fa8abeec1d78b13c2bdfa87295b56a2a71ada01304b6b1715edfe8363e7",
-      "docs/review/tale13.webp": "da49b0918acc0df55b6a045e6cb7259ddeb477e0ee38173014bc63e0e4780acd",
-      "docs/review/tale14.webp": "77d32af084c831937f1b8fca67175befcd0c6d2435b3c977759b52798a0cba8b"
+      "docs/review/imprint-073-live0.webp": "f6a39a488656d4b3b31b2d8e8323dacfd248f75ed9e313f164e798e72a5cf41e",
+      "docs/review/imprint-073-live1.webp": "d77bbe9f038e1aa7c679c2e0a2c63c035b5c5a6a6754b544970f5b4a50216723",
+      "docs/review/imprint-073-live2.webp": "752e55c4f10e02159664582cc60c88a3451d876f8f4abc26cefe53de7ca8f682",
+      "docs/review/imprint-073-live3.webp": "3b728aa4b24b18a2608eb2346549032cb4424d4c9ed7ac226cc5671ee4463d11",
+      "docs/review/imprint-073-paper.webp": "550d182af8695f1991a4ee021b6bf7030990320261280219cf2fc3c42eb3058d"
     },
-    "import": "e9a18af3628a83bbcf4b3dfade0ceb25e1c6816d303b172f07f9c1670337ad09",
+    "import": "49fe5d16f0b15f0ace0ad04e06bdbd2b712391d8954f3466c408ea4c67233a78",
     "references": {
       "heroes": "61e7af6344a85a573c3fd02714920058f236434d1a8cbeec7bfe539e2e3ae96f",
       "monsters": "bfb458486d55636bce65a29d3fd5d30156f6b868c8a32ea02888cb5a47df3baf",
       "rivals": "caedcaed4974819817c8cb9005af491dbd1f3991a6aaa2d8ffc554d57397c1c8",
       "wardens": "2293fd0c4403e21bf30ee628825023551ccb571415b8e60a44e5ed3e52fc2537"
     },
-    "result": "钟伯 72 张。旧铜、船木与浪花分层可辨。单独按白鸥号所在图集的实际行界取景，黑潮炮下沿无邻格，白鸥头部和借身上场的面具露出。tale-tenth 是交互测试专用十牌与十五种能力展示。 Godot 4.5.1 逐页对照原卡、升级、244×140 插图及 56 像素图标。升级前后中心图像一致，牌名、正文和类型未见越框，稀有度由边框区分。静帧审阅。",
-    "reviewer": "Codex · 卡牌与信物实图复核",
-    "sha256": "00268b13e09c2dd67c207cee09f4ee2b620762adbec607d3fbe9b18b3234c4c9"
+    "result": "牌面和小图实看。眠珠改为蚌中珠光，海眼保留旋涡，碧眼改为橘九看鱼，猫眼星图改为望远镜。牌角改圆后重新取景，鱼骨镖的尖端和点梦的宝珠均在角标之内。",
+    "reviewer": "Codex",
+    "sha256": "59d9725c2a90a9524ab4b804cfdec33a631dd4456cdc21596cbcb685729335a5"
   },
   "game/assets/art/tale13.webp": {
     "evidence": {
-      "docs/review/tale-crops.webp": "4f01201968b0485aab963f3bd9de74cb5bfabfda0283d9725d1346821d91de3e",
-      "docs/review/tale-tenth.webp": "5c3c874e45e1acf5b9bcb3d35a68e3e2c78885b7f98a48a7e1c584a1b4714ebc",
-      "docs/review/tale-upgrades.webp": "41e421321306ec22d51c515d0b704234b609bb0cbfca6ca6b960ccf6a29b6029",
-      "docs/review/tale10.webp": "fe5f0d792e2ed668b8f8934977a22626d8ba23add5a7053e3ba5ee73473601f8",
-      "docs/review/tale11.webp": "e2199c94cf660698eb1a96723e918eebb70397ca100f84489ddb75777131b54a",
-      "docs/review/tale12.webp": "f2550fa8abeec1d78b13c2bdfa87295b56a2a71ada01304b6b1715edfe8363e7",
-      "docs/review/tale13.webp": "da49b0918acc0df55b6a045e6cb7259ddeb477e0ee38173014bc63e0e4780acd",
-      "docs/review/tale14.webp": "77d32af084c831937f1b8fca67175befcd0c6d2435b3c977759b52798a0cba8b"
+      "docs/review/imprint-073-live0.webp": "f6a39a488656d4b3b31b2d8e8323dacfd248f75ed9e313f164e798e72a5cf41e",
+      "docs/review/imprint-073-live1.webp": "d77bbe9f038e1aa7c679c2e0a2c63c035b5c5a6a6754b544970f5b4a50216723",
+      "docs/review/imprint-073-live2.webp": "752e55c4f10e02159664582cc60c88a3451d876f8f4abc26cefe53de7ca8f682",
+      "docs/review/imprint-073-live3.webp": "3b728aa4b24b18a2608eb2346549032cb4424d4c9ed7ac226cc5671ee4463d11",
+      "docs/review/imprint-073-paper.webp": "550d182af8695f1991a4ee021b6bf7030990320261280219cf2fc3c42eb3058d"
     },
-    "import": "e9a18af3628a83bbcf4b3dfade0ceb25e1c6816d303b172f07f9c1670337ad09",
+    "import": "49fe5d16f0b15f0ace0ad04e06bdbd2b712391d8954f3466c408ea4c67233a78",
     "references": {
       "heroes": "61e7af6344a85a573c3fd02714920058f236434d1a8cbeec7bfe539e2e3ae96f",
       "monsters": "bfb458486d55636bce65a29d3fd5d30156f6b868c8a32ea02888cb5a47df3baf",
       "rivals": "caedcaed4974819817c8cb9005af491dbd1f3991a6aaa2d8ffc554d57397c1c8",
       "wardens": "2293fd0c4403e21bf30ee628825023551ccb571415b8e60a44e5ed3e52fc2537"
     },
-    "result": "钟伯 72 张。旧铜、船木与浪花分层可辨。单独按白鸥号所在图集的实际行界取景，黑潮炮下沿无邻格，白鸥头部和借身上场的面具露出。tale-tenth 是交互测试专用十牌与十五种能力展示。 Godot 4.5.1 逐页对照原卡、升级、244×140 插图及 56 像素图标。升级前后中心图像一致，牌名、正文和类型未见越框，稀有度由边框区分。静帧审阅。",
-    "reviewer": "Codex · 卡牌与信物实图复核",
-    "sha256": "f540c78e5a4aee9139ab6a3c69aafb043e85c69647f44f82cabc24e59c75fb87"
+    "result": "牌面和小图实看。眠珠改为蚌中珠光，海眼保留旋涡，碧眼改为橘九看鱼，猫眼星图改为望远镜。牌角改圆后重新取景，鱼骨镖的尖端和点梦的宝珠均在角标之内。",
+    "reviewer": "Codex",
+    "sha256": "57fcdfccc391b28baff5ab20856e0e2c7056c0742256c382f56521a7c0410b1d"
   },
   "game/assets/art/tale14.webp": {
     "evidence": {
@@ -1218,199 +1233,193 @@
   },
   "game/assets/art/tale20.webp": {
     "evidence": {
-      "docs/review/tale-crops.webp": "4f01201968b0485aab963f3bd9de74cb5bfabfda0283d9725d1346821d91de3e",
-      "docs/review/tale-upgrades.webp": "41e421321306ec22d51c515d0b704234b609bb0cbfca6ca6b960ccf6a29b6029",
-      "docs/review/tale20.webp": "992f8b053c85e6a415dbc7df14105872cc768c5aea3880edb21bb45dc9260327",
-      "docs/review/tale21.webp": "ff41deef6d9ee046145ad223500e72da63cfcffb5d030c549b4f6028ee82b648",
-      "docs/review/tale22.webp": "9e9ce508bbfb02d1abc5138ddfa8195f9eaca4a8da7360b08a1518108fb07394",
-      "docs/review/tale23.webp": "1fa0906bc4f45e3a9e571aa4d4043912af0a3f12843001a0336d0965d051d3bd",
-      "docs/review/tale24.webp": "ce6692178b216c3cdec984ab43c37594de4a7ca576fe2ac92a4ab31d0ff978c0"
+      "docs/review/imprint-073-live0.webp": "f6a39a488656d4b3b31b2d8e8323dacfd248f75ed9e313f164e798e72a5cf41e",
+      "docs/review/imprint-073-live1.webp": "d77bbe9f038e1aa7c679c2e0a2c63c035b5c5a6a6754b544970f5b4a50216723",
+      "docs/review/imprint-073-live2.webp": "752e55c4f10e02159664582cc60c88a3451d876f8f4abc26cefe53de7ca8f682",
+      "docs/review/imprint-073-live3.webp": "3b728aa4b24b18a2608eb2346549032cb4424d4c9ed7ac226cc5671ee4463d11",
+      "docs/review/imprint-073-paper.webp": "550d182af8695f1991a4ee021b6bf7030990320261280219cf2fc3c42eb3058d"
     },
-    "import": "e9a18af3628a83bbcf4b3dfade0ceb25e1c6816d303b172f07f9c1670337ad09",
+    "import": "49fe5d16f0b15f0ace0ad04e06bdbd2b712391d8954f3466c408ea4c67233a78",
     "references": {
       "heroes": "61e7af6344a85a573c3fd02714920058f236434d1a8cbeec7bfe539e2e3ae96f",
       "monsters": "bfb458486d55636bce65a29d3fd5d30156f6b868c8a32ea02888cb5a47df3baf",
       "rivals": "caedcaed4974819817c8cb9005af491dbd1f3991a6aaa2d8ffc554d57397c1c8",
       "wardens": "2293fd0c4403e21bf30ee628825023551ccb571415b8e60a44e5ed3e52fc2537"
     },
-    "result": "砚璃 72 张。琉璃、月色与透光质感可辨。不系舟和溯流的目光露出，点梦的楼阁、青蛇泪的蛇眼和泪滴可读。 Godot 4.5.1 逐页对照原卡、升级、244×140 插图及 56 像素图标。升级前后中心图像一致，牌名、正文和类型未见越框，稀有度由边框区分。静帧审阅。",
-    "reviewer": "Codex · 卡牌与信物实图复核",
-    "sha256": "f59ddc7bcd9f2f8a898264717093ef6d52f7b82a0b7da0e312347652851e026a"
+    "result": "牌面和小图实看。眠珠改为蚌中珠光，海眼保留旋涡，碧眼改为橘九看鱼，猫眼星图改为望远镜。牌角改圆后重新取景，鱼骨镖的尖端和点梦的宝珠均在角标之内。",
+    "reviewer": "Codex",
+    "sha256": "198709b62892f8d0d3af0be1a73733a22250896d315fa600df60da017521de83"
   },
   "game/assets/art/tale21.webp": {
     "evidence": {
-      "docs/review/tale-crops.webp": "4f01201968b0485aab963f3bd9de74cb5bfabfda0283d9725d1346821d91de3e",
-      "docs/review/tale-upgrades.webp": "41e421321306ec22d51c515d0b704234b609bb0cbfca6ca6b960ccf6a29b6029",
-      "docs/review/tale20.webp": "992f8b053c85e6a415dbc7df14105872cc768c5aea3880edb21bb45dc9260327",
-      "docs/review/tale21.webp": "ff41deef6d9ee046145ad223500e72da63cfcffb5d030c549b4f6028ee82b648",
-      "docs/review/tale22.webp": "9e9ce508bbfb02d1abc5138ddfa8195f9eaca4a8da7360b08a1518108fb07394",
-      "docs/review/tale23.webp": "1fa0906bc4f45e3a9e571aa4d4043912af0a3f12843001a0336d0965d051d3bd",
-      "docs/review/tale24.webp": "ce6692178b216c3cdec984ab43c37594de4a7ca576fe2ac92a4ab31d0ff978c0"
+      "docs/review/imprint-073-live0.webp": "f6a39a488656d4b3b31b2d8e8323dacfd248f75ed9e313f164e798e72a5cf41e",
+      "docs/review/imprint-073-live1.webp": "d77bbe9f038e1aa7c679c2e0a2c63c035b5c5a6a6754b544970f5b4a50216723",
+      "docs/review/imprint-073-live2.webp": "752e55c4f10e02159664582cc60c88a3451d876f8f4abc26cefe53de7ca8f682",
+      "docs/review/imprint-073-live3.webp": "3b728aa4b24b18a2608eb2346549032cb4424d4c9ed7ac226cc5671ee4463d11",
+      "docs/review/imprint-073-paper.webp": "550d182af8695f1991a4ee021b6bf7030990320261280219cf2fc3c42eb3058d"
     },
-    "import": "e9a18af3628a83bbcf4b3dfade0ceb25e1c6816d303b172f07f9c1670337ad09",
+    "import": "49fe5d16f0b15f0ace0ad04e06bdbd2b712391d8954f3466c408ea4c67233a78",
     "references": {
       "heroes": "61e7af6344a85a573c3fd02714920058f236434d1a8cbeec7bfe539e2e3ae96f",
       "monsters": "bfb458486d55636bce65a29d3fd5d30156f6b868c8a32ea02888cb5a47df3baf",
       "rivals": "caedcaed4974819817c8cb9005af491dbd1f3991a6aaa2d8ffc554d57397c1c8",
       "wardens": "2293fd0c4403e21bf30ee628825023551ccb571415b8e60a44e5ed3e52fc2537"
     },
-    "result": "砚璃 72 张。琉璃、月色与透光质感可辨。不系舟和溯流的目光露出，点梦的楼阁、青蛇泪的蛇眼和泪滴可读。 Godot 4.5.1 逐页对照原卡、升级、244×140 插图及 56 像素图标。升级前后中心图像一致，牌名、正文和类型未见越框，稀有度由边框区分。静帧审阅。",
-    "reviewer": "Codex · 卡牌与信物实图复核",
-    "sha256": "f0e2fb2e9b60b1316f095a6fa970cc44916cac04f834b21edb88decc6f9c2823"
+    "result": "牌面和小图实看。眠珠改为蚌中珠光，海眼保留旋涡，碧眼改为橘九看鱼，猫眼星图改为望远镜。牌角改圆后重新取景，鱼骨镖的尖端和点梦的宝珠均在角标之内。",
+    "reviewer": "Codex",
+    "sha256": "95406b697d09bbd340d53b44a353d6c8b98de247ac6a46fa6ab85484339a2cb9"
   },
   "game/assets/art/tale22.webp": {
     "evidence": {
-      "docs/review/cards-07-up.webp": "f7bda0e00736cbbddbe733cd47ef5a94f90de24e28a46c4ec42aefbc332e2ab4",
-      "docs/review/cards-07.webp": "46691ef3ae41c1a6d1f0c43cf4d567c2dbdc262d396d14908a92272f21fdcafe"
+      "docs/review/imprint-073-live0.webp": "f6a39a488656d4b3b31b2d8e8323dacfd248f75ed9e313f164e798e72a5cf41e",
+      "docs/review/imprint-073-live1.webp": "d77bbe9f038e1aa7c679c2e0a2c63c035b5c5a6a6754b544970f5b4a50216723",
+      "docs/review/imprint-073-live2.webp": "752e55c4f10e02159664582cc60c88a3451d876f8f4abc26cefe53de7ca8f682",
+      "docs/review/imprint-073-live3.webp": "3b728aa4b24b18a2608eb2346549032cb4424d4c9ed7ac226cc5671ee4463d11",
+      "docs/review/imprint-073-paper.webp": "550d182af8695f1991a4ee021b6bf7030990320261280219cf2fc3c42eb3058d"
     },
-    "import": "e9a18af3628a83bbcf4b3dfade0ceb25e1c6816d303b172f07f9c1670337ad09",
+    "import": "49fe5d16f0b15f0ace0ad04e06bdbd2b712391d8954f3466c408ea4c67233a78",
     "references": {
       "heroes": "61e7af6344a85a573c3fd02714920058f236434d1a8cbeec7bfe539e2e3ae96f",
       "monsters": "bfb458486d55636bce65a29d3fd5d30156f6b868c8a32ea02888cb5a47df3baf",
       "rivals": "caedcaed4974819817c8cb9005af491dbd1f3991a6aaa2d8ffc554d57397c1c8",
       "wardens": "2293fd0c4403e21bf30ee628825023551ccb571415b8e60a44e5ed3e52fc2537"
     },
-    "result": "实看 36 张原卡及升级卡。阿翎由剑锋发力，陨星急雨五弧可数，七剑叠影同柄，烛火与投影分开。借一刻立在木桌上，金砂垂直落下。双桨各有桨座，测天盘有吊环，海螺入梦，怀表与橘九的鼻尖留距。《归巢双燕》分清双翼和燕尾，巢口避开牌名。《穿风针》从针眼穿线，针尖入涡。《九影》双爪握住笔杆，身后的两道残影带着笔和信囊。实机核对卡角和小图。",
-    "reviewer": "Codex · 卡面与动作联合校样",
-    "sha256": "8f45c24fb551d41875b45126053b5fdf0b388c2605fa37ec0cfab42933063fac"
+    "result": "牌面和小图实看。眠珠改为蚌中珠光，海眼保留旋涡，碧眼改为橘九看鱼，猫眼星图改为望远镜。牌角改圆后重新取景，鱼骨镖的尖端和点梦的宝珠均在角标之内。",
+    "reviewer": "Codex",
+    "sha256": "c03604b587e8ba44a623991afa5b769e299330b6c294657657bd80b4496fe2b7"
   },
   "game/assets/art/tale23.webp": {
     "evidence": {
-      "docs/review/cards-07-up.webp": "f7bda0e00736cbbddbe733cd47ef5a94f90de24e28a46c4ec42aefbc332e2ab4",
-      "docs/review/cards-07.webp": "46691ef3ae41c1a6d1f0c43cf4d567c2dbdc262d396d14908a92272f21fdcafe"
+      "docs/review/imprint-073-live0.webp": "f6a39a488656d4b3b31b2d8e8323dacfd248f75ed9e313f164e798e72a5cf41e",
+      "docs/review/imprint-073-live1.webp": "d77bbe9f038e1aa7c679c2e0a2c63c035b5c5a6a6754b544970f5b4a50216723",
+      "docs/review/imprint-073-live2.webp": "752e55c4f10e02159664582cc60c88a3451d876f8f4abc26cefe53de7ca8f682",
+      "docs/review/imprint-073-live3.webp": "3b728aa4b24b18a2608eb2346549032cb4424d4c9ed7ac226cc5671ee4463d11",
+      "docs/review/imprint-073-paper.webp": "550d182af8695f1991a4ee021b6bf7030990320261280219cf2fc3c42eb3058d"
     },
-    "import": "e9a18af3628a83bbcf4b3dfade0ceb25e1c6816d303b172f07f9c1670337ad09",
+    "import": "49fe5d16f0b15f0ace0ad04e06bdbd2b712391d8954f3466c408ea4c67233a78",
     "references": {
       "heroes": "61e7af6344a85a573c3fd02714920058f236434d1a8cbeec7bfe539e2e3ae96f",
       "monsters": "bfb458486d55636bce65a29d3fd5d30156f6b868c8a32ea02888cb5a47df3baf",
       "rivals": "caedcaed4974819817c8cb9005af491dbd1f3991a6aaa2d8ffc554d57397c1c8",
       "wardens": "2293fd0c4403e21bf30ee628825023551ccb571415b8e60a44e5ed3e52fc2537"
     },
-    "result": "实看 36 张原卡及升级卡。阿翎由剑锋发力，陨星急雨五弧可数，七剑叠影同柄，烛火与投影分开。借一刻立在木桌上，金砂垂直落下。双桨各有桨座，测天盘有吊环，海螺入梦，怀表与橘九的鼻尖留距。《归巢双燕》分清双翼和燕尾，巢口避开牌名。《穿风针》从针眼穿线，针尖入涡。《九影》双爪握住笔杆，身后的两道残影带着笔和信囊。实机核对卡角和小图。",
-    "reviewer": "Codex · 卡面与动作联合校样",
-    "sha256": "6954e99b2aa00cd6b8e5fb73b5540c8e46cd7ce3d251ad22b54ff814a5cbfca8"
+    "result": "牌面和小图实看。眠珠改为蚌中珠光，海眼保留旋涡，碧眼改为橘九看鱼，猫眼星图改为望远镜。牌角改圆后重新取景，鱼骨镖的尖端和点梦的宝珠均在角标之内。",
+    "reviewer": "Codex",
+    "sha256": "abf175d2c9fee2a29479de8c5d61073a26ea06b7c6dde650fe3d4724a2e9fc2f"
   },
   "game/assets/art/tale24.webp": {
     "evidence": {
-      "docs/review/tale-crops.webp": "4f01201968b0485aab963f3bd9de74cb5bfabfda0283d9725d1346821d91de3e",
-      "docs/review/tale-upgrades.webp": "41e421321306ec22d51c515d0b704234b609bb0cbfca6ca6b960ccf6a29b6029",
-      "docs/review/tale20.webp": "992f8b053c85e6a415dbc7df14105872cc768c5aea3880edb21bb45dc9260327",
-      "docs/review/tale21.webp": "ff41deef6d9ee046145ad223500e72da63cfcffb5d030c549b4f6028ee82b648",
-      "docs/review/tale22.webp": "9e9ce508bbfb02d1abc5138ddfa8195f9eaca4a8da7360b08a1518108fb07394",
-      "docs/review/tale23.webp": "1fa0906bc4f45e3a9e571aa4d4043912af0a3f12843001a0336d0965d051d3bd",
-      "docs/review/tale24.webp": "ce6692178b216c3cdec984ab43c37594de4a7ca576fe2ac92a4ab31d0ff978c0"
+      "docs/review/imprint-073-live0.webp": "f6a39a488656d4b3b31b2d8e8323dacfd248f75ed9e313f164e798e72a5cf41e",
+      "docs/review/imprint-073-live1.webp": "d77bbe9f038e1aa7c679c2e0a2c63c035b5c5a6a6754b544970f5b4a50216723",
+      "docs/review/imprint-073-live2.webp": "752e55c4f10e02159664582cc60c88a3451d876f8f4abc26cefe53de7ca8f682",
+      "docs/review/imprint-073-live3.webp": "3b728aa4b24b18a2608eb2346549032cb4424d4c9ed7ac226cc5671ee4463d11",
+      "docs/review/imprint-073-paper.webp": "550d182af8695f1991a4ee021b6bf7030990320261280219cf2fc3c42eb3058d"
     },
-    "import": "e9a18af3628a83bbcf4b3dfade0ceb25e1c6816d303b172f07f9c1670337ad09",
+    "import": "49fe5d16f0b15f0ace0ad04e06bdbd2b712391d8954f3466c408ea4c67233a78",
     "references": {
       "heroes": "61e7af6344a85a573c3fd02714920058f236434d1a8cbeec7bfe539e2e3ae96f",
       "monsters": "bfb458486d55636bce65a29d3fd5d30156f6b868c8a32ea02888cb5a47df3baf",
       "rivals": "caedcaed4974819817c8cb9005af491dbd1f3991a6aaa2d8ffc554d57397c1c8",
       "wardens": "2293fd0c4403e21bf30ee628825023551ccb571415b8e60a44e5ed3e52fc2537"
     },
-    "result": "砚璃 72 张。琉璃、月色与透光质感可辨。不系舟和溯流的目光露出，点梦的楼阁、青蛇泪的蛇眼和泪滴可读。 Godot 4.5.1 逐页对照原卡、升级、244×140 插图及 56 像素图标。升级前后中心图像一致，牌名、正文和类型未见越框，稀有度由边框区分。静帧审阅。",
-    "reviewer": "Codex · 卡牌与信物实图复核",
-    "sha256": "5b5303dd400e27d56b28e95f00613766b914b92e3216cc8b01d940801bfd3002"
+    "result": "牌面和小图实看。眠珠改为蚌中珠光，海眼保留旋涡，碧眼改为橘九看鱼，猫眼星图改为望远镜。牌角改圆后重新取景，鱼骨镖的尖端和点梦的宝珠均在角标之内。",
+    "reviewer": "Codex",
+    "sha256": "e932580036950bb729000696f5b950f220dcae861237241e8be1bfe53eee269c"
   },
   "game/assets/art/tale30.webp": {
     "evidence": {
-      "docs/review/tale-crops.webp": "4f01201968b0485aab963f3bd9de74cb5bfabfda0283d9725d1346821d91de3e",
-      "docs/review/tale-hand.webp": "53a7a74f99f56ff853ad186335b419ff948d6adb3456530a36d3d5d2317c7bd8",
-      "docs/review/tale-reward.webp": "1d51e74643f93c1599ccf3e4dae513ca4531fa63c800e14d7517665447a85a0e",
-      "docs/review/tale-upgrades.webp": "41e421321306ec22d51c515d0b704234b609bb0cbfca6ca6b960ccf6a29b6029",
-      "docs/review/tale30.webp": "49a663d22c4283c7ecd6a743ecf2848f5aaabab342762129d9982a86a1ebfd9b",
-      "docs/review/tale31.webp": "d1b6f183ae276516d1051b7334f4fda94542cb3a7e488170ae659ebc2ddba95d",
-      "docs/review/tale32.webp": "6c7e87abd6964401a5b75708db8f5c7a8646e48d079de6d2f42d99dea6d0a113",
-      "docs/review/tale33.webp": "825b39974859ff4e3226c858b37615e27f640ab4bd65ea2ded2fdaf207bd27dd",
-      "docs/review/tale34.webp": "c94b5c3554a1b93c018e16e1d9bb863e935805937438ff67ba5180b8b494c7b2"
+      "docs/review/imprint-073-live0.webp": "f6a39a488656d4b3b31b2d8e8323dacfd248f75ed9e313f164e798e72a5cf41e",
+      "docs/review/imprint-073-live1.webp": "d77bbe9f038e1aa7c679c2e0a2c63c035b5c5a6a6754b544970f5b4a50216723",
+      "docs/review/imprint-073-live2.webp": "752e55c4f10e02159664582cc60c88a3451d876f8f4abc26cefe53de7ca8f682",
+      "docs/review/imprint-073-live3.webp": "3b728aa4b24b18a2608eb2346549032cb4424d4c9ed7ac226cc5671ee4463d11",
+      "docs/review/imprint-073-paper.webp": "550d182af8695f1991a4ee021b6bf7030990320261280219cf2fc3c42eb3058d"
     },
-    "import": "e9a18af3628a83bbcf4b3dfade0ceb25e1c6816d303b172f07f9c1670337ad09",
+    "import": "49fe5d16f0b15f0ace0ad04e06bdbd2b712391d8954f3466c408ea4c67233a78",
     "references": {
       "heroes": "61e7af6344a85a573c3fd02714920058f236434d1a8cbeec7bfe539e2e3ae96f",
       "monsters": "bfb458486d55636bce65a29d3fd5d30156f6b868c8a32ea02888cb5a47df3baf",
       "rivals": "caedcaed4974819817c8cb9005af491dbd1f3991a6aaa2d8ffc554d57397c1c8",
       "wardens": "2293fd0c4403e21bf30ee628825023551ccb571415b8e60a44e5ed3e52fc2537"
     },
-    "result": "橘九 72 张。猫爪、绣布与铜铃小图可辨。检查蝶影、九影、雀脱笼和鲤落满城，蝴蝶、猫眼、鸟喙及鱼眼已避开角章。tale-hand 为 G3.7 第四步十牌战斗回放，tale-reward 为 K3.6 战利品。 Godot 4.5.1 逐页对照原卡、升级、244×140 插图及 56 像素图标。升级前后中心图像一致，牌名、正文和类型未见越框，稀有度由边框区分。静帧审阅。",
-    "reviewer": "Codex · 卡牌与信物实图复核",
-    "sha256": "15753204810718c6b34666476173b777377012d78372914c0087e28108b074a5"
+    "result": "牌面和小图实看。眠珠改为蚌中珠光，海眼保留旋涡，碧眼改为橘九看鱼，猫眼星图改为望远镜。牌角改圆后重新取景，鱼骨镖的尖端和点梦的宝珠均在角标之内。",
+    "reviewer": "Codex",
+    "sha256": "721e2ca12ba41f46024ea0feffe157f62af483bc5fdba8edb21550c6319c6bd7"
   },
   "game/assets/art/tale31.webp": {
     "evidence": {
-      "docs/review/tale-crops.webp": "4f01201968b0485aab963f3bd9de74cb5bfabfda0283d9725d1346821d91de3e",
-      "docs/review/tale-hand.webp": "53a7a74f99f56ff853ad186335b419ff948d6adb3456530a36d3d5d2317c7bd8",
-      "docs/review/tale-reward.webp": "1d51e74643f93c1599ccf3e4dae513ca4531fa63c800e14d7517665447a85a0e",
-      "docs/review/tale-upgrades.webp": "41e421321306ec22d51c515d0b704234b609bb0cbfca6ca6b960ccf6a29b6029",
-      "docs/review/tale30.webp": "49a663d22c4283c7ecd6a743ecf2848f5aaabab342762129d9982a86a1ebfd9b",
-      "docs/review/tale31.webp": "d1b6f183ae276516d1051b7334f4fda94542cb3a7e488170ae659ebc2ddba95d",
-      "docs/review/tale32.webp": "6c7e87abd6964401a5b75708db8f5c7a8646e48d079de6d2f42d99dea6d0a113",
-      "docs/review/tale33.webp": "825b39974859ff4e3226c858b37615e27f640ab4bd65ea2ded2fdaf207bd27dd",
-      "docs/review/tale34.webp": "c94b5c3554a1b93c018e16e1d9bb863e935805937438ff67ba5180b8b494c7b2"
+      "docs/review/imprint-073-live0.webp": "f6a39a488656d4b3b31b2d8e8323dacfd248f75ed9e313f164e798e72a5cf41e",
+      "docs/review/imprint-073-live1.webp": "d77bbe9f038e1aa7c679c2e0a2c63c035b5c5a6a6754b544970f5b4a50216723",
+      "docs/review/imprint-073-live2.webp": "752e55c4f10e02159664582cc60c88a3451d876f8f4abc26cefe53de7ca8f682",
+      "docs/review/imprint-073-live3.webp": "3b728aa4b24b18a2608eb2346549032cb4424d4c9ed7ac226cc5671ee4463d11",
+      "docs/review/imprint-073-paper.webp": "550d182af8695f1991a4ee021b6bf7030990320261280219cf2fc3c42eb3058d"
     },
-    "import": "e9a18af3628a83bbcf4b3dfade0ceb25e1c6816d303b172f07f9c1670337ad09",
+    "import": "49fe5d16f0b15f0ace0ad04e06bdbd2b712391d8954f3466c408ea4c67233a78",
     "references": {
       "heroes": "61e7af6344a85a573c3fd02714920058f236434d1a8cbeec7bfe539e2e3ae96f",
       "monsters": "bfb458486d55636bce65a29d3fd5d30156f6b868c8a32ea02888cb5a47df3baf",
       "rivals": "caedcaed4974819817c8cb9005af491dbd1f3991a6aaa2d8ffc554d57397c1c8",
       "wardens": "2293fd0c4403e21bf30ee628825023551ccb571415b8e60a44e5ed3e52fc2537"
     },
-    "result": "橘九 72 张。猫爪、绣布与铜铃小图可辨。检查蝶影、九影、雀脱笼和鲤落满城，蝴蝶、猫眼、鸟喙及鱼眼已避开角章。tale-hand 为 G3.7 第四步十牌战斗回放，tale-reward 为 K3.6 战利品。 Godot 4.5.1 逐页对照原卡、升级、244×140 插图及 56 像素图标。升级前后中心图像一致，牌名、正文和类型未见越框，稀有度由边框区分。静帧审阅。",
-    "reviewer": "Codex · 卡牌与信物实图复核",
-    "sha256": "b27235b099752394dcffde1f2c9d785985d56825c1aca5a43df0d832e93d1ad2"
+    "result": "牌面和小图实看。眠珠改为蚌中珠光，海眼保留旋涡，碧眼改为橘九看鱼，猫眼星图改为望远镜。牌角改圆后重新取景，鱼骨镖的尖端和点梦的宝珠均在角标之内。",
+    "reviewer": "Codex",
+    "sha256": "21e6b1a90b0da3849b3c8d6ff8a39db9d917577068bea48ccfffa40339cdab2f"
   },
   "game/assets/art/tale32.webp": {
     "evidence": {
-      "docs/review/cards-07-up.webp": "f7bda0e00736cbbddbe733cd47ef5a94f90de24e28a46c4ec42aefbc332e2ab4",
-      "docs/review/cards-07.webp": "46691ef3ae41c1a6d1f0c43cf4d567c2dbdc262d396d14908a92272f21fdcafe"
+      "docs/review/imprint-073-live0.webp": "f6a39a488656d4b3b31b2d8e8323dacfd248f75ed9e313f164e798e72a5cf41e",
+      "docs/review/imprint-073-live1.webp": "d77bbe9f038e1aa7c679c2e0a2c63c035b5c5a6a6754b544970f5b4a50216723",
+      "docs/review/imprint-073-live2.webp": "752e55c4f10e02159664582cc60c88a3451d876f8f4abc26cefe53de7ca8f682",
+      "docs/review/imprint-073-live3.webp": "3b728aa4b24b18a2608eb2346549032cb4424d4c9ed7ac226cc5671ee4463d11",
+      "docs/review/imprint-073-paper.webp": "550d182af8695f1991a4ee021b6bf7030990320261280219cf2fc3c42eb3058d"
     },
-    "import": "e9a18af3628a83bbcf4b3dfade0ceb25e1c6816d303b172f07f9c1670337ad09",
+    "import": "49fe5d16f0b15f0ace0ad04e06bdbd2b712391d8954f3466c408ea4c67233a78",
     "references": {
       "heroes": "61e7af6344a85a573c3fd02714920058f236434d1a8cbeec7bfe539e2e3ae96f",
       "monsters": "bfb458486d55636bce65a29d3fd5d30156f6b868c8a32ea02888cb5a47df3baf",
       "rivals": "caedcaed4974819817c8cb9005af491dbd1f3991a6aaa2d8ffc554d57397c1c8",
       "wardens": "2293fd0c4403e21bf30ee628825023551ccb571415b8e60a44e5ed3e52fc2537"
     },
-    "result": "实看 36 张原卡及升级卡。阿翎由剑锋发力，陨星急雨五弧可数，七剑叠影同柄，烛火与投影分开。借一刻立在木桌上，金砂垂直落下。双桨各有桨座，测天盘有吊环，海螺入梦，怀表与橘九的鼻尖留距。《归巢双燕》分清双翼和燕尾，巢口避开牌名。《穿风针》从针眼穿线，针尖入涡。《九影》双爪握住笔杆，身后的两道残影带着笔和信囊。实机核对卡角和小图。",
-    "reviewer": "Codex · 卡面与动作联合校样",
-    "sha256": "51e677c615e0e293d34ea94ca01f91011f5d1459d396142db4faea8d3e637b00"
+    "result": "牌面和小图实看。眠珠改为蚌中珠光，海眼保留旋涡，碧眼改为橘九看鱼，猫眼星图改为望远镜。牌角改圆后重新取景，鱼骨镖的尖端和点梦的宝珠均在角标之内。",
+    "reviewer": "Codex",
+    "sha256": "e21051b0c18fed9c4cb994a9c868fe6bc33c59478f2ebe45b2683beab8283b62"
   },
   "game/assets/art/tale33.webp": {
     "evidence": {
-      "docs/review/cards-07-up.webp": "f7bda0e00736cbbddbe733cd47ef5a94f90de24e28a46c4ec42aefbc332e2ab4",
-      "docs/review/cards-07.webp": "46691ef3ae41c1a6d1f0c43cf4d567c2dbdc262d396d14908a92272f21fdcafe"
+      "docs/review/imprint-073-live0.webp": "f6a39a488656d4b3b31b2d8e8323dacfd248f75ed9e313f164e798e72a5cf41e",
+      "docs/review/imprint-073-live1.webp": "d77bbe9f038e1aa7c679c2e0a2c63c035b5c5a6a6754b544970f5b4a50216723",
+      "docs/review/imprint-073-live2.webp": "752e55c4f10e02159664582cc60c88a3451d876f8f4abc26cefe53de7ca8f682",
+      "docs/review/imprint-073-live3.webp": "3b728aa4b24b18a2608eb2346549032cb4424d4c9ed7ac226cc5671ee4463d11",
+      "docs/review/imprint-073-paper.webp": "550d182af8695f1991a4ee021b6bf7030990320261280219cf2fc3c42eb3058d"
     },
-    "import": "e9a18af3628a83bbcf4b3dfade0ceb25e1c6816d303b172f07f9c1670337ad09",
+    "import": "49fe5d16f0b15f0ace0ad04e06bdbd2b712391d8954f3466c408ea4c67233a78",
     "references": {
       "heroes": "61e7af6344a85a573c3fd02714920058f236434d1a8cbeec7bfe539e2e3ae96f",
       "monsters": "bfb458486d55636bce65a29d3fd5d30156f6b868c8a32ea02888cb5a47df3baf",
       "rivals": "caedcaed4974819817c8cb9005af491dbd1f3991a6aaa2d8ffc554d57397c1c8",
       "wardens": "2293fd0c4403e21bf30ee628825023551ccb571415b8e60a44e5ed3e52fc2537"
     },
-    "result": "实看 36 张原卡及升级卡。阿翎由剑锋发力，陨星急雨五弧可数，七剑叠影同柄，烛火与投影分开。借一刻立在木桌上，金砂垂直落下。双桨各有桨座，测天盘有吊环，海螺入梦，怀表与橘九的鼻尖留距。《归巢双燕》分清双翼和燕尾，巢口避开牌名。《穿风针》从针眼穿线，针尖入涡。《九影》双爪握住笔杆，身后的两道残影带着笔和信囊。实机核对卡角和小图。",
-    "reviewer": "Codex · 卡面与动作联合校样",
-    "sha256": "09bc34935b86da1f3d378efed1fc258b093fdfa8e9047a81fce12f20888cc1df"
+    "result": "牌面和小图实看。眠珠改为蚌中珠光，海眼保留旋涡，碧眼改为橘九看鱼，猫眼星图改为望远镜。牌角改圆后重新取景，鱼骨镖的尖端和点梦的宝珠均在角标之内。",
+    "reviewer": "Codex",
+    "sha256": "5e090cd910622c70642690ddbd8518d7e5f244526fee41a5b2ac4f4d81e83dbf"
   },
   "game/assets/art/tale34.webp": {
     "evidence": {
-      "docs/review/tale-crops.webp": "4f01201968b0485aab963f3bd9de74cb5bfabfda0283d9725d1346821d91de3e",
-      "docs/review/tale-hand.webp": "53a7a74f99f56ff853ad186335b419ff948d6adb3456530a36d3d5d2317c7bd8",
-      "docs/review/tale-reward.webp": "1d51e74643f93c1599ccf3e4dae513ca4531fa63c800e14d7517665447a85a0e",
-      "docs/review/tale-upgrades.webp": "41e421321306ec22d51c515d0b704234b609bb0cbfca6ca6b960ccf6a29b6029",
-      "docs/review/tale30.webp": "49a663d22c4283c7ecd6a743ecf2848f5aaabab342762129d9982a86a1ebfd9b",
-      "docs/review/tale31.webp": "d1b6f183ae276516d1051b7334f4fda94542cb3a7e488170ae659ebc2ddba95d",
-      "docs/review/tale32.webp": "6c7e87abd6964401a5b75708db8f5c7a8646e48d079de6d2f42d99dea6d0a113",
-      "docs/review/tale33.webp": "825b39974859ff4e3226c858b37615e27f640ab4bd65ea2ded2fdaf207bd27dd",
-      "docs/review/tale34.webp": "c94b5c3554a1b93c018e16e1d9bb863e935805937438ff67ba5180b8b494c7b2"
+      "docs/review/imprint-073-live0.webp": "f6a39a488656d4b3b31b2d8e8323dacfd248f75ed9e313f164e798e72a5cf41e",
+      "docs/review/imprint-073-live1.webp": "d77bbe9f038e1aa7c679c2e0a2c63c035b5c5a6a6754b544970f5b4a50216723",
+      "docs/review/imprint-073-live2.webp": "752e55c4f10e02159664582cc60c88a3451d876f8f4abc26cefe53de7ca8f682",
+      "docs/review/imprint-073-live3.webp": "3b728aa4b24b18a2608eb2346549032cb4424d4c9ed7ac226cc5671ee4463d11",
+      "docs/review/imprint-073-paper.webp": "550d182af8695f1991a4ee021b6bf7030990320261280219cf2fc3c42eb3058d"
     },
-    "import": "e9a18af3628a83bbcf4b3dfade0ceb25e1c6816d303b172f07f9c1670337ad09",
+    "import": "49fe5d16f0b15f0ace0ad04e06bdbd2b712391d8954f3466c408ea4c67233a78",
     "references": {
       "heroes": "61e7af6344a85a573c3fd02714920058f236434d1a8cbeec7bfe539e2e3ae96f",
       "monsters": "bfb458486d55636bce65a29d3fd5d30156f6b868c8a32ea02888cb5a47df3baf",
       "rivals": "caedcaed4974819817c8cb9005af491dbd1f3991a6aaa2d8ffc554d57397c1c8",
       "wardens": "2293fd0c4403e21bf30ee628825023551ccb571415b8e60a44e5ed3e52fc2537"
     },
-    "result": "橘九 72 张。猫爪、绣布与铜铃小图可辨。检查蝶影、九影、雀脱笼和鲤落满城，蝴蝶、猫眼、鸟喙及鱼眼已避开角章。tale-hand 为 G3.7 第四步十牌战斗回放，tale-reward 为 K3.6 战利品。 Godot 4.5.1 逐页对照原卡、升级、244×140 插图及 56 像素图标。升级前后中心图像一致，牌名、正文和类型未见越框，稀有度由边框区分。静帧审阅。",
-    "reviewer": "Codex · 卡牌与信物实图复核",
-    "sha256": "d8b44af5fe2410f5d700c3192bf8980c254a4ab5f8f916d3c11acddbbf3da501"
+    "result": "牌面和小图实看。眠珠改为蚌中珠光，海眼保留旋涡，碧眼改为橘九看鱼，猫眼星图改为望远镜。牌角改圆后重新取景，鱼骨镖的尖端和点梦的宝珠均在角标之内。",
+    "reviewer": "Codex",
+    "sha256": "b8610a808c2e3724388c5064a66e2bb4362d743e8ae615386b8f3725e82b54dd"
   },
   "game/assets/art/threads.webp": {
     "evidence": {
@@ -1427,6 +1436,26 @@
     "reviewer": "Codex · 游戏内画面实检",
     "sha256": "81482178443754504c4710b2565df9232f5342b37c008492379ee938117d4280"
   },
+  "game/assets/art/titlecloth.webp": {
+    "evidence": {
+      "docs/review/imprint-073-full.webp": "a98cf8bf864e0503c056c865286e32685de9cddd8e4f9c3e7470cc59fe33207a",
+      "docs/review/imprint-073-info.webp": "13746cbba4098ce69fe484ca0b947b27373c788518c7520ee2bf5002d7450d84",
+      "docs/review/imprint-073-inspection.webp": "4ee13b568c1305bcf07355f38f868b4fec22460875d2c23d3f56598302b16f37",
+      "docs/review/imprint-073-paper.webp": "550d182af8695f1991a4ee021b6bf7030990320261280219cf2fc3c42eb3058d",
+      "docs/review/imprint-073-reward.webp": "2d818f44577c12984a3556ed1b9bd4ad59e6f62e433003700e9af8c94df7192e",
+      "docs/review/imprint-073-seal.webp": "481ef5c2315d3861bcef25a4452056ef0644c994ef1185caa1f6cc6470289f83"
+    },
+    "import": "d61ffa5aaf686aaddffa98f3da476c58ec923799a6a226d7fb58d4694be9deda",
+    "references": {
+      "heroes": "61e7af6344a85a573c3fd02714920058f236434d1a8cbeec7bfe539e2e3ae96f",
+      "monsters": "bfb458486d55636bce65a29d3fd5d30156f6b868c8a32ea02888cb5a47df3baf",
+      "rivals": "caedcaed4974819817c8cb9005af491dbd1f3991a6aaa2d8ffc554d57397c1c8",
+      "wardens": "2293fd0c4403e21bf30ee628825023551ccb571415b8e60a44e5ed3e52fc2537"
+    },
+    "result": "四位投递员实战、五档稀有度、十张手牌、战利品、合印、部位与多敌。保留圆戳，稀有度菱纹与角色名签分开。角色立绘裁入头像，出牌预览与合印特效分别复核。",
+    "reviewer": "Codex",
+    "sha256": "ffdde60646b82f0bc4e5754236811dd2cadf240dd1bc3863b55fa65db0f8a1a9"
+  },
   "game/assets/art/wardens.webp": {
     "evidence": {
       "docs/review/actors-elite.webp": "67027fb69c05f81d02330818f5112856dbb6e16a1df463edebc7dac24ff8346d",
@@ -1442,6 +1471,26 @@
     "result": "精英图 30 至 38 对照九个格位。另以伏礁刀卫、金帆掠手、红绳伶师做横竖屏展示战。长刀、帆和线轴没有串图，窄屏下细提线不易看清。",
     "reviewer": "Codex AI 画面复核（Godot 4.5.1 Windows 实机，待作者审阅）",
     "sha256": "2293fd0c4403e21bf30ee628825023551ccb571415b8e60a44e5ed3e52fc2537"
+  },
+  "game/assets/art/watchmarks.webp": {
+    "evidence": {
+      "docs/review/imprint-073-full.webp": "a98cf8bf864e0503c056c865286e32685de9cddd8e4f9c3e7470cc59fe33207a",
+      "docs/review/imprint-073-info.webp": "13746cbba4098ce69fe484ca0b947b27373c788518c7520ee2bf5002d7450d84",
+      "docs/review/imprint-073-inspection.webp": "4ee13b568c1305bcf07355f38f868b4fec22460875d2c23d3f56598302b16f37",
+      "docs/review/imprint-073-paper.webp": "550d182af8695f1991a4ee021b6bf7030990320261280219cf2fc3c42eb3058d",
+      "docs/review/imprint-073-reward.webp": "2d818f44577c12984a3556ed1b9bd4ad59e6f62e433003700e9af8c94df7192e",
+      "docs/review/imprint-073-seal.webp": "481ef5c2315d3861bcef25a4452056ef0644c994ef1185caa1f6cc6470289f83"
+    },
+    "import": "903dbf999fcd2f9278b154efd62649314741a725fc6d4433e72c713aef91d0cb",
+    "references": {
+      "heroes": "61e7af6344a85a573c3fd02714920058f236434d1a8cbeec7bfe539e2e3ae96f",
+      "monsters": "bfb458486d55636bce65a29d3fd5d30156f6b868c8a32ea02888cb5a47df3baf",
+      "rivals": "caedcaed4974819817c8cb9005af491dbd1f3991a6aaa2d8ffc554d57397c1c8",
+      "wardens": "2293fd0c4403e21bf30ee628825023551ccb571415b8e60a44e5ed3e52fc2537"
+    },
+    "result": "四位投递员实战、五档稀有度、十张手牌、战利品、合印、部位与多敌。保留圆戳，稀有度菱纹与角色名签分开。角色立绘裁入头像，出牌预览与合印特效分别复核。",
+    "reviewer": "Codex",
+    "sha256": "244d41520c071443e1a94378a827f17ae31a5fa4d7732017397511dfcf5dd920"
   },
   "game/assets/art/waymarks.webp": {
     "evidence": {

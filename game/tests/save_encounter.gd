@@ -4,6 +4,7 @@ extends RefCounted
 const Voyage=preload("res://scripts/voyage.gd")
 const Fight=preload("res://scripts/stage_fight.gd")
 const HAND="abcdefghij"
+const TRACE="abcdddfegebhhbbcaaaa."
 
 static func start()->Dictionary:
 	var v=Voyage.new()
@@ -17,7 +18,7 @@ static func start()->Dictionary:
 	d.letters=Voyage.Tide.STAMPS.slice(0,2)
 	d.talent=0
 	d.awakening=1
-	d.relics=[6,10]
+	d.relics=[6,10,17,2,13,23] # 保留首轮多出来的能量，在第二轮继续试读档。
 	d.deck=[]
 	for i in 4:d.deck.append_array(["3_40+","3_22+","3_42+","3_22+","3_32+"])
 	d.rows=v._chart()

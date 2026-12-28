@@ -4,6 +4,7 @@ const Pace=preload("res://scripts/keeper_pace.gd")
 ## Headless turn engine. All mutable state lives in s, including a portable RNG.
 const Trial=preload("res://scripts/sea_trials.gd")
 const Master=preload("res://scripts/master_orders.gd")
+const Rhythm=preload("res://scripts/courier_rhythm.gd")
 const Foes = preload("res://scripts/foes.gd")
 const Foundation = preload("res://scripts/foundation.gd")
 const Book = preload("res://scripts/book.gd")
@@ -31,8 +32,10 @@ var book = Book.new()
 var s: Dictionary = {}
 var _previews = {}
 var _count_hits=false
-# 只在一张牌的牌面结算期间存在，战技、信物、追斩都不能替它揭戳。
+# 只在一张牌的牌面结算期间存在，合印、信物、追斩都不能替它揭戳。
 var _pressed=[]
+var _seal_note={}
+var _seal_result=""
 var _printed_color=-1
 var _probe=false
 var _lit=false
@@ -61,10 +64,13 @@ func start(run_data:Dictionary, enemy:int, elite:bool, battle_seed:int):
 		s.street=way[0] if not way.is_empty() else 0
 		s.rested=way.size()>1 and way[1]==0
 	# 按此战出发时的站点锁定招式。早期的战中存档没有这个字段，沿用原招。
-	if Trial.current(s) and s.chapter==1 and run_data.get("floor",0)>=2 and not s.elite and enemy in [0,1,4]:
+	var course=run_data.get("rows",[])
+	var pools=not course.is_empty() and course[0].any(func(n):return n.get("patrol",false))
+	if not pools and Trial.current(s) and s.chapter==1 and run_data.get("floor",0)>=2 and not s.elite and enemy in [0,1,4]:
 		s.patrol=true
 	if Trial.current(s) and s.enemy!=Seal.ID and (s.chapter>1 or s.base_enemy>=11 or s.elite or run_data.get("floor",0)>=2):
 		s.hazards=true
+	if Trial.current(s):s.tactics=true
 	Arts.setup(s, run_data)
 	Weave.setup(s)
 	PowerSet.setup(s)
@@ -124,29 +130,23 @@ func save_data() -> Dictionary:
 func ability_info() -> Dictionary:
 	return Arts.info(self)
 
-func ability(index:int) -> bool:
-	var energy_before=s.energy
-	var prior=s.last_break
-	s.last_break=""
-	_count_hits=true
-	var accepted=Arts.use(self,index)
-	_count_hits=false
-	if not accepted:
-		s.last_break=prior
-		return false
-	PowerSet.art(self,index)
-	Rel.ability(self,index,energy_before)
-	Foes.update_stars(s,book)
-	_track_energy()
-	_previews.clear()
-	if s.outcome=="win":
-		_count_counter()
-	_log_break()
-	return true
+func ability(_index:int)->bool:
+	# 旧输入回放可能带主动键，明确拒绝，不消耗资源。
+	return false
+
+# 免费的是手里的这一张，不改图鉴、牌堆或同名的其他副本。
+func hand_card(index:int)->Dictionary:
+	var card=book.card(s.hand[index])
+	if index in s.get("gratis",[]):
+		var face=card.duplicate()
+		face.cost=0
+		return face
+	return card
 
 # 读入旧战局时把在途牌送入普通弃牌，不复制到下一场；
 # 已结算的攻防和手牌保持原样。旧印法注销的预约退回本轮出牌区。
 func _migrate_print(d:Dictionary)->bool:
+	if d.has("last_free") and (not d.last_free is bool or d.get("hero",-1)!=3):return false
 	if d.has("print_version"):return d.print_version==73
 	for key in ["relics","extra_turn","extra_once","used"]:
 		if d.get(key) is Array:
@@ -250,6 +250,7 @@ func load_data(data: Dictionary) -> bool:
 	return true
 
 func _valid(d:Dictionary) -> bool:
+	if d.has("tactics") and (d.tactics!=true or not Trial.current(d)):return false
 	if d.has("patrol") and (not d.patrol is bool or not Trial.current(d) or d.get("chapter")!=1 or d.get("elite")!=false or d.get("enemy") not in [0,1,4]):
 		return false
 	for key in ["hero","hp","max_hp","chapter","difficulty","enemy","seed","bonus_gold","phase",
@@ -399,6 +400,7 @@ func _begin():
 	Master.begin(s)
 	s.played = 0
 	s.last = -1
+	s.erase("last_free")
 	s.erase("recent_blade")
 	s.free = 0
 	s.combo = ""
@@ -561,11 +563,11 @@ func _gain(n:int):
 		if s.bells>=2:
 			s.resource = mini(3,s.resource)
 
-func _flash():
+func _flash(base:int=-1):
 	if s.outcome!="":
 		return
 	s.flashes += 1
-	_damage(book.values.flash+s.speed)
+	_damage((book.values.flash if base<0 else base)+s.speed)
 	_shield(book.values.guard+s.case)
 	_draw(s.inkling)
 	PowerSet.follow(s)
@@ -592,13 +594,15 @@ func _stamp(suit: int):
 		if s.stamps.count(i)>=2:
 			major = i
 			amount = 2 if s.stamps.count(i)==3 else 1
+	var middle=s.stamps[1]
 	s.stamps.clear()
 	var pure = amount==2
 	if pure and s.enemy==Seal.ID:s.stamp_in_ink=true
 	s.combo = ["刃邮","潮邮","星邮","三色"][posmod(major,4)]
 	if amount==2:
 		s.combo = "纯"+s.combo
-	if _first(3):
+	if major>=0 and _first(3):
+		s.mirror_group=s.triggers+1
 		var factor=Tune.relic(3,2)
 		amount *= factor
 		s.combo += "×%d"%factor
@@ -610,18 +614,19 @@ func _stamp(suit: int):
 	Orders.after_combo(s)
 	Master.stamped(s,pure,major<0)
 	Marks.set_complete(self,major<0)
-	_pay_postmark(major,amount,pure)
+	_pay_postmark(major,amount,pure,middle)
 	# The mark discharge itself is not a follow-up hit.
 	s.combo_strike=previous_follow_up
 
-func _pay_postmark(major:int,amount:int,pure:bool):
+func _pay_postmark(major:int,amount:int,pure:bool,middle:int=-1):
 	if _has(18) and s.combos==1:
 		_draw(Tune.relic(18,1))
-	# 锁、湿信、角色和信物仍看集齐的时机。基础效果只交给下张牌。
-	_bind_mark(major,amount)
+	# 同色邮留给下一张。三色直接合印，从未写入待揭的邮戳栏。
+	if major>=0:_bind_mark(major,amount)
 	if major<0:
 		s.total_3colors+=1
-		s.three_this_turn=true
+		_seal_result=Arts.seal(self,middle)
+		if _probe:_lit=true
 		if _first(11):_heal(Tune.relic(11,4))
 	_damage(s.combo_damage)
 	s.combo_damage = 0
@@ -661,7 +666,7 @@ func _when(test:String) -> bool:
 		"cross": return s.get("three_this_turn",false)
 		"dry": return s.energy<=0
 		"tiny": return s.hand.size()<3
-	return Weave.when(s,test) or Couriers.when(s,test) or Harbour.when(s,test)
+	return Rhythm.matches(self,test) or Weave.when(s,test) or Couriers.when(s,test) or Harbour.when(s,test)
 
 func _effect(code:String,n:int,suit:int):
 	var stock=PowerSet.stock(s)
@@ -732,12 +737,12 @@ func _effect(code:String,n:int,suit:int):
 		_:
 			if PowerSet.TERMS.has(code):
 				PowerSet.install(s,code,n)
-			elif not Weave.apply(self,code,n,suit) and not Couriers.apply(self,code,n,suit) and not Harbour.apply(self,code,n,suit) and not Links.apply(self,code,n,suit):
+			elif not Rhythm.apply(self,code,n) and not Weave.apply(self,code,n,suit) and not Couriers.apply(self,code,n,suit) and not Harbour.apply(self,code,n,suit) and not Links.apply(self,code,n,suit):
 				push_error("Unknown card effect "+code)
 	PowerSet.spent(self,stock,old_resource)
 
 func _can_play(index:int) -> bool:
-	return s.outcome=="" and Marks.can_touch(s,index) and book.card(s.hand[index]).cost<=s.energy
+	return s.outcome=="" and Marks.can_touch(s,index) and hand_card(index).cost<=s.energy
 
 func play(index:int) -> bool:
 	if not _can_play(index):
@@ -762,11 +767,15 @@ func _apply_card_print(card:Dictionary,color:int,prior:Dictionary):
 func _play(index:int):
 	var marks=s.impacts
 	var scales_before=s.scales
-	var prior={"hand":s.hand.size(),"reserved":s.returning.size(),"combos":s.combos,"last":s.last,"shield":s.block,"health":Formation.health_total(s)}
+	var prior={"sealed_before":s.art_used,"hand":s.hand.size(),"reserved":s.returning.size(),"combos":s.combos,"last":s.last,"shield":s.block,"health":Formation.health_total(s)}
 	_count_hits=true
 	s.last_break=""
+	var card=hand_card(index)
 	var id = _take(index)
-	var card = book.card(id)
+	_seal_result=""
+	_seal_note=Rhythm.margin(self) if s.hero==2 else {}
+	var return_color=s.get("echo_suit",-1)
+	s.erase("echo_suit")
 	var color = s.stance if s.hero==0 and s.stance>=0 else card.suit
 	Orders.note_card(s,card,color)
 	if s.stance>=0:s.stanced=true
@@ -799,12 +808,14 @@ func _play(index:int):
 				_draw(Post.value(_pressed))
 				_pressed=[]
 			Post.THREE:
+				# 旧存档已经存下的回能仍兑现一次，新合印不会再生成它。
 				s.energy+=Post.value(_pressed)
 				_pressed=[]
 	var mark_missed=not _pressed.is_empty()
 	_pressed=[]
 	PowerSet.after_text(self,card,color)
 	Arts.settle_stance(self)
+	if return_color>=0:Arts.chase(self,color,return_color)
 	# Resolve hero abilities after text, so the pre-play resource can be spent.
 	if color==0:
 		if s.hero==0:
@@ -836,6 +847,7 @@ func _play(index:int):
 		s.recent_blade=id
 	else:s.erase("recent_blade")
 	s.last = color
+	if s.hero==3:s.last_free=card.cost==0
 	Foes.record_suit(s,color)
 	if s.played==4 and _has(20):
 		_damage(Tune.relic(20,7))
@@ -863,7 +875,7 @@ func _play(index:int):
 	if s.chimes>old_bells:
 		effects.append("响铃")
 	if s.combo!="":
-		effects.append(s.combo)
+		effects.append(_seal_result if not _seal_result.is_empty() else s.combo)
 	if surge>0:
 		effects.append("潮甲+%d"%surge)
 	s.log = " · ".join(effects)
@@ -1030,7 +1042,7 @@ func _enemy_action(shown:Dictionary={}):
 	if first.has("hit_values"):s.last_attack.hit_values=first.hit_values.duplicate()
 
 func _resolve_turn(shown:Dictionary={}):
-	var ink=mini(s.resource+(6 if s.awakening==1 else 0),Formation.hp(s,s.target)) if s.hero==2 and s.resource>0 else 0
+	var ink=mini(s.resource+(3 if s.awakening==1 else 0),Formation.hp(s,s.target)) if s.hero==2 and s.resource>0 else 0
 	var ink_target=s.target
 	var killed=false
 	if ink>0:
@@ -1059,6 +1071,7 @@ func _pass_hand():
 			if fx[2]=="left":_effect(fx[0],fx[1],card.suit)
 	s.discard.append_array(s.hand)
 	s.hand.clear()
+	s.erase("gratis")
 	s.erase("sealed")
 	var overflow=[]
 	for id in s.returning:
@@ -1127,11 +1140,18 @@ func _project_loss() -> int:
 	return loss
 
 # 条件灯在牌面实际执行的那一步判断，沿用扣费、移出手牌和前项结算后的状态。
+const SPECIAL_CHECKS=["lit","alt","pump","surge","stake","deal","borrow","stow","swap","echo_left","peel","quill","fletch","stitch"]
 func _special_ready(code:String,color:int)->bool:
 	match code:
+		"lit":return s.resource>0
 		"alt":return s.last>=0 and s.last!=color
 		"pump":return s.cargo>=4
 		"surge":return s.cargo>=6
+		"echo_left":return not Rhythm.margin(self).is_empty()
+		"peel":return Formation.armor(s,s.target)>0
+		"quill":return s.feather>0 and s.open>0
+		"fletch":return s.feather>0
+		"stitch":return s.feather>=2
 		"stake":return s.chips>=2
 		"deal":return s.chips>0
 		"borrow":return Links.last_blade(s)!=""
@@ -1148,12 +1168,14 @@ func outlook(index:int,target:int=-1)->Dictionary:
 	if target>s.sides.size() or Formation.hp(s,target)<=0:return {}
 	var key=100+index*4+target
 	if _previews.has(key):return _previews[key]
-	var card=book.card(s.hand[index])
+	var card=hand_card(index)
 	if not _can_play(index):
 		var why=Marks.reason(s,index)
 		return {"ready":false,"text":why if why!="" else "还差%d点能量"%(card.cost-s.energy)}
 	var old=s
 	var keep_color=_printed_color
+	var keep_note=_seal_note
+	var keep_result=_seal_result
 	var old_count=_count_hits
 	var old_pressed=_pressed
 	s=old.duplicate(true)
@@ -1187,10 +1209,13 @@ func outlook(index:int,target:int=-1)->Dictionary:
 	if s.outcome=="lose":lines.append("自身倒下")
 	var detail=Links.note(book,old,s,index)
 	if detail!="":lines.append(detail)
+	if _seal_result!="":lines.append(_seal_result)
 	if lines.is_empty():lines.append(card.text)
-	var answer={"target":target,"damage":amount,"armor":armor,"loss":loss,"spill":spill+diverted,"spill_loss":spill,"ready":_lit,"text":" · ".join(lines),"shield":maxi(s.block-old.block,0)}
+	var answer={"seal":_seal_result,"target":target,"damage":amount,"armor":armor,"loss":loss,"spill":spill+diverted,"spill_loss":spill,"ready":_lit,"text":" · ".join(lines),"shield":maxi(s.block-old.block,0)}
 	s=old
 	_printed_color=keep_color
+	_seal_result=keep_result
+	_seal_note=keep_note
 	_pressed=old_pressed
 	_count_hits=old_count
 	_probe=false
@@ -1207,7 +1232,7 @@ func preview_on(index:int,target:int)->String:
 func condition_ready(index:int,target:int=-1)->bool:
 	if not _can_play(index):return false
 	var fx=book.card(s.hand[index]).fx
-	if not fx.any(func(op):return op[2] not in ["","left"] or op[0] in ["alt","pump","surge","stake","deal","borrow","stow","swap"]):return false
+	if not s.has("echo_suit") and s.stamps.size()!=2 and not fx.any(func(op):return op[2] not in ["","left"] or op[0] in SPECIAL_CHECKS):return false
 	return outlook(index,target).get("ready",false)
 
 func pile(which:String)->Array:
@@ -1254,7 +1279,7 @@ func _buffs(waiting:Array) -> Array:
 			if s.dock>0:
 				entries.append("锚泊 · 本战每次受击后得%d盾。"%s.dock)
 		2:
-			entries.append("墨潮 · 敌人行动前先受%d穿盾伤。"%(s.resource+(6 if s.awakening==1 and s.resource>0 else 0)))
+			entries.append("墨潮 · 敌人行动前先受%d穿盾伤。"%(s.resource+(3 if s.awakening==1 and s.resource>0 else 0)))
 			if s.suits[2]==0:
 				entries.append("落墨 · 本轮首张星牌施%d墨。"%book.values.ink)
 			if s.mist>0:
@@ -1325,6 +1350,11 @@ func view() -> Dictionary:
 	if s.extra>0:status.append("下轮抽+%d"%s.extra)
 	if s.returning:status.append("收回%d"%s.returning.size())
 	if s.feather>0: status.append("羽%d"%s.feather)
+	if s.hero==0 and s.played_colors.size()>=2:
+		status.append("上两张 "+Rhythm.SUITS[s.played_colors[-2]]+"·"+Rhythm.SUITS[s.played_colors[-1]])
+	if s.hero==2:
+		if s.slow>0:status.append("下轮盾+%d"%s.slow)
+		if s.delay>0:status.append("下轮穿盾%d"%s.delay)
 	if s.chips>0: status.append("筹%d"%s.chips)
 	if s.weak>0: other.append("虚弱%d"%s.weak)
 	if s.open>0: other.append("破绽%d"%s.open)
@@ -1361,10 +1391,10 @@ func view() -> Dictionary:
 		"foe_block":s.foe_block,"energy":s.energy,"energy_capacity":s.energy_capacity,
 		"turn":s.turn,"draw":s.draw.size(),
 		"discard":s.discard.size(),"spent":s.spent.size(),"stamps":s.stamps.duplicate(),
-		"postmark":s.get("postmark",[]).duplicate(),
+		"postmark":s.get("postmark",[]).duplicate(),"gratis":s.get("gratis",[]).duplicate(),"echo_suit":s.get("echo_suit",-1),
 		"resource":gauge,"status":" ".join(status),"foe_status":" ".join(other),
 		"intent":Foes.describe(live,dmg),"next_intent":Foes.forecast(contact),
-		"mechanic":Foes.hint(contact,book),"phase":s.phase,"log":s.log,
+		"mechanic":Foes.hint(contact,book),"tactic":Foes.tactic(contact),"phase":s.phase,"log":s.log,
 		"outcome":s.outcome,"bonus_gold":s.bonus_gold,"combo":s.combo,
 		"incoming":_previews[-1],
 		"combo_count":s.triggers,"plays":s.total_played,"flashes":s.flashes,"chimes":s.chimes,

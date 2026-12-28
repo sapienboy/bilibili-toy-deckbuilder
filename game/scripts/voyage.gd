@@ -3,6 +3,7 @@ extends RefCounted
 
 const Fourth=preload("res://scripts/fourth.gd")
 const Tide = preload("res://scripts/tide_archive.gd")
+const Patrol=preload("res://scripts/patrol_route.gd")
 const Mist=preload("res://scripts/mist_chart.gd")
 const Lantern=preload("res://scripts/lampfish.gd")
 const CourierFight=preload("res://scripts/fight.gd")
@@ -39,6 +40,7 @@ const FREIGHT = preload("res://scripts/drift.gd")
 
 var book = Book.new()
 var d: Dictionary = {}
+var _shore_cache={}
 
 # Before automatic routing, the player picked a sea for its perk. Keep that
 # bargain only on a chart started under the old choice rules.
@@ -140,6 +142,7 @@ func _integers(value):
 	return value
 
 func load_data(data:Dictionary) -> bool:
+	_shore_cache.clear()
 	for k in ["version","difficulty","hero"]:
 		if not Trial.whole_number(data.get(k)):return false
 	if not Trial.whole_number(data.get("rules",6)) or int(data.get("rules",6)) not in [6,7]:return false
@@ -239,7 +242,11 @@ func load_data(data:Dictionary) -> bool:
 	if not state.delivery.is_empty():
 		if state.delivery.get("index") not in range(3) or state.stations<8 or state.stage=="region" or state.floor not in range(state.dock_at+1,state.crossing_at+1):
 			return false
-		state.delivery=FREIGHT.job(state.delivery.index,state.chapter)
+		if state.delivery.index==1 and state.delivery.get("field","")=="total_3colors":
+			# 旧单已约定合印一次。读档不能临时把要求改为出六张。
+			state.delivery=FREIGHT.job(1,state.chapter)
+			state.delivery.merge({"field":"total_3colors","objective":"合印一次","goal":1},true)
+		else:state.delivery=FREIGHT.job(state.delivery.index,state.chapter)
 	if state.cargo_log.size()>3 or state.ship.size()!=state.cargo_log.count("sent"):
 		return false
 	for receipt in state.cargo_log:
@@ -576,6 +583,7 @@ func _foot(label:String, action:String) -> Dictionary:
 	return _opt(label,"",action,-1,true,{"foot":true})
 
 func _show(stage:String, title:String, subtitle:String, text:String, options:Array, kind:String="", extras:Dictionary={}):
+	_shore_cache.clear()
 	d.stage = stage
 	d.page = {"title":title,"subtitle":subtitle,"text":text,"options":options,"kind":kind}
 	d.page.merge(extras,true)
@@ -753,6 +761,8 @@ func _shore_pool() -> Array:
 	return pool+_mixed(home+free)
 
 func _chart() -> Array:
+	if Trial.current(d) and d.stations==STATIONS:return Patrol.chart(self)
+	# 旧存档下个海域仍沿用旧海图和抽签次序。
 	# 在三种岔路宽度中先抽一种，再选择可兑现的纸船航程和中后段的安全港。
 	d.topology=_roll(SPANS.size())
 	var expanded=d.stations==STATIONS
@@ -904,6 +914,7 @@ func _chart() -> Array:
 	return rows
 
 func _map_page():
+	Patrol.prepare(self)
 	var z = Tide.ZONES[d.map_id]
 	var row = d.rows[d.floor]
 	var legal = range(row.size()) if d.floor == 0 else d.rows[d.floor-1][d.path.back()].next
@@ -1541,11 +1552,55 @@ func _event_desc(kind:String, value:int, state:Dictionary={}) -> String:
 			return "获得18邮贝和1张近道券"
 		"thread_keep":
 			return "接下这份托付"
-		"thread_card":
-			return "将1张专属牌加入牌组"
-		"thread_relic":
-			return "获得1件专属信物"
+		"thread_card","thread_relic":
+			var prize=_keepsake(state.hero,kind,value)
+			return "「%s」%s"%[prize.name,prize.text]
 	return ""
+
+# 只给本次靠岸已经摆出来的选项。固定回礼与发奖共用物件编号，
+# 三选一则用航程副本走实际发牌逻辑；不提前推进随机数或记录已见。
+func _keepsake(hero:int,kind:String,story:int)->Dictionary:
+	if kind=="thread_card":
+		var key=book.thread_card(hero,story)
+		var card=book.card(key)
+		return {"kind":"card","id":key,"name":card.name,"text":card.text}
+	var id=Return.GIFT+story
+	var item=book.relic(id)
+	return {"kind":"relic","id":id,"name":item.name,"text":item.text}
+
+func event_offer(index:int)->Array:
+	if d.get("stage")!="choice" or d.page.get("kind")!="event":return []
+	var id=d.page.event_id
+	if id not in range(12,19) and not Return.is_page(id):return []
+	var choices=Return.entry(d,id)[2]
+	if index not in range(choices.size()):return []
+	var line=choices[index]
+	var kind=line[1]
+	if kind in ["thread_card","thread_relic"]:return [_keepsake(d.hero,kind,line[2])]
+	if kind not in ["card","relic"]:return []
+	if _shore_cache.has(index):return _shore_cache[index].duplicate(true)
+	var scratch=get_script().new()
+	scratch.d=d.duplicate(true)
+	var offers=[]
+	if kind=="card":
+		scratch._card_page(10+line[2])
+		for opt in scratch.d.page.options:
+			if opt.has("card"):offers.append({"kind":"card","id":opt.card,"name":opt.label,"text":opt.desc})
+	else:
+		var pool=scratch._relic_pool("event")
+		if pool.size()>=3:
+			for key in pool.slice(0,3):
+				var item=book.relic(key)
+				offers.append({"kind":"relic","id":key,"name":item.name,"text":item.text})
+	_shore_cache[index]=offers
+	return offers.duplicate(true)
+
+func preview_relic(id:int)->bool:
+	if d.get("stage")!="choice" or d.page.get("kind")!="event":return false
+	for i in d.page.options.size():
+		for offer in event_offer(i):
+			if offer.kind=="relic" and offer.id==id:return true
+	return false
 
 func _event_page(id:int):
 	if id not in d.seen_events:
@@ -1603,11 +1658,11 @@ func _resolve_event(i:int):
 	var prize=""
 	match kind:
 		"thread_card":
-			var card=book.thread_card(d.hero,amount)
+			var card=_keepsake(d.hero,kind,amount).id
 			d.deck.append(card)
 			prize="卡牌「"+book.card(card).name+"」已加入牌组"
 		"thread_relic":
-			var relic=Return.GIFT+amount
+			var relic=_keepsake(d.hero,kind,amount).id
 			d.relics.append(relic)
 			prize="获得信物「"+book.relic(relic).name+"」"
 		"gold":

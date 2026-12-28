@@ -51,10 +51,13 @@ static func prepare(e:Dictionary,old:Dictionary,new:Dictionary,contacts:Array):
 	else:
 		for contact in contacts:
 			var beat=e.foe_time+mini(contact.hit,e.strikes-1)*Score.FOLLOW
+			if contact.get("seal",false):beat=Score.IMPRINT
 			_add(e.gauges,contact.slot,beat,Vector2i(contact.delta.x,0))
-			var guard=beat-.036 if e.guard_cracked and e.foe_time>e.hit_time else beat
+			var guard=beat-.036 if not contact.get("seal",false) and e.guard_cracked and e.foe_time>e.hit_time else beat
 			_add(e.gauges,contact.slot,guard,Vector2i(0,contact.delta.y))
-	_balance(e.gauges,-1,settle,Vector2i(e.hp,e.shield))
+	var from_seal=int(new.get("seal_cue",{}).get("guard",0))
+	_balance(e.gauges,-1,settle,Vector2i(e.hp,e.shield-from_seal))
+	_add(e.gauges,-1,Score.IMPRINT,Vector2i(0,from_seal))
 	var before=old.get("targets",[])
 	var after=new.get("targets",[])
 	var count=mini(before.size(),after.size())

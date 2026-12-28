@@ -75,13 +75,15 @@ func piles():
 	f._previews.clear()
 	check(not f.condition_ready(0) and not f.can_use(0),"locked highlight")
 	var o=fixture(3)
+	o.s.draw=["3_08"]
+	o.s.hand=["3_08"]
 	for color in 3:o._stamp(color)
 	var snapshot=o.save_data()
-	check(o.end_turn() and o.s.postmark==[3,1],"three colours across turns")
+	check(o.s.art_count==1 and o.hand_card(1).cost==0 and o.hand_card(0).cost==1,"only the pulled copy is free")
+	check(o.end_turn() and not o.s.has("gratis"),"discount ends this turn")
 	o.s.hand=["3_00","3_00"]
-	check(o.play(0) and o.s.energy==4 and not o.s.has("postmark") and not o.s.cut,"free card refund")
-	check(o.play(0) and o.s.energy==4,"only once")
-	check(snapshot.postmark==[3,1],"saved mark mutated")
+	check(o.play(0) and o.s.energy==3 and not o.s.has("postmark") and not o.s.cut,"no delayed refund")
+	check(snapshot.gratis==[1],"saved discount mutated")
 	var w=fixture(2)
 	w.s.resource=6
 	w.s.sides[0].hp=2

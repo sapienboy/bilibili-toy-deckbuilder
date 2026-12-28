@@ -78,9 +78,18 @@ func _approach(v,row:int,choice:int):
 	if d.page.kind=="relic":
 		var start=v.info().options[0]
 		check(v.act(start.action,start.arg),"take the starting item")
+	# Parallel patrols may now lead to different exits. Work backwards from
+	# this requested crossing and then traverse the chosen real links.
+	var route=[choice]
+	for i in range(row-1,-1,-1):
+		var at=d.rows[i].find_custom(func(n):return route.front() in n.next)
+		check(at>=0,"no parent for crossing")
+		if at<0:return
+		route.push_front(at)
 	for i in row:
-		var legal=range(d.rows[i].size()) if i==0 else d.rows[i-1][d.path.back()].next
-		var at=legal[0]
+		var at=route[i]
+		check(i==0 or at in d.rows[i-1][d.path.back()].next,"disconnected patrol")
+		v._map_page()
 		var node=d.rows[i][at]
 		if node.has("event"):
 			v._map_page()
@@ -361,13 +370,16 @@ func _statuses():
 	f=battle(0,1)
 	f.aim(1)
 	f.s.cargo=6
+	f.s.hand=["1_02"]
+	f.s.stamps=[0,1]
 	before=f.s.foe_hp
-	check(f.ability(0) and f.s.foe_hp==before and f.s.sides[0].hp<f.s.sides[0].max_hp,"cannon uses cursor")
+	check(f.play(0) and f.s.foe_hp==before and f.s.sides[0].hp==f.s.sides[0].max_hp-8,"cannon uses cursor")
 	f=battle(0,0,[74])
+	f.s.hand=["0_01"]
+	f.s.stamps=[2,0]
 	var helper=f.s.sides[0].hp
 	f.aim(1)
-	f.s.resource=2
-	check(f.ability(0) and f.s.sides[0].hp==helper-10,"skill relic uses cursor")
+	check(f.play(0) and f.s.sides[0].hp==maxi(0,helper-17),"seal and matching relic use cursor")
 	f=battle(0)
 	f.s.sides[0].hp=1
 	f.s.stamps=[1,2]
@@ -375,7 +387,7 @@ func _statuses():
 	f.aim(1)
 	before=f.s.foe_hp
 	f.play(0)
-	check(f.s.foe_hp==before and f.s.cut==0 and f.s.postmark==[3,1] and f.s.sides[0].hp==0 and f.s.target==0,"killing hit followed by three suits must not hit the next target")
+	check(f.s.foe_hp==before-7 and f.s.cut==0 and f.s.echo_suit==2 and f.s.sides[0].hp==0 and f.s.target==0,"a new follow-up switches away from a defeated target")
 	f=battle(30,0,[10])
 	f.s.hp=1
 	f.end_turn()

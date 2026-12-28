@@ -48,6 +48,59 @@ static func _paints(hero:int)->String:
 	</defs>
 	"""%[dye[1],dye[0],dye[1],dye[0],dye[2],dye[1],dye[1],dye[0],dye[2],dye[1],dye[0]]
 
+# 只取名签中段的实物纹理做底。名签两端的主图留在牌上，桌案不反复贴图标。
+static func cloth(p,r:Rect2,h:int,shade:Color,uv:Rect2=Rect2(.24,.11,.47,.78)):
+	if r.size.x<1. or r.size.y<1.:return
+	var image=p._tex("titlecloth")
+	if image==null:return
+	var box=image.get_size()*Vector2(1.,.25)
+	p.draw_texture_rect_region(image,r,Rect2((uv.position+Vector2(0,h))*box,uv.size*box),shade,false,true)
+
+static func _face(p,r:Rect2,h:int,border:PackedVector2Array,shade:Color,uv:Rect2):
+	var points=PackedVector2Array()
+	var coords=PackedVector2Array()
+	for v in border:
+		points.append(r.position+r.size*v)
+		coords.append((uv.position+v*uv.size+Vector2(0,h))*Vector2(1.,.25))
+	p.draw_colored_polygon(points,shade,coords,p._tex("titlecloth"))
+
+# 同一块漆底，按使用位置裁成不同形制，给正文和徽记都留足空位。
+static func ticket(p,r:Rect2,hero:int,lit:bool=false,plain:bool=false):
+	var rim=Color(PALETTE[hero][3])
+	var inner=Color(PALETTE[hero][4])
+	var rise=[.045,.079,.11,.057][hero]
+	var a=r.position
+	var b=r.end
+	var pts=PackedVector2Array([Vector2(rise,.01),Vector2(1.-rise,.01),Vector2(1.,.18),Vector2(.98,.5),Vector2(1.,.82),Vector2(1.-rise,.99),Vector2(rise,.99),Vector2(0,.82),Vector2(.02,.5),Vector2(0,.18)])
+	var cut=PackedVector2Array()
+	for u in pts:cut.append(a+u*r.size)
+	p.draw_colored_polygon(Transform2D(0.,Vector2(0.,3.))*cut,Color("100b17b5"))
+	p.draw_colored_polygon(cut,Color("150f1d"))
+	var opacity=.27 if plain else (.8 if lit else .54)
+	_face(p,r,hero,pts,Color(1.,1.,1.,opacity),Rect2(.196,.04,.56,.90))
+	cut.append(cut[0])
+	p.draw_polyline(cut,Color(rim,.91 if lit else .54),1.55,true)
+	for j in [0,1]:
+		var start=a.x+r.size.x*rise
+		var end=b.x-r.size.x*rise
+		var y=lerpf(a.y+4.,b.y-4.,j)
+		p.line(Vector2(start,y),Vector2(end,y),Color(rim,.42 if lit else .22),1.05)
+		for x in [start,end]:p.diamond(Vector2(x,y),2.1,Color(inner,.8))
+
+static func _overlay(p,kind:String,h:int,r:Rect2,state:int):
+	if kind=="control" and state in [0,2,4]:
+		var narrow=h==2
+		var band=r.grow_individual(-r.size.x*.125,-r.size.y*(.28 if narrow else .21),-r.size.x*.128,-r.size.y*(.31 if narrow else .23))
+		var pts=PackedVector2Array([Vector2(0,.5),Vector2(.09,.05),Vector2(.48,0.),Vector2(.91,.05),Vector2(1.,.5),Vector2(.91,.95),Vector2(.48,1.),Vector2(.09,.95)])
+		_face(p,band,h,pts,Color(1.,1.,1.,.52),Rect2(.245,.13,.46,.68))
+	elif kind=="gauge":
+		var front=r.grow_individual(-r.size.x*.16,-r.size.y*.163,-r.size.x*.162,-r.size.y*.544)
+		var pts=PackedVector2Array([Vector2(0.,.05),Vector2(.99,0.),Vector2(.95,.5),Vector2(1.,1.),Vector2(0.,.96)])
+		_face(p,front,h,pts,Color(.95,.93,.9,.8),Rect2(.202,.07,.562,.76))
+		var start=front.position+Vector2(6.,0.)
+		var end=start+Vector2(front.size.x-24.,0.)
+		p.line(start,end,Color(PALETTE[h][3],.38),1.03)
+
 static func print_plate(p,kind:String,hero:int,r:Rect2,state:int=0,shade:Color=Color.WHITE,mirror:bool=false)->void:
 	var key=kind+str(hero)+"/"+str(state)
 	if not _plates.has(key):
@@ -85,6 +138,7 @@ static func print_plate(p,kind:String,hero:int,r:Rect2,state:int=0,shade:Color=C
 		_plates[key]=ImageTexture.create_from_image(img)
 	if mirror:r.size.x=-r.size.x
 	p.draw_texture_rect(_plates[key],r,false,shade)
+	if not mirror and shade.a>.88:_overlay(p,kind,hero,r,state)
 
 static func _table(p,r:Rect2,hero:int)->void:
 	# A continuous shadow connects the real fighting surface and the tabletop.
@@ -99,11 +153,28 @@ static func _table(p,r:Rect2,hero:int)->void:
 	p.shade(top,Color(deep,0.),deep)
 	p.draw_rect(r.grow_individual(margin,0,margin,0),deep)
 	print_plate(p,"mat",hero,r.grow_individual(margin,0,margin,0),0,Color(Color.WHITE,.31))
-	p.shade(r.grow_individual(margin,0,margin,0),Color(deep,.91),Color(deep,.17))
+	var panel=r.grow_individual(margin,0,margin,0)
+	cloth(p,panel,hero,Color(.89,.84,.9,.39),Rect2(.168,.07,.632,.86))
+	p.shade(panel,Color(deep,.59),Color(deep,.35))
+	var strip=Rect2(panel.position,panel.size*Vector2(1.,0)+Vector2(0,46))
+	cloth(p,strip,hero,Color(.88,.77,.73,.72),Rect2(.208,.115,.533,.73))
+	p.shade(strip,Color(deep,.3),Color(deep,.8))
+	for offset in [0.,43.]:
+		var a=strip.position+Vector2(0,offset)
+		p.line(a,a+Vector2(strip.size.x,0.),Color(rim,.6 if offset==0 else .28),1.35)
+	# The centre stays quiet for temporary card tips. Marks on the wings stay outside the hand.
+	for x in [15.,216.,r.end.x-216.,r.end.x-15.]:
+		p.diamond(Vector2(x,start+43.),3.,Color(rim,.82))
+	for x in [216.,r.end.x-216.]:
+		var start_pin=Vector2(x,start+55.)
+		var stop_pin=Vector2(x,r.end.y-13.)
+		p.line(start_pin,stop_pin,Color(rim,.32),1.25)
+		p.diamond(start_pin,3.,Color(rim,.58))
+		p.diamond(stop_pin,3.,Color(rim,.58))
 	for side in [-1,1]:
 		var x=r.end.x-wing if side>0 else 0.
 		var rect=Rect2(x,r.end.y-wing*1.42,wing,wing*1.42)
-		print_plate(p,"side",hero,rect,0,Color(Color.WHITE,.20),side>0)
+		print_plate(p,"side",hero,rect,0,Color(Color.WHITE,.115),side>0)
 		var line_width=191. if not p.portrait else 274.
 		var a=Vector2(14. if side<0 else r.end.x-14.,start+1)
 		var axis=Vector2(-side,0)
@@ -130,6 +201,7 @@ static func desk(p,r:Rect2,hero:int,bound:bool=false)->void:
 	var strip=25 if not bound else 30
 	var rail=Rect2(r.position-Vector2(0,strip*.47),Vector2(width,strip))
 	print_plate(p,"mat",hero,r)
+	cloth(p,r,hero,Color(.73,.69,.73,.32))
 	for right in [false,true]:
 		var x=r.end.x-extent if right else r.position.x
 		var y=r.end.y-extent*1.41

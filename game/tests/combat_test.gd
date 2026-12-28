@@ -149,7 +149,7 @@ func _relics():
 	f.play(0)
 	f.play(0)
 	f.play(0)
-	expect(f.s.cut==0 and f.s.postmark==[3,2] and f.s.hp==f.s.max_hp-11 and f.s.hand.size()==4,"mirror, pearl, hourglass")
+	expect(f.s.cut==0 and f.s.art_count==1 and 3 not in f.s.used and not f.s.has("postmark") and f.s.hp==f.s.max_hp-11 and f.s.hand.size()==4,"mirror, pearl, hourglass")
 	f=start(0,0,[4,7,21,23])
 	expect(f.s.block==3,"whistle first round")
 	f.s.block=100
@@ -217,7 +217,7 @@ func _statuses():
 	expect(f.s.resource==1 and f.s.foe_hp==f.s.foe_max-5-4,"captain reflects each hit, decays")
 	f=start(2)
 	f.play(2)
-	expect(f.s.resource==4,"first star adds two to printed ink")
+	expect(f.s.resource==2,"first star grants ink, playing 点梦 gives no extra ink")
 	f.s.foe_hp=2
 	f.s.foe_block=9
 	f.end_turn()
@@ -245,9 +245,9 @@ func _postmarks():
 	expect(f.s.stamps==[0,1],"stamps persist")
 	f.s.hand=["0_02","0_01"]
 	f.play(0)
-	expect(f.s.stamps.is_empty() and f.s.cut==0 and f.s.postmark==[3,1] and f.s.combo=="三色","mixed mark waits for the next card")
+	expect(f.s.stamps.is_empty() and f.s.cut==0 and f.s.echo_suit==1 and f.s.combo=="三色" and f.s.flashes==1 and not f.s.has("postmark"),"three colors immediately follow up")
 	f.play(0)
-	expect(f.s.combo=="" and f.s.stamps==[1] and f.s.cut==0 and f.s.energy==2,"three colours return one energy")
+	expect(f.s.combo=="" and f.s.stamps==[1] and f.s.cut==0 and f.s.energy==1 and f.s.flashes==2,"echo uses middle suit without energy refund")
 	f=start()
 	for suit in [1,1,2]:f._stamp(suit)
 	expect(f.s.block==0 and f.s.postmark==[1,1],"two blue")
@@ -267,7 +267,7 @@ func _postmarks():
 	f=start()
 	for i in 3:f._stamp(i)
 	f.end_turn()
-	expect(f.s.hp<f.s.max_hp and f.s.foe_hp==f.s.foe_max and f.s.cut==0 and f.s.postmark==[3,1],"pending refund survives without blocking now")
+	expect(f.s.hp<f.s.max_hp and f.s.foe_hp==f.s.foe_max-7 and f.s.cut==0 and f.s.echo_suit==1,"chase can cross turns without a refund")
 
 func _bosses():
 	for enemy in range(11,17):

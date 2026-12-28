@@ -439,7 +439,7 @@ static func _profile(p,r:Rect2,hero:int):
 		# The case badge and the smaller technique stamps belong to this courier.
 		p.diamond(Vector2(x+9,top+19),8,head)
 		p.diamond(Vector2(x+9,top+19),4,CREAM if hero in [0,3] else NAVY)
-		var tag="天赋    "+PASSIVES[hero] if j==0 else "战技    "+skill.name
+		var tag="天赋    "+PASSIVES[hero] if j==0 else "合印    "+skill.name
 		p.brush(Rect2(x+24,top-2,w-24,45),tag,33 if tall else 32,head,0)
 		_copy(p,Rect2(x,top+41,w,65),face.passive if j==0 else skill.text,26 if tall else 24,ink)
 	var info=Rect2(x,y+445,w,59)
@@ -631,8 +631,17 @@ static func crew(host,p):
 
 static func _abilities(p,outer:Rect2,hero:int,x:float,divider:float,width:float):
 	var info=p.fight.ability_info()
-	_copy(p,Rect2(x,divider+60,width,160),info.detail,29,INKS[hero])
-	_button(p,Rect2(x,divider+255,width,83),hero,info.title+" · "+info.summary,"art",0,info.options[0].enabled,true,30)
+	var area=Rect2(x+width*.283,divider+65,width*.68,300)
+	p.draw_texture_rect_region(p._tex("confluence"),Rect2(x+15,divider+74,width*.235,width*.235),Rect2(p._tex("confluence").get_size()*Vector2(hero*.25,0),p._tex("confluence").get_size()*Vector2(.25,.5)))
+	var marks=p.fight.s.stamps
+	var dot=area.position+Vector2(24.,28.)
+	for j in 3:
+		var pos=dot+Vector2(52.*j,0.)
+		if j<marks.size():p.cards.stamp(p,pos,25.,marks[j])
+		else:preload("res://scripts/sea_hud.gd").icon(p,11,Rect2(pos-Vector2(24.,24.),Vector2(48.,48.)))
+	p.txt(Rect2(area.position+Vector2(171.,0),Vector2(area.size.x-171.,55)),info.summary,33,INKS[hero],0,true)
+	_copy(p,Rect2(area.position+Vector2(0,78),Vector2(area.size.x,166)),info.detail,31,INKS[hero])
+	_copy(p,Rect2(area.position+Vector2(0,262),Vector2(area.size.x,115)),"刃、潮、星各盖一枚，立即发动。邮戳可以留到下轮。",26,INKS[hero])
 
 static func _introduction(p,outer:Rect2,hero:int,x:float,divider:float,width:float):
 	var tall=p.portrait

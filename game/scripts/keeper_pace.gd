@@ -48,7 +48,7 @@ static func at_contact(s:Dictionary,book)->Dictionary:
 	# that certain break, and never replace the actual HP display.
 	if s.hero!=2 or s.enemy not in [12,14] or not enabled(s) or s.target not in [1,2]:return s
 	var hp=Form.hp(s,s.target)
-	if hp<=0 or s.resource<=0 or s.resource+(6 if s.get("awakening",-1)==1 else 0)<hp:return s
+	if hp<=0 or s.resource<=0 or s.resource+(3 if s.get("awakening",-1)==1 else 0)<hp:return s
 	var look=s.duplicate(true)
 	look.sides[s.target-1].hp=0
 	Form.defeat(look,book,s.target)

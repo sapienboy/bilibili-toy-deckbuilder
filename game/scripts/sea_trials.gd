@@ -28,7 +28,7 @@ const ELITE_OPENINGS=[
 	"护盾不低于敌甲","集戳且不留余戳","留1能",
 	"最多出2张","命中3次","星牌收尾",
 	"连出两张同色","打齐三色","打出潮牌",
-	"出奇数张","用战技","手里留2张",
+	"出奇数张","合印","手里留2张",
 	"不留残戳","先星后潮","集戳后再命中",
 	"末张避开刃","隔张不重色","星牌收尾"]
 
@@ -41,6 +41,8 @@ static func current(state:Dictionary)->bool:
 # 精英的额外伤害按攻击次数分摊，和基础伤害一起受护盾抵挡。
 static func elite_force(s:Dictionary)->int:
 	if not s.get("elite",false) or not current(s) or s.foe_hp<=0:return -1
+	var step=Orders.assessment(s)
+	if not step.is_empty() and s.enemy in range(30,48):return 0 if step.met else floori(float(ELITE_PRESSURE)/maxi(1,s.plan[1]))
 	var countered=false
 	match s.plan[3]:
 		"reef":countered=s.block>=s.foe_block

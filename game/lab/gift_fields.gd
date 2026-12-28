@@ -39,7 +39,7 @@ const SLOTS=[
 	"胜利回血", # 33 黄昏铃
 	"每张邮贝 上限邮贝", # 34 拾荒筐
 	"- 护盾和加伤 =", # 35 三脚灯架
-	"开场得羽 出剑得羽", # 36 燕归巢
+	"开场得羽 燕返得羽", # 36 燕归巢
 	"下次牌击加伤", # 37 剑绦
 	"获得羽", # 38 风折尺
 	"消耗羽 =", # 39 三羽簪
@@ -109,7 +109,7 @@ const FIELD={
 	"next":"下次牌击加伤","repeat":"追加段数","retain":"保留回合","strength":"本战力","power":"本轮力",
 	"weak":"虚弱回合","open":"破绽回合","heal":"恢复生命","future":"下轮能量","guard_next":"下轮护盾",
 	"keep":"保留护盾上限","ram":"伤害上限","bank":"保留能量","convert":"每点余能换盾","rest":"每张留牌得盾",
-	"study":"下轮抽牌","fetch_power":"抽牌","fetch_heavy":"抽牌"
+	"draw_next":"下轮抽牌","study":"下轮抽牌","fetch_power":"抽牌","fetch_heavy":"抽牌"
 }
 
 static func collect(book):

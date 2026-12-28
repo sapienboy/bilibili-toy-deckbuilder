@@ -908,7 +908,70 @@ func _talent_order(p,r:Rect2,opt:Dictionary):
 			var dx=column if beside else 0.
 			p.txt(Rect2(x+dx,row+(0 if beside else 48),width-dx,44),pair[1]+"。",28,INK,0)
 
+# 签条左半只供查看。付款和领取都从右侧的独立朱印进入。
+func _offer_icon(p,r:Rect2,which:Dictionary):
+	if which.kind=="relic":
+		p.relic_art(r,which.id)
+	else:
+		var face=p.book.card(which.id)
+		var frame=Rect2(r.position+Vector2(0,r.size.y*.16),Vector2(r.size.x,r.size.y*.68))
+		p.box(frame.grow(2.5),Color("312424"),SEPIA,3,1.5)
+		p.card_art(frame,face.hero,face.art)
+
+func _offer_order(p,r:Rect2,opt:Dictionary,index:int,offers:Array):
+	var x=r.position.x
+	var y=r.position.y
+	var ink=LACQUER[p.v.d.hero]
+	_torn(p,r,150+index*800,LETTERHEAD[p.v.d.hero] if opt.enabled else Color("e2d4b8"))
+	_border(p,r,true)
+	var action=Rect2(r.end.x-130,y+22,108,r.size.y-44)
+	var w=action.position.x-x-40
+	var price=p.v._price_on_slip(Shore.entry(p.v.d,p.v.d.page.event_id)[2][index][3])
+	var glow=p.hover(action) and opt.enabled
+	p.box(action,ink.lightened(.10) if glow else (ink if opt.enabled else Color("81735f")),Color("bf8742"),8,2.)
+	p.box(action.grow(-5.),Color.TRANSPARENT,Color(CREAM,.5),5,1.)
+	p.txt(action.grow(-7.),"选这个" if opt.enabled else ("邮贝不足" if price.begins_with("付") else "生命不足"),26,CREAM,1,true)
+	p.hit(action,"choose",index,opt.enabled)
+	p.txt(Rect2(x+24,y+9,w,45),opt.label,27,INK,0,true)
+	p.line(Vector2(x+25,y+55),Vector2(x+w+23,y+55),Color(SEPIA,.48),1.)
+	var row=Rect2(x+20,y+59,w+8,r.size.y-71)
+	if offers.is_empty():
+		p.wrap(row.grow_individual(-5,-4,-8,-5),opt.desc,24,COAST,0)
+	elif offers.size()==1:
+		var prize=offers[0]
+		var card=prize.kind=="card"
+		if p.hover(row):p.box(row,Color("77441114"),Color(SEPIA,.42),6.,1.4)
+		var slot=Rect2(row.position+Vector2(5,1),Vector2(82,70))
+		_offer_icon(p,slot,prize)
+		p.txt(Rect2(slot.position.x,slot.end.y-2,82,30),"看详情",18,SEAL,1,true)
+		var info=Rect2(row.position+Vector2(99,0),Vector2(row.size.x-107,32))
+		var label="信物"
+		if card:
+			var face=p.book.card(prize.id)
+			label=["刃","潮","星"][face.suit]+"牌 · %d能"%face.cost
+		p.txt(info,prize.name+"   "+label,22,SEAL,0,true)
+		var rules=Rect2(info.position+Vector2(0,33),Vector2(info.size.x,row.size.y-35))
+		if card:p.wrap(rules,prize.text,20,COAST,0)
+		else:p.relic_terms.effect(p,rules,prize.text,20,COAST,0)
+		p.hit(row,"shore_detail",index*3)
+	else:
+		var text="卡牌三选一" if offers[0].kind=="card" else "信物三选一"
+		p.txt(Rect2(row.position+Vector2(5,0),Vector2(w-7,31)),(price+"  ·  " if price!="" else "")+text+"    点图看效果",20,SEAL if price!="" else COAST,0)
+		var step=row.size.x/3.
+		for j in 3:
+			var cell=Rect2(row.position+Vector2(j*step,34),Vector2(step-5,row.size.y-37))
+			var hot=p.hover(cell)
+			p.box(cell,Color("fdf3d1") if hot else Color("8b502012"),SEAL if hot else Color(SEPIA,.46),5,1.3)
+			_offer_icon(p,Rect2(cell.position+Vector2(5,6),Vector2(54,cell.size.y-12)),offers[j])
+			p.txt(cell.grow_individual(-63,-2,-4,-2),offers[j].name,20,INK,1,true)
+			p.hit(cell,"shore_detail",index*3+j)
+
 func _choice_order(p,r:Rect2,opt:Dictionary,index:int,seq:int,letter:bool):
+	if opt.action=="voy_event":
+		var offers=p.v.event_offer(index)
+		if not offers.is_empty() or not p.v.event_offer(0).is_empty() or not p.v.event_offer(1).is_empty() or not p.v.event_offer(2).is_empty():
+			_offer_order(p,r,opt,index,offers)
+			return
 	var target=r
 	var hovered=p.hover(r) and opt.enabled
 	var ink=INK if opt.enabled else Color("615039")
@@ -1049,7 +1112,7 @@ func story(p,info):
 	for j in main.size():
 		var i=main[j]
 		var r=Rect2(dx+[0,19,5][j],start_y+j*step,rw-[0,41,14][j],step-27)
-		if motif=="talent":r=Rect2(dx,start_y+j*step,rw,step-27)
+		if motif in ["talent","event"]:r=Rect2(dx,start_y+j*step,rw,step-27)
 		_choice_order(p,r,info.options[i],i,j,motif=="letter")
 	for k in tail.size():
 		var i=tail[k]

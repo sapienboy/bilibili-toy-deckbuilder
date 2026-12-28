@@ -368,22 +368,15 @@ func picture(r:Rect2,key:String,index:int=0,cols:int=1,rows:int=1,fit=false,pad:
 		var scale_y=tex.get_height()/941.
 		area.position.y=bounds[row]*scale_y
 		area.size.y=(bounds[row+1]-bounds[row])*scale_y
-	var window=r
-	var shadow=-1
-	if cols==4 and rows==4 and not fit and (key.begins_with("tale") or key==ThreadCards.SHEET):
+	# 只裁到插画窗口的比例。牌面、方形能力图标和预览分别取景，
+	# 不在画面边缘镜像补色，避免半张脸出现在牌角。
+	if not fit and cols==4 and rows==4 and (key.begins_with("tale") or key==ThreadCards.SHEET):
 		var story=key==ThreadCards.SHEET
 		var hero=floori(index/4.) if story else int(key[4])
 		var art=hero*100+(ThreadCards.START+index%4 if story else int(key[5])*16+index)
-		if SEAL_CLEARANCE.has(art):
-			var seal:Vector2=SEAL_CLEARANCE[art]
-			anchor=Vector2(.5-.5*signf(seal.x),0.)
-			# A square ability icon has no medals. Keep the same focal side,
-			# but let the painting fill the entire icon.
-			if r.size.x>r.size.y*1.3:
-				shadow=hero
-				r=r.grow_individual(-maxf(0.,seal.x)*r.size.x,-seal.y*r.size.y,minf(0.,seal.x)*r.size.x,0.)
-			elif SQUARE_ANCHORS.has(art):
-				anchor.x=SQUARE_ANCHORS[art]
+		if r.size.x<=r.size.y*1.3 and SQUARE_ANCHORS.has(art):
+			anchor.x=SQUARE_ANCHORS[art]
+		elif FOCAL_POINTS.has(art):anchor=FOCAL_POINTS[art]
 	area=area.grow(-pad)
 	var ratio=r.size/area.size
 	if fit:
@@ -393,12 +386,6 @@ func picture(r:Rect2,key:String,index:int=0,cols:int=1,rows:int=1,fit=false,pad:
 		var extent=r.size/maxf(ratio.x,ratio.y)
 		area=Rect2(area.position+(area.size-extent)*anchor,extent)
 	draw_texture_rect_region(tex,r,area,tint,false,true)
-	if shadow>=0:
-		var border=PRINT_SHADOW[shadow]
-		# The two sky colours here differ from the courier's red paper.
-		if key==ThreadCards.SHEET and index==0:border=Color("a2452d")
-		if key==ThreadCards.SHEET and index==12:border=Color("131d35")
-		_print_margin(tex,window,r,area,border)
 
 func hero_art(r:Rect2,id:int):
 	picture(r,"heroes",id,2,2,true,1.0)
@@ -472,61 +459,21 @@ func scene_art(r:Rect2,map_id:int):
 		return
 	if map_id%2==0: seascapes.paint(self,r,map_id)
 	else: picture(r,"islands",int(map_id/2.0),1,3,false,4)
-# Signed horizontal and top clearances beneath the cost and suit seals.
-# Positive x protects a subject on the left, negative x one on the right.
-# Keys are courier * 100 + collection index, shared by both editions.
-const SEAL_CLEARANCE={
-	2:Vector2(-.145,.10),4:Vector2(-.143,.042),9:Vector2(-.085,.155),
-	12:Vector2(-.17,.12),23:Vector2(0.,.15),28:Vector2(0.,.043),
-	# Keep the candle's sword hand, the five arcs, the six afterimages
-	# and the returning bird's two wings inside the printed window.
-	36:Vector2(-.09,.175),38:Vector2(.08,.07),40:Vector2(.175,.166),
-	41:Vector2(.117,.159),42:Vector2(-.14,.125),
-	46:Vector2(-.20,.19),47:Vector2(.125,.095),
-	51:Vector2(.105,.055),
-	118:Vector2(.12,.07),121:Vector2(.145,.18),128:Vector2(-.129,.08),
-	134:Vector2(.09,.08),
-	147:Vector2(-.16,.06),148:Vector2(-.195,.23),149:Vector2(0.,.17),
-	151:Vector2(-.102,.07),157:Vector2(-.15,.095),161:Vector2(0.,.19),
-	202:Vector2(0.,.18),216:Vector2(-.105,.075),
-	237:Vector2(.12,.07),241:Vector2(.095,.08),246:Vector2(0.,.102),
-	248:Vector2(-.07,.075),249:Vector2(0.,.117),
-	300:Vector2(-.195,.135),306:Vector2(-.10,.085),316:Vector2(-.135,.13),
-	324:Vector2(-.16,.14),332:Vector2(-.178,.16),333:Vector2(-.158,.193),
-	344:Vector2(-.10,.09),348:Vector2(-.125,.08),
-	349:Vector2(-.185,.17),358:Vector2(-.078,.052),363:Vector2(-.11,.165),
-	# Paper swallows fly up towards the suit seal. Keep each beak and wing
-	# below the crest. Both paws must still touch the rims in the fourth row.
-	72:Vector2(-.208,.19),172:Vector2(-.147,.17),272:Vector2(-.150,.174),
-	372:Vector2(-.239,.20),373:Vector2(0.,.16)
+# 印刷窗较宽时偏向人物视线与船帆，窄时优先取主体而不切断握柄。
+const FOCAL_POINTS={
+	2:Vector2(.84,.10),4:Vector2(.70,.24),9:Vector2(.78,.30),12:Vector2(.75,.43),
+	23:Vector2(.5,.39),36:Vector2(.63,.22),38:Vector2(.36,.29),40:Vector2(.42,.46),
+	42:Vector2(.64,.19),46:Vector2(.78,.44),47:Vector2(.25,.46),51:Vector2(.61,.35),
+	118:Vector2(.21,.45),121:Vector2(.26,.09),128:Vector2(.72,.2),
+	148:Vector2(.65,.0),149:Vector2(.5,.0),151:Vector2(.62,.05),161:Vector2(.47,.0),
+	202:Vector2(.5,.1),216:Vector2(.71,.30),237:Vector2(.66,.36),241:Vector2(.5,.72),
+	246:Vector2(.5,.22),249:Vector2(.5,.35),300:Vector2(.75,.29),306:Vector2(.57,.30),
+	316:Vector2(.73,.23),324:Vector2(.68,.32),332:Vector2(.73,.24),333:Vector2(.81,.24),
+	344:Vector2(.65,.10),346:Vector2(.49,.72),348:Vector2(.73,.17),349:Vector2(.74,.24),
+	358:Vector2(.62,.19),360:Vector2(.45,.34),363:Vector2(.77,.19),
+	72:Vector2(.91,.18),172:Vector2(.84,.1),272:Vector2(.8,.1),372:Vector2(.84,.12)
 }
-const PRINT_SHADOW=[Color("4d1925"),Color("123335"),Color("221533"),Color("531e13")]
-# Preserve the flame and its shadow, gull and sail, both oarlocks,
-# and the eye and watch respectively in the square crops.
-const SQUARE_ANCHORS={36:.31,121:.43,128:.82,358:.64}
-
-func _print_margin(tex,window:Rect2,inner:Rect2,area:Rect2,ink:Color):
-	# Continue the pigment at the trimmed edge into the shadow of the
-	# seal, sampling inside this painting rather than the next atlas cell.
-	var clear=Color(ink,0.)
-	var dusk=Color(ink,.93)
-	var veil=Color(ink,.77)
-	var w=window.size.x-inner.size.x
-	var h=inner.position.y-window.position.y
-	if w>.01:
-		var left=inner.position.x>window.position.x
-		var x=window.position.x if left else inner.end.x
-		var sample=area.size.x*.09
-		var u=area.position.x if left else area.end.x-sample
-		draw_texture_rect_region(tex,Rect2(x,inner.position.y,-w,inner.size.y),Rect2(u,area.position.y,sample,area.size.y))
-		var fade=window.size.x*.078
-		shade(Rect2(x,inner.position.y,w,inner.size.y),dusk if left else veil,veil if left else dusk,true)
-		var band=Rect2(x+w if left else x-fade,inner.position.y,fade,inner.size.y)
-		shade(band,veil if left else clear,clear if left else veil,true)
-	if h>.01:
-		draw_texture_rect_region(tex,Rect2(window.position,Vector2(window.size.x,-h)),Rect2(area.position,Vector2(area.size.x,area.size.y*.085)))
-		shade(Rect2(window.position,Vector2(window.size.x,h)),dusk,veil)
-		shade(Rect2(window.position+Vector2(0,h),Vector2(window.size.x,window.size.y*.08)),veil,clear)
+const SQUARE_ANCHORS={36:.31,51:.72,121:.43,128:.82,143:.5,149:.43,215:.68,237:.68,241:.51,346:.48,358:.64,360:.33}
 
 func card_art(r:Rect2,hero:int,index:int):
 	if index>=ThreadCards.START and index<ThreadCards.START+ThreadCards.COUNT:

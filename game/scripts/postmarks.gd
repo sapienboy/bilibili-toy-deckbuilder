@@ -1,6 +1,6 @@
 extends RefCounted
 const Tune=preload("res://scripts/tuning.gd")
-## 「集戳」在第三戳当下完成。最先打出的下一张牌才揭走邮戳。
+## 三色在集齐时结算。仅同色加成和旧存档已有的待揭戳会带到下张牌。
 ## 未揭的戳留在桌上，不属于手牌、能量或本轮截击值。
 const BLADE=0
 const TIDE=1
@@ -14,15 +14,16 @@ const GUIDE=[
 	"打出下一张牌后抽%d张。",
 	"打出下一张牌后恢复%d点能量。"]
 const AMOUNT=[4,4,1,1]
-const HOW="每出一张牌盖一枚戳。三枚集齐，给下一张打出的牌加效果。可以留到下轮。下一张没用上，效果就消失。"
-const COLORS="两枚同色看这两枚，三枚同色效果翻倍。三色各一枚，打出下张牌后回1能。"
+const HOW="每打出一张牌就盖一枚同色戳。邮戳能留到下轮。刃、潮、星各一枚，立即发动角色的合印。"
+const COLORS="两枚同色就增强下一张牌，三枚同色效果翻倍。下一张没用上，加成就消失。"
 
 static func valid(s:Dictionary)->bool:
+	if s.has("mirror_group") and (not s.mirror_group is int or 3 not in s.relics or 3 not in s.used or s.mirror_group<1 or s.mirror_group>s.triggers):return false
 	if not s.has("postmark"):return true
 	var mark=s.postmark
 	if not mark is Array or mark.size()!=2:return false
 	if not mark[0] is int or mark[0] not in range(4) or not mark[1] is int:return false
-	var factor=Tune.relic(3,2) if 3 in s.relics and 3 in s.used and s.triggers==1 else 1
+	var factor=Tune.relic(3,2) if 3 in s.relics and 3 in s.used and s.get("mirror_group",1)==s.triggers else 1
 	return s.triggers>0 and (mark[1]==factor or (mark[0]!=THREE and mark[1]==2*factor))
 
 static func value(mark:Array)->int:

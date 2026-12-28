@@ -1,5 +1,6 @@
 extends RefCounted
 ## Battle stage, mail-stamp tray and visual feedback. No combat state is mutated.
+const Hud=preload("res://scripts/sea_hud.gd")
 const Case = preload("res://scripts/guild_skin.gd")
 
 const NIGHT = Color("#09152a")
@@ -21,30 +22,6 @@ const SEPIA = Color("#3b201c")
 const COAL = Color("#241b23")
 const COPPER = Color("#e7ae67")
 const VARMINE = Color("#ac3425")
-const INSTRUMENTS = """
-<defs>
-<linearGradient id="brass" x2="0" y2="1">
- <stop stop-color="#ffefb7"/><stop offset=".18" stop-color="#b56e39"/><stop offset=".40" stop-color="#ffd68b"/><stop offset=".65" stop-color="#a65b2d"/><stop offset=".88" stop-color="#ffdb8e"/><stop offset="1" stop-color="#89502e"/>
-</linearGradient>
-<linearGradient id="parchment" x2=".1" y2="1">
- <stop stop-color="#cf9455"/><stop offset=".16" stop-color="#f5dda9"/><stop offset=".52" stop-color="#ffedbf"/><stop offset=".84" stop-color="#ecd09c"/><stop offset="1" stop-color="#b4773d"/>
-</linearGradient>
-<linearGradient id="inked" x2="0" y2="1">
- <stop stop-color="#39303a"/><stop offset=".42" stop-color="#1d202c"/><stop offset=".64" stop-color="#141826"/><stop offset="1" stop-color="#172336"/>
-</linearGradient>
-<linearGradient id="vermilion" x1="0" y1="0" x2=".35" y2="1">
- <stop stop-color="#f17d3f"/><stop offset=".25" stop-color="#cb4126"/><stop offset=".68" stop-color="#902623"/><stop offset="1" stop-color="#541e22"/>
-</linearGradient>
-<linearGradient id="amber" x2="0" y2="1">
- <stop stop-color="#ffd07d"/><stop offset=".21" stop-color="#ffdfa2"/><stop offset=".77" stop-color="#e7a65f"/><stop offset="1" stop-color="#99502c"/>
-</linearGradient>
-<linearGradient id="wood" x2=".12" y2="1">
- <stop stop-color="#2a1a1d"/><stop offset=".14" stop-color="#3b2524"/><stop offset=".61" stop-color="#211921"/><stop offset="1" stop-color="#110f19"/>
-</linearGradient>
-<radialGradient id="shine"><stop stop-color="#ffe4a4" stop-opacity=".45"/><stop offset="1" stop-color="#d5984d" stop-opacity="0"/></radialGradient>
-<radialGradient id="dial"><stop stop-color="#21737b"/><stop offset=".67" stop-color="#0c414d"/><stop offset="1" stop-color="#0e2131"/></radialGradient>
-</defs>
-"""
 const CHAPTERS = ["第一章", "第二章", "第三章"]
 const REGIONS = ["回信港", "折帆集", "倒悬戏台", "无昼钟庭", "鲸骨星海", "归墟龙门"]
 
@@ -53,6 +30,7 @@ var _events = []
 var figures=preload("res://scripts/hit_figures.gd").new()
 var sheets=preload("res://scripts/hand_motion.gd").new()
 var _fx = preload("res://scripts/battle_fx.gd").new()
+const Confluence=preload("res://scripts/confluence_fx.gd")
 const Gauges=preload("res://scripts/impact_gauges.gd")
 var _curtain = preload("res://scripts/stagecraft.gd").new()
 var _cast = preload("res://scripts/actor_light.gd").new()
@@ -79,7 +57,6 @@ var _forecast={}
 var _ready_cards={}
 var turn_ready=0.
 var _last_fight = -1
-var _printed = {}
 
 func _mot(p) -> bool:
 	return p.get("_motion") != false
@@ -164,43 +141,23 @@ func _star(p, center: Vector2, size: float, col: Color) -> void:
 
 
 
-func _hud_button(p, r: Rect2, title: String, action: String) -> void:
-	var over = p.hover(r)
-	if over:
-		p.box(r.grow(-3), Color(SAND, 0.12), Color(SAND, 0.33), 8, 1)
-	p.txt(r, title, 30 if p.portrait else 24, SAND if over else PARCHMENT)
-	p.hit(r, action)
-
 func _header(p, s: Dictionary, map_id: int, boss: bool) -> void:
 	var tall = p.portrait
 	var bar = 92.0 if tall else 68.0
 	var wing=preload("res://scripts/foundation.gd").gutter(p)
 	var base = Rect2(-wing, 0, p.w+wing*2., bar)
 	var hero=int(s.get("hero",p.v.d.hero))
-	var case_ink=Color(Case.PALETTE[hero][1])
-	p.shade(base.grow_individual(0,0,0,45),Color(case_ink,.99),Color(case_ink,0))
-	p.shade(base,Color(DEEP,.78),Color(DEEP,.15))
-	p.line(Vector2(18,bar-3), Vector2(p.w-18,bar-3), Color(SAND,0.28),1.4)
-	p.diamond(Vector2(17,bar-3),3.5,SAND)
-	p.diamond(Vector2(p.w-17,bar-3),3.5,SAND)
+	Hud.canopy(p,hero,base)
 	var region = REGIONS[map_id] if map_id >= 0 and map_id < REGIONS.size() else "鲸落邮局"
 	if int(s.enemy)==112:region="水下邮局"
 	var chapter = "第四章" if int(s.enemy)==112 else CHAPTERS[clampi(int(p.v.d.get("chapter", 1)) - 1, 0, 2)]
-	var menu_w = 104.0 if tall else 91.0
-	var right = p.w - menu_w * 5.0 - (14.0 if tall else 28.0)
-	var labels = ["牌组", "海图", "玩法", "有声" if p.muted else "静音", "暂停"]
+	var menu_w = 104.0 if tall else 102.0
+	var right = p.w - menu_w * 5.0 - (14.0 if tall else 15.0)
+	var labels = ["牌组", "海图", "玩法", "静音" if p.muted else "有声", "暂停"]
 	var actions = ["deck","chart","help","sound","pause"]
 	for i in actions.size():
 		var r = Rect2(right + i * menu_w, 0, menu_w, bar)
-		if i > 0:
-			p.line(r.position + Vector2(0,bar*0.33),r.position+Vector2(0,bar*0.67),Color(RIM,0.6),1)
-		if i==0 and tall:
-			var counts = "抽%d 弃%d"%[s.draw,s.discard]
-			p.txt(Rect2(r.position.x,5,r.size.x,45),labels[i],30,SAND if p.hover(r) else PARCHMENT)
-			p.txt(Rect2(r.position.x+3,49,r.size.x-6,33),counts,21,SOFT)
-			p.hit(r,"deck")
-		else:
-			_hud_button(p, r, labels[i], actions[i])
+		Hud.menu(p,r,hero,i,labels[i],actions[i])
 	var turn_label = "第 %d 回合" % s.turn
 	var quest = p.v.d.get("contract",{})
 	var delivery = p.v.d.get("delivery",{})
@@ -253,10 +210,14 @@ func _header(p, s: Dictionary, map_id: int, boss: bool) -> void:
 				p.txt(Rect2(left,0,width,33),chapter+"  ·  "+region,23,PARCHMENT,0)
 				p.txt(Rect2(left,31,width,32),badge+" · "+progress,21,tint,0,true)
 		else:
-			Case.print_plate(p,"mark",hero,Rect2(left,5,57,57))
-			p.txt(Rect2(left+65,0,width-65,bar),chapter+"  ·  "+region,25,PARCHMENT,0)
-		_fixture(p,"turn",Rect2(middle-167,-2,334,69))
-		p.txt(Rect2(middle-101,0,202,52),turn_label,30,SAND if boss else PARCHMENT,1,true)
+			Hud.icon(p,12+hero,Rect2(left+1.,6.,54.,52.))
+			var badge_rect=Rect2(left+60.,14.,86.,35.)
+			var flag=Hud._path(badge_rect,6.)
+			p.poly(flag,Color(Case.PALETTE[hero][1],.9))
+			Hud._trace(p,flag,Color(Case.PALETTE[hero][3],.72),1.2)
+			p.txt(badge_rect,chapter,21,Color(Case.PALETTE[hero][3]),1,true)
+			p.txt(Rect2(left+156.,0,width-138.,bar-5),region,26,PARCHMENT,0,true)
+		Hud.round_mark(p,hero,bar,turn_label,boss)
 
 func _shield(p, at: Vector2, size: float) -> void:
 	var poly = PackedVector2Array()
@@ -289,52 +250,45 @@ func _vitals(p, s: Dictionary, r: Rect2, hero: int, enemy: bool, boss: bool, pen
 		aux = "首领 · "+("觉醒" if int(s.phase)>=2 else "初相")
 		if s.get("phase_warning",false):aux="下轮进入二阶段"
 		if s.enemy==112:aux="下轮换幕" if s.get("phase_warning",false) else ["第一幕","第二幕","第三幕"][int(s.phase)-1]
+	if enemy and s.foe_hp>0 and not s.get("threat",{}).is_empty():
+		var notice="已解"+s.threat.label if s.threat.answered else s.threat.label
+		if not s.get("phase_warning",false):
+			aux=(aux+" · " if aux!="" else "")+notice
+			if s.threat.answered:color=JADE
 	var height = 107.0 if tall else 94.0
 	if boss:height=79.0
 	var panel = Rect2(r.position,Vector2(r.size.x,height))
-	var tint=Color("#fff4ce") if p.hover(panel) else Color.WHITE
-	if enemy:_fixture(p,"gauge",panel,1,tint)
-	else:Case.print_plate(p,"gauge",hero,panel,0,tint)
-	# The first 78 px of the enemy frame belong to its intent seal.
-	p.hit(panel.grow_individual(-78 if enemy else 0,-5,0,0),"buffs")
-	if enemy and not _aim.slots.is_empty():
-		_aim.slots[0].intent_rect=Rect2(panel.position+Vector2(1.0,4.0),Vector2(76.0,height-7))
-	var crest_width = 82.0 if tall else 78.0
-	var crest = Rect2(r.end.x-crest_width if enemy else r.position.x,r.position.y+6,crest_width,height-13)
-	_fixture(p,"heart",crest,0,Color.WHITE if shield>0 else Color("#c4c0b9"))
-	p.txt(crest.grow_individual(-10,-4,-10,-4),str(shield),29 if tall else 27,JADE if shield>0 else SOFT,1,true)
-	var left = r.position.x+crest_width+9 if not enemy else r.position.x+78
-	var right = r.end.x-96 if not enemy else r.end.x-crest_width-9
-	var top_h = height*.43
-	var y = panel.position.y+5
-	var content_width = right-left
-	var title_width = minf(name.length()*32.5+8,content_width*.54)
-	p.txt(Rect2(left,y,title_width,top_h),name,30 if tall else 27,PARCHMENT,0,true)
-	p.txt(Rect2(left+title_width,y,content_width-title_width,top_h),aux,24,color,2,true)
+	# The cameo and the enemy's intent are aligned with the name, not the edge of the screen.
+	var crest=minf(height-3.,82.)
+	var a=panel.position
+	var y0=a.y+height*.50
+	var leather=Rect2(a.x+crest*.35,a.y+7.,panel.size.x-crest*.35-9.,height-12.)
+	Hud.nameplate(p,leather,hero,enemy,p.hover(panel))
+	var click_w=78. if enemy else 0.
+	p.hit(panel.grow_individual(-click_w,-5,0,0),"buffs")
+	if enemy:
+		if not _aim.slots.is_empty():
+			_aim.slots[0].intent_rect=Rect2(a.x+1.,a.y+4.,76.,height-7.)
+	else:Hud.portrait(p,hero,Vector2(a.x+crest*.5,y0+1.),crest*.453)
+	var shield_side=minf(height*.80,68.)
+	Hud.shield(p,Vector2(leather.end.x-shield_side*.54-1.,y0+1.),shield_side,shield,enemy)
+	var left=a.x+(83. if enemy else crest+6.)
+	var right=leather.end.x-shield_side-4.
+	var content_width=right-left
+	var title_w=minf(name.length()*29.5+6,content_width*(.62 if enemy else .42))
+	if aux=="":title_w=content_width
+	var top_h=height*.424
+	var title_y=a.y+8.
+	p.txt(Rect2(left,title_y,title_w,top_h),name,26 if not boss else 24,PARCHMENT,0,true)
+	if aux!="":
+		p.txt(Rect2(left+title_w,title_y,content_width-title_w,top_h),aux,22 if not boss else 20,color,2,true)
 	var hp_text="%d / %d"%[health,cap]
-	var hp_w = clampf(hp_text.length()*16.2,112,155) if p.get("pocket")==true else clampf(hp_text.length()*14.5,92,126)
-	var bar_x = left if enemy else left+hp_w+3
-	var gauge = Rect2(bar_x,panel.position.y+height*.515,content_width-hp_w-3,height*.22)
-	p.box(gauge,COAL,Color.TRANSPARENT,0)
-	var dark = Color("#802e2a") if enemy else (Color("#9c3f20") if ratio<.30 else Color("#146163"))
-	var bright = Color("#e56c58") if enemy else (Color("#ff9959") if ratio<.30 else Color("#58ccb8"))
-	if ratio>0:
-		p.shade(Rect2(gauge.position,Vector2(gauge.size.x*ratio,gauge.size.y)),bright,dark)
-	for j in range(1,10):
-		var tick_x = gauge.position.x + gauge.size.x*j/10
-		var ticks = Color(PARCHMENT,.68) if j==5 else Color(PARCHMENT,.40)
-		var extent = 9.0 if j==5 and boss and enemy and s.enemy!=112 else 4.0
-		p.line(Vector2(tick_x,gauge.position.y),Vector2(tick_x,gauge.position.y+extent),ticks,1.5)
+	var gauge=Rect2(left,a.y+height*.54,content_width,height*.303)
+	var ticks=[]
 	if enemy and s.enemy==112:
-		for boundary in preload("res://scripts/day_seal.gd").BREAKS:
-			var at=gauge.position+Vector2(gauge.size.x*boundary/100.,0)
-			p.line(at,at+Vector2(0,gauge.size.y),Color(COAL,.82),4.)
-			p.line(at,at+Vector2(0,gauge.size.y),Color(SAND,.85),1.75)
-			p.diamond(at,4.,SAND)
-	p.line(gauge.position,Vector2(gauge.end.x,gauge.position.y),Color(PARCHMENT,.8),1)
-	var badge = Rect2(right-hp_w if enemy else left,gauge.position.y-5.0,hp_w,gauge.size.y+10)
-	_scroll(p,badge,Color("#181523ee"),Color("#9e7851"),8)
-	p.txt(badge.grow_individual(-6,0,-6,0),hp_text,23 if tall else 21,PARCHMENT,1,true)
+		for boundary in preload("res://scripts/day_seal.gd").BREAKS:ticks.append(boundary/100.)
+	elif boss and enemy and s.phase==1:ticks.append(.5)
+	Hud.health(p,gauge,hero,ratio,enemy,ticks,hp_text)
 	if not enemy and hero==3 and s.get("known_top","")!="":
 		var known=p.book.card(s.known_top)
 		var cost="零费" if known.cost==0 else str(known.cost)+"能"
@@ -346,15 +300,15 @@ func _vitals(p, s: Dictionary, r: Rect2, hero: int, enemy: bool, boss: bool, pen
 		var anchor_x = (r.end.x-width-10) if enemy else r.position.x+10
 		var active = Rect2(anchor_x,panel.end.y-5,width,35 if tall else 31)
 		if boss and enemy and not tall:active=Rect2(976,12,194,42)
-		_scroll(p,active,Color("#21161beb"),Color("#b3804c"),8)
+		Hud.nameplate(p,active,hero,enemy,false,true)
 		p.txt(active.grow_individual(-9,0,-9,0),status,22 if tall else 20,SAND)
 		p.hit(active.grow_individual(0,-6,0,0),"buffs")
 
 func _seal(p, center: Vector2, suit: int, radius: float, active: bool = true) -> void:
-	var tone = SIGNS[suit] if active else SILVER
-	p.dot(center,radius,Color(tone,0.93 if active else 0.44))
-	p.dot(center,radius-2,STAMP_INKS[suit] if active else NIGHT)
-	p.txt(Rect2(center-Vector2.ONE*radius,Vector2.ONE*radius*2),SUITS[suit],radius*1.31,PARCHMENT if active else SILVER,1,true)
+	if active:p.cards.stamp(p,center,radius*1.12,suit)
+	else:
+		Hud.icon(p,11,Rect2(center-Vector2.ONE*radius,Vector2.ONE*radius*2.))
+		p.txt(Rect2(center-Vector2.ONE*radius,Vector2.ONE*radius*2),SUITS[suit],radius,SILVER,1,true)
 
 func _is_boss(p,enemy:int)->bool:
 	if p.book.has_method("is_boss"):return p.book.is_boss(enemy)
@@ -695,28 +649,29 @@ func _stage(p, s: Dictionary, hero: int, boss: bool, y: float, map_id: int, a: R
 func _stamps(p, s: Dictionary, selected: Dictionary, where: Vector2, radius: float) -> void:
 	var d=radius*2.50
 	var count=s.stamps.size()
+	var inks=Color(Case.PALETTE[s.hero][3])
 	for i in 3:
-		var at=where+Vector2(d*i,0)
-		if i>0:
-			p.line(at-Vector2(d-radius,0),at-Vector2(radius,0),Color(COPPER,.59),2)
+		var at=where+Vector2(d*i,0.)
+		var rad=radius*1.28
+		var rect=Rect2(at-Vector2.ONE*rad,Vector2.ONE*rad*2.)
+		if i>0:p.line(at-Vector2(d-radius,0),at-Vector2(radius,0),Color(inks,.87),2.2)
 		var tentative=count==i and not selected.is_empty()
-		p.dot(at,radius+2,Color("#281820"))
-		p.draw_arc(at,radius+1,0,TAU,32,Color(COPPER,.73),1.4,true)
 		if i<count:
-			p.cards.stamp(p,at,radius*1.14,int(s.stamps[i]))
-		elif tentative:
+			p.cards.stamp(p,at,rad,int(s.stamps[i]))
+			continue
+		Hud.icon(p,11,rect,Color(.82,.77,.78))
+		if tentative:
 			var pending=int(s.get("stance",-1))
 			var suit=pending if pending>=0 else int(selected.suit)
-			var col=SIGNS[suit]
-			p.dot(at,radius*.93,Color(STAMP_INKS[suit],.58))
-			for k in 12:
-				var angle=float(k)*TAU/12+(float(p.t)*1.2 if _mot(p) else 0.0)
-				p.draw_arc(at,radius,angle,angle+PI/10,5,col,2,true)
-			p.txt(Rect2(at-Vector2.ONE*radius,Vector2.ONE*radius*2),SUITS[suit],radius*1.06,col,1,true)
-		else:
-			p.dot(at,radius-4,Color("#1c151a"))
-			p.draw_arc(at,radius-5,0,TAU,32,Color(COPPER,.34),1.4,true)
-			_star(p,at,radius*.38,Color(COPPER,.70))
+			Hud.icon(p,8+suit,rect,Color(1.,1.,1.,.59))
+			p.txt(rect,SUITS[suit],rad*1.06,Color(SIGNS[suit]).lerp(PARCHMENT,.69),1,true)
+			for j in 3:
+				var angle=float(j)*TAU/3.+(float(p.t)*1.5 if _mot(p) else 0.)
+				p.draw_arc(at,rad*.97,angle,angle+.96,14,Color(PARCHMENT,.94),2.,true)
+		elif i==2 and count==2 and s.stamps[0]!=s.stamps[1]:
+			var missing=3-s.stamps[0]-s.stamps[1]
+			_star(p,at,rad*.42,Color(SIGNS[missing],.96))
+		else:_star(p,at,radius*.34,Color(inks,.45))
 
 ## Clockwise energy from twelve o'clock. Reserved segments are still lit
 ## until the engine accepts the action. An unaffordable card spends nothing.
@@ -751,6 +706,12 @@ func _energy(p,s:Dictionary,at:Vector2,r:float,selected:Dictionary={}) -> void:
 	var cost=int(selected.get("cost",0)) if str(s.get("outcome","")).is_empty() else 0
 	var shade=Color.WHITE if amount>0 else Color("#b9b6be")
 	var hero=int(s.get("hero",p.v.d.hero))
+	var accent=Color(Case.PALETTE[hero][3])
+	for side in [-1.,1.]:
+		var t0=at+Vector2(side*(r-2.),0.)
+		p.line(t0,t0+Vector2(44.*side,0.),Color(accent,.68),1.55)
+		p.line(t0+Vector2(3.*side,4.),t0+Vector2(29.*side,4.),Color(accent,.35),1.15)
+		p.diamond(t0+Vector2(side*44.,0.),3.4,accent)
 	Case.print_plate(p,"dial",hero,Rect2(at-Vector2.ONE*r,Vector2.ONE*r*2),0,shade)
 	# The dark channel separates the inlaid glass from the casing, including
 	# the coin's fixed ornamental notches. Only the glass conveys charge.
@@ -768,8 +729,8 @@ func _energy(p,s:Dictionary,at:Vector2,r:float,selected:Dictionary={}) -> void:
 			glass=Color("#fa943a").lerp(Color("#ffd76a"),pulse*.68)
 			edge=Color("#fff2be")
 		elif arc.lit:
-			glass=Color("#5ce0c8")
-			edge=Color("#b7fff3")
+			glass=Color(["#eb995c","#42cbb9","#ba99ed","#ffc057"][hero])
+			edge=Color(["#ffe7ad","#bcf6dc","#f8deff","#fff3ab"][hero])
 		var steps=maxi(4,ceili((arc.end-arc.start)*10.)+1)
 		p.draw_arc(at,radius,arc.start,arc.end,steps,glass,width,true)
 		p.draw_arc(at,radius+width*.29,arc.start,arc.end,steps,edge,width*.25,true)
@@ -789,56 +750,53 @@ func _pile(p,s:Dictionary,draw:bool):
 	var hot=p.hover(r)
 	var age=p.t-(sheets.draw_beat if draw else sheets.discard_beat)
 	var pop=sin(PI*age/.23) if _mot(p) and age>0 and age<.23 else 0.
-	var tint=SAND if hot else SOFT.lerp(SAND,pop)
+	var tint=SAND if hot else PARCHMENT.lerp(SAND,pop)
 	if hot:p.box(r,Color(SILVER,.12),Color(RIM,.35),8,1.)
 	var c=mid-Vector2(31,1.+pop*3.)
 	for i in 3:
 		var back=Rect2(c+Vector2(-11+3*i,-8-2*i),Vector2(15,21))
-		p.box(back,DEEP,Color(tint,.55+i*.19),2.,1.4)
-	p.diamond(c+Vector2(2,-1),3.1,tint)
+		p.box(back,Color(Case.PALETTE[s.hero][1]),Color(tint,.55+i*.19),2.,1.4)
+	p.diamond(c+Vector2(2,-1),3.6,Color(Case.PALETTE[s.hero][3]))
 	p.txt(Rect2(r.position+Vector2(34,0),Vector2(68,40)),("抽 " if draw else "弃 ")+str(s.draw if draw else s.discard),22,tint,1)
 	p.hit(r,"draw_pile" if draw else "discard_pile")
 
 func _ability(p,s:Dictionary,info:Dictionary,r:Rect2) -> void:
-	# A brass-edged railway ticket remains readable and interactive after use.
-	var ready = false
-	for opt in info.get("options",[]):
-		if opt.get("enabled",false):
-			ready=true
-			break
-	var title = str(info.get("title","战技"))
-	var summary = str(info.get("summary",s.resource))
-	var hero = int(s.get("hero",p.v.d.hero))
-	var over = p.t>=turn_ready and p.hover(r)
-	var lit = over or ready
-	var tint = Color.WHITE if lit else Color("#c7c5bb")
-	var metal = GUILDS[hero] if lit else Color("#d4c6af")
-	Case.print_plate(p,"control",hero,r,4,tint)
-	var at = r.position+Vector2(r.size.x*.196,r.size.y*.327)
+	var hero=int(s.get("hero",p.v.d.hero))
+	var ready=info.get("ready",false) or _forecast.get("seal","")!=""
+	var title=str(info.get("title","合印"))
+	var summary=str(info.get("summary","三色合印"))
+	if _forecast.get("seal","")!="":summary="打出这张就合印"
+	var over=p.t>=turn_ready and p.hover(r)
+	var ink=Color(Case.PALETTE[hero][3])
+	var pulse=.5+.5*sin(float(p.t)*3.5) if _mot(p) else .5
+	Case.ticket(p,r,hero,ready or over)
+	var center=r.position+Vector2(34.,r.size.y*.352)
+	var rad=26.+(pulse*2. if ready else 0.)
+	p.dot(center,rad-3,Color(DEEP,.70))
 	if ready:
-		var breathing = sin(float(p.t)*3) if _mot(p) else 0
-		p.dot(at,14,Color(SAND,.20+.05*breathing))
-		_star(p,at,11+1.5*breathing,SAND)
-	else:
-		p.diamond(at,8,COPPER)
-		p.diamond(at,5,COAL)
-	var arrow = Vector2(r.end.x-r.size.x*.184,at.y)
-	p.line(arrow+Vector2(-4,-5),arrow+Vector2(3,0),SAND,2.7)
-	p.line(arrow+Vector2(-4,5),arrow+Vector2(3,0),SAND,2.7)
-	var gap=7. if p.get("pocket")==true else 12.
-	p.txt(Rect2(at.x+gap,r.position.y+r.size.y*.12,arrow.x-at.x-2*gap+1.,r.size.y*.38),title,27 if p.get("pocket")==true else 25,PARCHMENT,1,true)
-	p.txt(Rect2(r.position.x+16,r.get_center().y,r.size.x-32,r.size.y*.345),summary,23 if p.portrait else 21,metal)
+		p.draw_arc(center,rad,0,TAU,44,Color(ink,.32+pulse*.36),1.9,true)
+		p.dot(center,rad+4,Color(ink,.12))
+	p.picture(Rect2(center-Vector2.ONE*rad,Vector2.ONE*rad*2),"confluence",hero,4,2,true,1.,Color.WHITE if ready or over else Color("ede9da"))
+	var label=Rect2(r.position.x+61,r.position.y+7,r.size.x-98,42)
+	p.txt(label,title,27,PARCHMENT,1,true)
+	var badge=Rect2(r.end.x-35.,r.position.y+17.,23.,23.)
+	p.diamond(badge.get_center(),13.,Color(ink,.45))
+	p.diamond(badge.get_center(),11.5,Color(DEEP,.88))
+	p.txt(badge,"Q",16,ink,1,true)
+	p.line(r.position+Vector2(59.,50.),Vector2(r.end.x-19.,r.position.y+50.),Color(ink,.35),1.3)
+	p.txt(Rect2(r.position.x+8,r.end.y-37,r.size.x-16,30),summary,21,ink if ready else PARCHMENT,1)
 	p.hit(r,"ability",-1,str(s.outcome).is_empty())
 	if over and p.modal=="" and not p.lifting:
-		var info_box=Rect2(24,top_for_skill(p),393,132)
+		var info_box=Rect2(24,top_for_skill(p)-30.,426,162)
 		p.box(info_box,Color("091726f7"),Color(SAND,.8),11,1.6)
-		p.txt(Rect2(info_box.position+Vector2(17,7),Vector2(360,35)),title+"  ·  Q  每轮一次",23,SAND,0,true)
+		p.txt(Rect2(info_box.position+Vector2(17,7),Vector2(360,35)),title+"  ·  三色合印    Q 查看",23,SAND,0,true)
 		p.wrap(info_box.grow_individual(-17,-47,-15,-10),info.get("detail",""),22,PARCHMENT,0)
 
 func top_for_skill(p)->float:
 	return 685. if p.portrait else 450.
 
 func _message(s:Dictionary,fight,pick:int,_selected:Dictionary)->String:
+	if _forecast.get("seal","")!="":return "三色合印 · "+_forecast.seal
 	if pick<0:return "" if str(s.log).begins_with("瞄准") else s.log
 	if not fight.has_method("outlook") or _forecast.get("damage",0)>0 or _forecast.get("shield",0)>0:return ""
 	return fight.preview_on(pick,_aim.focus)
@@ -863,7 +821,7 @@ func _readout(p,s:Dictionary,area:Rect2):
 			note="查看成长与能力"
 			if not data.has("damage"):note=data.text.get_slice("。",0)
 	var hot=p.hover(area)
-	p.box(area,Color("100f1cbf"),Color(tint,.8 if hot else .33),9,1.5)
+	Case.ticket(p,area,int(s.hero),hot or not data.is_empty(),data.is_empty())
 	p.txt(Rect2(area.position+Vector2(4,3),Vector2(area.size.x-8,31)),title,22,tint,1,true)
 	p.txt(Rect2(area.position+Vector2(4,34),Vector2(area.size.x-8,28)),note,18,SOFT,1)
 	p.hit(area,"buffs")
@@ -883,8 +841,8 @@ func _tray(p,s:Dictionary,fight,pick:int,selected:Dictionary,top:float,info:Dict
 		_stamps(p,s,selected,Vector2(355,top+48),29)
 		_ability(p,s,info,Rect2(p.w-300,top+3,283,89))
 	else:
-		p.txt(Rect2(22,top+4,70,41),"邮戳",22,PARCHMENT,0,true)
-		_stamps(p,s,selected,Vector2(102,top+25),16.8)
+		p.txt(Rect2(22,top+1,70,41),"邮戳",22,PARCHMENT,0,true)
+		_stamps(p,s,selected,Vector2(102,top+22),16.8)
 		var pending=s.get("postmark",[])
 		if not pending.is_empty() and not lift_rect.intersects(Rect2(347,top+5,139,34)):
 			const Post=preload("res://scripts/postmarks.gd")
@@ -912,13 +870,12 @@ func _tray(p,s:Dictionary,fight,pick:int,selected:Dictionary,top:float,info:Dict
 func _lever(p,r:Rect2,label:String,action:String,state:int,enabled:bool) -> void:
 	var over=enabled and p.hover(r)
 	if not enabled:
-		p.box(r.grow(-5),Color("0f101a55"),Color(SOFT,.21),11,1.2)
+		Case.ticket(p,r.grow(-5),int(p.v.d.hero),false,true)
 		p.txt(r,label,27 if p.portrait else 23,Color(PARCHMENT,.62),1)
 		return
 	var lifted=r
 	if over:lifted.position.y-=3
-	if not enabled:state=3
-	var tint=Color("#9c9b9d") if not enabled else Color.WHITE
+	var tint=Color.WHITE
 	Case.print_plate(p,"control",int(p.v.d.hero),lifted,state,tint)
 	var copy=Rect2(lifted.position+Vector2(r.size.x*.205,r.size.y*.135),Vector2(r.size.x*.642,r.size.y*.68))
 	var color=PARCHMENT if state==2 or state==0 else (SEPIA if enabled else Color("#c7bbb0"))
@@ -939,7 +896,7 @@ func _controls(p,s:Dictionary,pick:int,selected:Dictionary,top:float,bottom:floa
 		else:play_label="打出" if enough else "能量不足"
 	var some_legal=false
 	for i in s.hand.size():
-		if _available(s,i) and int(p.book.card(str(s.hand[i])).cost)<=int(s.energy):
+		if _available(s,i) and (i in s.get("gratis",[]) or int(p.book.card(str(s.hand[i])).cost)<=int(s.energy)):
 			some_legal=true
 			break
 	if p.portrait:
@@ -964,7 +921,7 @@ func _slot(p,s:Dictionary,slot:Dictionary,pick:int,focus:int)->void:
 	var selected=i==pick
 	var hover=focus==i and not selected
 	var card=str(s.hand[i])
-	var overdraw=not _available(s,i) or int(p.book.card(card).cost)>int(s.energy)
+	var overdraw=not _available(s,i) or (i not in s.get("gratis",[]) and int(p.book.card(card).cost)>int(s.energy))
 	_origins[i]=visible.get_center()
 	if selected:
 		_cached_hand_rect=visible
@@ -993,14 +950,10 @@ func _slot(p,s:Dictionary,slot:Dictionary,pick:int,focus:int)->void:
 			p.line(at-Vector2(size*.31,0),at+Vector2(size*.31,0),Color(tone,.5),1.75)
 			p.diamond(at,5,tone)
 	else:
-		p.cards.paint_hand(p,card,visible,i,selected,overdraw and not selected and not hover,hover)
-		if _ready_cards.has(i) and (_ready_cards[i]=="留手" or not overdraw):
-			var light=Color("8dffdb")
-			var pulse=.90+.09*sin(p.t*4.) if _mot(p) else 1.
-			p.box(visible.grow(1.4),Color.TRANSPARENT,Color(light,pulse),12.,2.3)
-			var center_light=visible.position+Vector2(visible.size.x*.5,12.)
-			p.box(Rect2(center_light-Vector2(24,11),Vector2(48,22)),Color("06302f"),light,6,1.4)
-			p.txt(Rect2(center_light-Vector2(24,11),Vector2(48,22)),_ready_cards[i],16,light,1,true)
+		var flag=""
+		if _ready_cards.has(i) and (_ready_cards[i]=="留手" or not overdraw):flag=_ready_cards[i]
+		if _last_ability.get("slot",-1)==i and s.hero==2 and flag!="合印":flag="拓梦"
+		p.cards.paint_hand(p,card,visible,i,selected,overdraw and not selected and not hover,hover,flag)
 	p.set_print_transform(p.offset,0,Vector2.ONE*p.zoom)
 
 # Cards are always printed at the same dimensions, including while dragged.
@@ -1159,6 +1112,10 @@ func feedback(old_view: Dictionary, new_view: Dictionary, action: String, now: f
 	if old_view.stamps.size() < new_view.stamps.size() and new_view.stamps.size()>0:
 		stamp = int(new_view.stamps[-1])
 	event["stamp"] = stamp
+	if action=="play" and new_view.get("art_count",0)>old_view.get("art_count",0):
+		event.seal_cue=new_view.get("seal_cue",{}).duplicate(true)
+		event.seal_cue.hero=int(old_view.hero)
+		event.seal_cue.name=preload("res://scripts/book.gd").ARTS[old_view.hero][0]
 	_fx.prepare(event,old_view,new_view)
 	if event.phase:_curtain.phase(new_view,now,event.counter_time if action=="end" and event.reply>0 else -1.)
 	Gauges.prepare(event,old_view,new_view,contacts)
@@ -1249,25 +1206,27 @@ func _effects(p,s:Dictionary,a:Rect2,b:Rect2,tray_y:float) -> void:
 		var to = _aim.destination(event.target_idx,_actor_pose.get("target",{}).get("body",b.get_center()))
 		var ending = event.action == "end"
 		if _mot(p):
-			if not ending and event.has("played") and k<0.29:
+			if event.has("seal_cue"):
+				var cue=event.seal_cue
+				var pin=_aim.destination(cue.get("target",-1),to) if cue.get("target",-1)>=0 else to
+				Confluence.paint(p,event,k,from,pin,tray_y,_origins)
+			elif not ending and event.has("played") and k<0.29:
 				var stamp = int(p.book.card(event.played).suit)
 				if event.stance>=0: stamp=event.stance
-				var dest = Vector2(355+72.5*event.stamp_index,tray_y+48) if p.portrait else Vector2(102+42.*event.stamp_index,tray_y+25)
+				var dest = Vector2(355+72.5*event.stamp_index,tray_y+48) if p.portrait else Vector2(102+42.*event.stamp_index,tray_y+22)
 				var origin = Vector2(event.from)
 				if event.from.x<=p.w and event.from.y<=p.h:
 					var f = k/0.29
 					var pos = origin.lerp(dest,1.0-(1.0-f)*(1.0-f))
 					pos.y -= sin(f*PI)*100
-					p.dot(pos,23,Color(STAMP_INKS[stamp],0.91))
-					p.draw_arc(pos,23,0,TAU,18,SIGNS[stamp],2,true)
-					p.txt(Rect2(pos-Vector2(21,21),Vector2(42,42)),SUITS[stamp],25,Color.WHITE,1,true)
+					p.cards.stamp(p,pos,24.,stamp)
 			_impact_text(p,event,k,from,to)
 		if event != _events.back(): continue
 		var moment=maxf(event.hit_time,event.foe_time)
 		if ending and not event.received.is_empty():moment=maxf(moment,event.received.back().at)
 		if event.win or event.lose:
 			_notice(p,s,"已击退" if event.win else "航路中断",center,SAND if event.win else FIRE,(k-moment)/(.99-moment))
-		elif not str(event.combo).is_empty():
+		elif not event.has("seal_cue") and not str(event.combo).is_empty():
 			_notice(p,s,str(event.combo),center,SAND,(k-moment)/.72)
 		elif ending and event.interrupted:
 			_notice(p,s,"已打断",center,JADE,(k-moment)/.56)
@@ -1318,7 +1277,7 @@ func paint(p, fight, selected: int) -> void:
 		_cast.arrivals.enter(s,p.t,true)
 		_waiting_entry=false
 	var pick = selected if selected>=0 and selected<s.hand.size() and str(s.outcome).is_empty() else -1
-	var card = p.book.card(str(s.hand[pick])) if pick>=0 else {}
+	var card = fight.hand_card(pick) if pick>=0 and fight.has_method("hand_card") else (p.book.card(str(s.hand[pick])) if pick>=0 else {})
 	var y = 862.0 if p.portrait else 590.0
 	var top = 960.0 if p.portrait else 637.0
 	var bottom = p.h - (145.0 if p.portrait else 0.0)
@@ -1335,10 +1294,12 @@ func paint(p, fight, selected: int) -> void:
 	if _handoff.is_empty() and fight.has_method("condition_ready") and s.outcome=="":
 		var ending=p.hover(_end_zone(p)) and not p.lifting
 		for i in s.hand.size():
-			if ending:
+			if not ending and i in s.get("gratis",[]):_ready_cards[i]="免费"
+			elif ending:
 				if not _available(s,i) or (i==s.kindled and s.threat.get("pending",false)):continue
 				if s.waiting.any(func(op):return op[0]==s.hand[i]):_ready_cards[i]="留手"
-			elif fight.condition_ready(i,_aim.focus):_ready_cards[i]="触发"
+			elif fight.condition_ready(i,_aim.focus):
+				_ready_cards[i]="合印" if fight.outlook(i,_aim.focus).get("seal","")!="" else "触发"
 		if reading in range(s.hand.size()):_forecast=fight.outlook(reading,_aim.focus)
 	_tray(p,visible,fight,pick,card if _available(visible,pick) else {},y,_last_ability)
 	_controls(p,visible,pick,card,top,p.h,_last_ability)
@@ -1347,67 +1308,3 @@ func paint(p, fight, selected: int) -> void:
 	_effects(p,s,stage[0],stage[1],y)
 	figures.paint(p,self,_mot(p))
 	if lift_index>=0 and p.cards.has_method("hand_notes"):p.cards.hand_notes(p,lift_index,lift_rect)
-
-# The fixtures are engraved once. Dynamic labels, gauges and hit targets are
-# drawn separately, so the artwork stays independent of text and game logic.
-func _fixture(p, id: String, r: Rect2, variant: int = 0, tint: Color = Color.WHITE) -> void:
-	var key = id+str(variant)
-	if not _printed.has(key):
-		var dimensions = Vector2i(320,112)
-		var body = ""
-		match id:
-			"gauge":
-				dimensions = Vector2i(450,112)
-				body = _gauge_svg(variant!=0)
-			"heart":
-				dimensions = Vector2i(100,110)
-				body = _heart_svg()
-			"turn":
-				dimensions = Vector2i(334,75)
-				body = _turn_svg()
-		var svg='<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" stroke-linecap="round" stroke-linejoin="round">'%[dimensions.x,dimensions.y]
-		var image=Image.new()
-		if image.load_svg_from_string(svg+INSTRUMENTS+body+'</svg>')!=OK:
-			push_error("Unable to print instrument "+key)
-			return
-		image.fix_alpha_edges()
-		image.generate_mipmaps()
-		_printed[key]=ImageTexture.create_from_image(image)
-	p.draw_texture_rect(_printed[key],r,false,tint)
-
-
-
-
-
-func _gauge_svg(enemy: bool) -> String:
-	var body="""
-	<path d="M28 12Q187 3 382 8L433 2 410 21 442 25 420 39 449 41 423 61 435 69 407 84 419 103 14 99Z" fill="#110f19" opacity=".54"/>
-	<path d="M14 13Q181 5 360 8L427 3 403 20 437 18 412 42 447 38 393 60 419 67 378 82 407 93 40 94Z" fill="url(#inked)" opacity=".96"/>
-	<path d="M36 12Q165 7 365 12L408 10 388 21 412 19 390 40 419 37 379 52M41 93H401L370 87" fill="none" stroke="url(#brass)" stroke-width="2.5"/>
-	<path d="M57 52H412L390 89H50Z" fill="#110e18" stroke="#956034" stroke-width="2.5"/>
-	<path d="M24 28H51L81 53 73 86H15ZM386 53H408L391 88H375L386 66Z" fill="url(#brass)" stroke="#603521" stroke-width="2"/>
-	<path d="M56 41Q151 30 183 43T387 38" fill="none" stroke="#ebba78" stroke-opacity=".2" stroke-width="1"/>
-	<path d="M383 97Q262 104 59 98" fill="none" stroke="#ffd59a" stroke-opacity=".41"/>
-	"""
-	if enemy:return '<g transform="translate(450,0) scale(-1,1)">'+body+'</g>'
-	return body
-
-func _heart_svg() -> String:
-	return """
-	<path d="M50 3Q78 23 97 20Q99 80 50 107Q2 88 3 20Q23 21 50 3Z" fill="url(#brass)" stroke="#322326" stroke-width="3.5"/>
-	<path d="M50 14Q72 27 87 27Q87 80 50 96Q13 76 13 27Q27 25 50 14Z" fill="url(#dial)" stroke="#48321e" stroke-width="3"/>
-	<path d="M50 22L78 32Q78 70 50 87Q22 70 22 32Z" fill="#102633" stroke="#acdcca" stroke-width="2"/>
-	<path d="M50 20V35M42 25L50 34 58 25M50 73V85" fill="none" stroke="#fee49a" stroke-width="3"/>
-	<circle cx="50" cy="12" r="4.5" fill="#ffe198"/><path d="M9 28L19 57M91 28L81 57" stroke="#ffeeae" stroke-width="3"/>
-	"""
-
-
-
-func _turn_svg() -> String:
-	return """
-	<path d="M10-8H324V9L278 23Q276 61 214 57Q194 56 167 71Q139 55 117 57Q55 61 55 23L10 9Z" fill="url(#inked)" stroke="#361f25" stroke-width="5"/>
-	<path d="M8 5L60 20Q63 57 117 52Q144 50 167 65Q193 50 218 52Q273 56 276 19L325 3" stroke="url(#brass)" stroke-width="3" fill="none"/>
-	<path d="M18 8L5 17 63 29 84 41 65 17 48 11ZM316 8L329 17 271 29 250 41 269 17 286 11Z" fill="url(#brass)" stroke="#713a24" stroke-width="1.5"/>
-	<path d="M10 12L75 28M324 11L259 28" stroke="#fef2c8" fill="none" stroke-width="1.5"/>
-	<path d="M166 52L157 61 166 73 175 61Z" fill="#d75b37" stroke="#ffca75" stroke-width="2"/>
-	"""

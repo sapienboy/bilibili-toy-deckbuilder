@@ -3,6 +3,7 @@ extends RefCounted
 ## 编排只读战斗快照，不用游戏的随机数。混音、音量及设备静音由 main 统一管理。
 const FIRST=.16
 const COMBO=.24
+const IMPRINT=.57
 const ART_HIT=.22
 const FOE_HIT=.26
 const FOLLOW=.065
@@ -108,6 +109,12 @@ func _beat(notes:Array,at:float,key:String,db:float,rate:float,pan:float,priorit
 
 func _chain(notes:Array,old:Dictionary,now:Dictionary,at:float):
 	var chain=str(now.get("combo",""))
+	if now.get("art_count",0)>old.get("art_count",0):
+		var h=int(old.hero)
+		_beat(notes,.115,"stamp",-14.,1.09,LEFT,Priority.DETAIL)
+		_beat(notes,.295,["wing","tide","ink","paw"][h],-10.1,[1.08,.78,.95,1.14][h],-.12,Priority.DETAIL)
+		_beat(notes,IMPRINT,["blade","cannon","spirit","coin"][h],-7.9,[1.07,.90,1.1,1.04][h],RIGHT if now.get("seal_cue",{}).get("target",-1)>=0 else -.08,Priority.KEY)
+		return
 	var sound="burst"
 	if "潮" in chain:sound="tide"
 	elif "星" in chain:sound="spirit"
@@ -197,7 +204,7 @@ func _art(notes:Array,old:Dictionary,now:Dictionary,hero:int,_index:int) -> floa
 	var tone=ART[hero][branch]
 	var hit=now.foe_hp<old.foe_hp or now.foe_block<old.foe_block
 	var last=ART_HIT
-	# 角色短音色的尾音较长，只在这场第一次使用战技时出现。
+	# 角色短音色的尾音较长，只在这场第一次发动合印时出现。
 	if old.get("art_count",0)==0:
 		_beat(notes,.029,"hero"+str(hero),-13.8,1.0,LEFT,Priority.DETAIL)
 	if hero==3 and branch!=2:
@@ -348,6 +355,7 @@ func _notes(p,old:Dictionary,now:Dictionary,action:String,index:int) -> Array:
 			var chain=now.get("combo_count",0)>old.get("combo_count",0) or not str(now.get("combo","")).is_empty()
 			primary=COMBO if chain else FIRST
 			last=_play_card(notes,p,old,now,index,hero,chain)
+			if now.get("art_count",0)>old.get("art_count",0):last=maxf(last,IMPRINT)
 		"end":last=_enemy(notes,old,now,hero,boss)
 		"art":
 			last=_art(notes,old,now,hero,index)

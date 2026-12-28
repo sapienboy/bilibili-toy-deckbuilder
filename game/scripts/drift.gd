@@ -8,8 +8,8 @@ const VOYAGES = [
 	["掌灯的船匠","船匠摊开纸条，还是小孩的字。他用满是茧的拇指，把纸船左边那一角又挑高了些。“我都到爹当年的岁数了。就想问问，他最后看见岸上的灯没有。”"]
 ]
 const JOBS = [
-	["借一把顺风","art_count","使用一次战技","免费升级一张牌"],
-	["描一幅回家图","total_3colors","触发一次三色集戳","免费移除一张牌"],
+	["借一把顺风","art_count","发动一次合印","免费升级一张牌"],
+	["描一幅回家图","plays","打出至少6张牌","免费移除一张牌"],
 	["赶在退潮之前","turn","限%d轮内战胜","生命上限与生命各加4"]
 ]
 const ARRIVALS = [
@@ -34,7 +34,7 @@ const LESSONS = [
 
 static func job(i:int, chapter:int) -> Dictionary:
 	var data=JOBS[i]
-	var limit=chapter+2 if i==2 else 1
+	var limit=chapter+2 if i==2 else (6 if i==1 else 1)
 	return {"index":i,"title":data[0],"field":data[1],"goal":limit,
 		"objective":data[2]%limit if i==2 else data[2],"benefit":data[3]}
 
@@ -43,7 +43,7 @@ static func fulfilled(objective:Dictionary, view:Dictionary) -> bool:
 		0:
 			return view.get("art_count",0)>0
 		1:
-			return int(view.get("total_3colors",0))>=objective.goal
+			return int(view.get(objective.get("field","total_3colors"),0))>=objective.goal
 		2:
 			return int(view.get("turn",99))<=objective.goal
 	return false

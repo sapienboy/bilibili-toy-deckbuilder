@@ -88,16 +88,10 @@ func kites():
 	var six=pair(186,3,[0,1,0,1,0,1,1])
 	for play in 6:step(six)
 	check(six[1].s.cut==5 and six[1].s.hand.size()==six[0].s.hand.size()+1,"only one trigger")
-	# The printed colours are star, tide, star. Turning tide into star
-	# prevents the bonus. Turning tide into blade completes it instead.
-	for art in [0,2]:
-		var t=pair(186,0,[11,1,2])
-		step(t)
-		step(t,"ability",art)
-		step(t)
-		step(t)
-		if art==0:check(t[1].s.cut==5 and t[1].s.played_colors==[2,0,2],"new middle colour")
-		else:equal(t,"changed to three stars")
+	# 三色合印不能改写第三张的花色，也不能算作额外出牌。
+	var fold=pair(186,0,[0,1,2])
+	for i in 3:step(fold)
+	check(fold[1].s.cut==0 and fold[1].s.played_colors==[0,1,2],"no artificial turn")
 	var reset=pair(186,3,[0,1,0,0,0,1,0,1,0],11)
 	for i in 3:step(reset)
 	step(reset,"end_turn")
@@ -141,44 +135,20 @@ func bowls():
 	check(heavy[1].s.last_attack.loss>18 and heavy[1].s.block==18,"heavy hit capped at 18")
 
 func gongs():
-	# Start with shield, dream or bell to legally use the corresponding
-	# art on turn one. The paired runs have the same enabling relic.
-	for h in [1,2,3]:
+	# 以已存下的两枚异色戳开局，实打第三张牌。锣只认合印后的第一张。
+	for h in 4:
 		for n in [0,1,2]:
-			var start=[0,6,48,54][h]
-			var t=pair(188,h,[n,1,0,0,0,1,1],2,[start])
-			step(t,"ability",[0,0,2,1][h])
-			equal(t,"art alone")
+			var t=pair(188,h,[1,n,1,0,0,1,1],11)
+			for f in t:f.s.stamps=[0,2]
+			step(t)
+			equal(t,"third stamp alone")
+			check(t[0].s.art_used and t[1].s.art_count==1,"seal occurred")
 			step(t)
 			var blade=int(n==0)
 			check(t[0].s.foe_hp-t[1].s.foe_hp==9*blade and t[0].s.foe_block==t[1].s.foe_block,"piercing only on blade")
-			if blade:check(t[1].s.foe_block>0,"original shield still present")
 			check(t[1].s.block-t[0].s.block==5*(1-blade) and t[1].s.hand.size()-t[0].s.hand.size()==1-blade,"otherwise shield and draw")
 			step(t)
 			check(t[1].s.block-t[0].s.block==5*(1-blade) and t[1].s.hand.size()-t[0].s.hand.size()==1-blade,"no repeat")
-			t=pair(188,h,[n,1,0,0,0,1,1],2,[start])
-			step(t)
-			step(t,"ability",[0,0,2,1][h])
-			step(t)
-			equal(t,"art too late")
-	for art in 3:
-		# Two paid blades on turn one supply real edge. Use a different
-		# printed suit in the following hand to check the resolved colour.
-		var t=pair(188,0,[0,0,1,1,1,1 if art==0 else 0,1,1,1,1],11)
-		step(t)
-		step(t)
-		step(t,"end_turn")
-		step(t,"ability",art)
-		equal(t,"no card yet")
-		step(t)
-		check(t[1].s.last==art,"stance was ignored")
-		if art==0:check(t[0].s.foe_hp-t[1].s.foe_hp==9,"changed to blade")
-		else:check(t[1].s.block-t[0].s.block==5 and t[1].s.hand.size()==t[0].s.hand.size()+1,"changed away from blade")
-	var parcel=pair(188,1,[0,1],2)
-	step(parcel,"mail")
-	step(parcel,"ability",0)
-	step(parcel)
-	check(parcel[1].s.block==parcel[0].s.block+5 and parcel[1].s.hand.size()==parcel[0].s.hand.size()+1,"mail did not use the opening play")
 
 func bamboo():
 	for h in 4:

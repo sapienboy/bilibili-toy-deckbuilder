@@ -83,6 +83,30 @@ func _state(s:Dictionary,met:bool):
 		106:s.paid_sum=s.ticks+int(not met)
 		107:s.played=1;s.energy=s.ticks+int(not met)
 
+	# 手工铺出一个最接近达标的失败局面，再只补上差的那一步。
+	match s.enemy:
+		2:s.block=4
+		8:s.paid_sum=2
+		9:s.played_colors=[0,s.last]
+		17,32:s.impacts=2
+		19:s.played_colors=[2,1,0] if met else [2,1,2]
+		22,33:
+			s.played_colors=[0,1] if met else [0,1,2]
+			s.paid_sum=2
+		23:s.paid_sum=2
+		24:s.played_colors=[0,1] if met else [1,0,1]
+		26,29,41,42:s.played_colors=[1,0]
+		27:s.played_colors=[0,1] if met else [0,2,1]
+		35,45:s.seen=[0,1]
+		38:s.played_colors=[1,2] if met else [0,1]
+		39:
+			s.played_colors=[0,1,2] if (s.turn%2==1)==met else [0,1]
+		40:s.paid_sum=2
+		47:s.played_colors=[0,s.last]
+	if s.enemy in [9,19,22,23,24,26,27,29,38,39,41,42,47]:
+		s.played=s.played_colors.size()
+		if s.played:s.last=s.played_colors[-1]
+
 func _inspect(s:Dictionary):
 	var saved=s.duplicate(true)
 	var row=Table.forecast(s,book)
@@ -102,6 +126,10 @@ func _inspect(s:Dictionary):
 			var hint=Table.forecast(fork,book)
 			check(hint.get("met") == answer,"拆招边界 "+name+" "+str(answer)+" "+str(hint))
 			if s.elite:check((Trial.elite_force(fork)==0)==answer,"与精英加力条件冲突 "+name)
+			var counter=Foes.tactic(fork)
+			if not counter.is_empty():
+				check(counter.rule==hint.counter and counter.met==answer,"拆招文字与伤害判断不同 "+name)
+				if counter.interrupt:check((Foes.attack(fork)==0)==answer,"打断结果 "+name)
 	return true
 
 func _initialize():

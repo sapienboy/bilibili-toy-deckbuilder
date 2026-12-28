@@ -47,6 +47,7 @@ func kick(p,events:Array)->Vector2:
 			if e.reply>0:shift+=_jolt(age-COUNTER,2.2,1.)
 			if e.ink>0:shift+=_jolt(age-.07,1.2,1.)
 		elif e.attack:
+			if e.get("seal_cue",{}).get("target",-1)>=0:shift+=_jolt(age-Score.IMPRINT,3.25,1.)
 			var force=3.7 if e.chain or e.art else (2.35 if e.foe<0 else 1.65)
 			for j in e.strikes:
 				shift+=_jolt(age-e.foe_time-j*FOLLOW,force if j==0 else 1.45,1.)

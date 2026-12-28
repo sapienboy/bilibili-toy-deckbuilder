@@ -84,6 +84,8 @@ func _cases():
 	p.v.d.deck=["2_00","2_01","2_02","2_03","2_04","2_05","2_06","2_07","2_12","2_15"]
 	p.fight.start(p.v.d,11,false,8833)
 	p.fight.s.hand=["2_00","2_03","2_02","2_07","2_01"]
+	p.fight.s.stamps=[1,2]
+	p.fight.s.resource=4
 	p.fight.s.draw=["2_04","2_05","2_06","2_12","2_15"]
 	p.fight._previews.clear()
 	p.board.skip_intro(p.t)
@@ -91,7 +93,7 @@ func _cases():
 	move(pos("hand",1))
 	await frame("",.07)
 	await frame("ink_preview")
-	check(p.board._forecast.get("damage",0)==16,"printed preview")
+	check(p.board._forecast.get("damage",0)==14 and p.board._forecast.get("shield",0)==4,"printed preview")
 	_print_page("letter-in-hand")
 	move(Vector2(2,2))
 	p.v._relic_page("boss")

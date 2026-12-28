@@ -7,6 +7,7 @@ const SEA=Color("#95eee0")
 const CREAM=Color("#fff0d9")
 const NIGHT=Color("#091522")
 const INK=Color("#241b25")
+const Hud=preload("res://scripts/sea_hud.gd")
 const Plates=preload("res://scripts/boss_plates.gd")
 const Foes=preload("res://scripts/foes.gd")
 # Width of each stamp on the deck at the courier's scale, baseline inside
@@ -222,7 +223,6 @@ func plan(p,s:Dictionary,master:Rect2,boss:bool,elite:bool,former:bool):
 			node.order_word=order_word(node.record,s.get("pattern","") if node.i==0 else "")
 			if node.i==0 and not s.get("threat",{}).is_empty():
 				node.record.threat=s.threat
-				node.order_word=s.threat.label
 	locked=clampi(int(s.get("target",0)),0,slots.size()-1)
 	if not slots[locked].live:
 		for node in slots:
@@ -417,6 +417,13 @@ func _intent_button(p,node:Dictionary):
 	var word=node.order_word
 	var tex=_intent_mark(_kind(unit))
 	if tex:p.draw_texture_rect(tex,art,false,Color(1.26,1.23,1.14) if hot else Color.WHITE)
+	if _kind(unit) in [0,5]:
+		# A woven pennant for announced strikes. Its inner field stays plain behind the damage.
+		var top=art.position
+		var edge=art.size
+		var bind=PackedVector2Array([Vector2(.14,.23),Vector2(.255,.124),Vector2(.74,.124),Vector2(.866,.23),Vector2(.852,.73),Vector2(.5,.888),Vector2(.148,.73)])
+		Hud.Case._face(p,art,0,bind,Color(.96,.86,.81,.66),Rect2(.31,.12,.39,.72))
+		p.line(top+edge*Vector2(.17,.515),top+edge*Vector2(.83,.515),Color(GOLD,.72),1.5)
 	var number=strike_number(unit)
 	if not number.is_empty():
 		var stripe=Rect2(art.position+art.size*Vector2(.13,.11),art.size*Vector2(.74,.395))
@@ -458,9 +465,10 @@ func _name_tag(p,s:Dictionary,node:Dictionary):
 	var x=a.x+10
 	var full=(node.intent_rect.position.x if group and node.live else b.x-10)-x
 	var right=b.x-(22 if group and node.live else 0)
-	var strip=PackedVector2Array([a+Vector2(3,4),Vector2(right-11,a.y),Vector2(right,a.y+9),Vector2(right-3,b.y-8),Vector2(right,b.y),Vector2(x,b.y-3),Vector2(a.x,b.y-12),a+Vector2(5,h*.57)])
-	p.poly(strip,Color(NIGHT,.90 if node.live else .53))
+	Hud.nameplate(p,Rect2(a+Vector2(1.,1.),Vector2(right-a.x-1.,h-1.)),s.hero,true,strength>0,true)
 	var title=str(data.get("name",""))
+	if group and node.live and not data.get("threat",{}).is_empty():
+		title+=" · "+("已解" if data.threat.answered else data.threat.label)
 	var hp=maxi(0,int(data.get("hp",0)))
 	var cap=maxi(1,int(data.get("max_hp",1)))
 	var guard=int(data.get("block",0))
@@ -481,8 +489,7 @@ func _name_tag(p,s:Dictionary,node:Dictionary):
 		if ratio>0:p.line(stem,stem.lerp(tip,ratio),ink,2.1)
 		p.diamond(stem.lerp(tip,ratio),4.9,ink)
 	else:
-		p.line(stem,tip,Color("#613632"),5.0)
-		if ratio>0:p.line(stem,stem.lerp(tip,ratio),Color("#ff9573") if strength>0 else Color("#cc6a57"),5.0)
+		Hud.health(p,Rect2(stem-Vector2(0,5.),Vector2(full,9.)),s.hero,ratio,true,[],"")
 	if strength>0:
 		p.line(Vector2(x,a.y+3),Vector2(x+full,a.y+1),Color(ink,strength),2)
 		p.diamond(Vector2(x+full,a.y+1),4.3,ink)

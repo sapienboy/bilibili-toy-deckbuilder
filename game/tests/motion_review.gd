@@ -72,7 +72,6 @@ func _act(f,action:String,index:int):
 	var done=false
 	match action:
 		"play":done=f.play(index)
-		"art":done=f.ability(index)
 		"end":done=f.end_turn()
 	check(done,"legal fixture "+action)
 	var now=f.view()
@@ -208,16 +207,17 @@ func _cards():
 			next.time=START+.12
 			var old=Rig.beats([e],next.time,true)
 			check(old.is_equal_approx(Rig.beats([e,next],next.time,true)),"rapid play snapped pose")
-		var branch=preload("res://scripts/post_arts.gd").FORM[h]
 		var f=_start(h,8)
 		f.s.resource=[2,3,4,1][h]
+		f.s.hand=["%d_01"%h]
+		f.s.stamps=[0,2]
 		if h==1:f.s.cargo=17
 		if h==3:f.s.draw=["3_05"]
-		var e=_act(f,"art",0)
-		check(e.art and not e.chain and e.branch==branch,"wrong art motion")
-		check(e.hit_time==Score.ART_HIT and _has(e.hit_time),"skill beat drift")
-		check(Rig.courier_beat(e,e.hit_time).length()>.12,"missing skill pose")
-		if h==0:check(not e.attack and Rig.visitor_beat(e,e.hit_time+.041).w==0,"stance caused a false hit")
+		var e=_act(f,"play",0)
+		check(not e.art and e.chain and e.seal_cue.hero==h,"imprint is part of playing the third card")
+		check(e.hit_time==Score.COMBO and _has(Score.IMPRINT,["blade","cannon","spirit","coin"][h]),"seal beat drift")
+		check(Rig.courier_beat(e,e.hit_time).length()>.12,"missing card pose")
+		if h==0:check(e.attack and f.s.echo_suit==2,"sword follow-up missing")
 		if h==3:check(e.won,"free card not recognized")
 
 func _instruments():
@@ -227,7 +227,7 @@ func _instruments():
 		["0_00","blade","slash",0],["0_02","blade","blade",2],["0_03+","blade","slash",1],
 		["0_38","blade","blade",2],["1_03","wave","anchor",2],["1_16+","wave","anchor",2],
 		["2_00","ink","ink",2],["2_03+","ink","ink",1],
-		["3_00","brush","blade",2],["3_02+","brush","blade",1],["3_03","brush","paw",0]]:
+		["3_00","brush","blade",2],["3_02+","brush","bell",1],["3_03","brush","paw",0]]:
 		var h=int(row[0][0])
 		var f=_start(h,8)
 		f.s.hand[0]=row[0]
@@ -271,7 +271,7 @@ func _sword_page():
 			f.s.hand[0]=id
 			var e=_act(f,"play",0)
 			check(e.posture==words[i],"wrong sword posture "+id)
-			var expected=hits[i]+int(plus=="+" and i in [5,11,13])
+			var expected=hits[i]+int(plus=="+" and i in [5,9,11])
 			check(f.s.impacts==expected and e.attack==(expected>0),"weapon disagrees with card "+id+" "+str(f.s.impacts))
 			var current=f.view()
 			var slots=board._character_positions(self,0,false,false,current)
@@ -301,7 +301,7 @@ func _sword_page():
 		var energy=cage.s.energy
 		var release=_act(cage,"play",0)
 		check(release.posture=="lift" and release.strikes==1 and cage.s.flashes==0,"破笼 is a single strike")
-		check(cage.s.energy==energy+1-book.card("0_46"+plus).cost and cage.s.feather==2,"破笼 earned energy")
+		check(cage.s.energy==energy+1-book.card("0_46"+plus).cost and cage.s.feather==0,"破笼 earned energy")
 		var finish=_start(0,8)
 		finish.s.hand[0]="0_46"+plus
 		finish.s.foe_hp=7
@@ -315,7 +315,7 @@ func _sword_page():
 		_act(bridge,"play",0)
 		var health=bridge.s.hp
 		var leap=_act(bridge,"play",0)
-		check(leap.posture=="step" and not leap.attack and bridge.s.hp==health-(3 if plus=="" else 0) and bridge.s.postmark==[3,1],"断桥诀 cost and stamp")
+		check(leap.posture=="step" and leap.attack and bridge.s.hp==health and bridge.s.echo_suit==1 and bridge.s.flashes==1,"断桥诀 cost and stamp")
 	var short=_start(0,8)
 	short.s.hand[0]="0_40"
 	short.s.foe_hp=7
@@ -338,7 +338,7 @@ func _sword_page():
 			line.s.feather=feather
 			var defense=_act(line,"play",0)
 			check(defense.posture=="parry" and defense.shield>0,"牵红线 lost the guard")
-			check(line.s.impacts==int(hurt) and defense.attack==hurt,"wrong number of counters")
+			check(line.s.impacts==feather and defense.attack==bool(feather),"wrong number of counters")
 
 func _reach():
 	# Compare a genuine close-range attack with a ranged one in the same

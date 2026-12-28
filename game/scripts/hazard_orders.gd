@@ -43,7 +43,11 @@ static func forecast(s:Dictionary,book)->Dictionary:
 	elif id in [13,14,15,16,106,107,108,109,110] and s.pturn%3!=1:return {}
 	if id in [2,4] and s.pturn%3!=1:return {}
 	var out={"kind":entry[1],"label":KEYWORDS[entry[1]],"counter":"","met":false,"wound":false}
-	if id in range(30,48):
+	var step=Orders.assessment(s)
+	if not step.is_empty():
+		out.met=step.met
+		out.counter=step.rule
+	elif id in range(30,48):
 		out.met=Trial.elite_force(s)==0
 		out.counter=_elite(s)
 	elif id in range(11,17) or id>=100:
@@ -111,7 +115,7 @@ static func _patrol(s:Dictionary,out:Dictionary):
 			out.counter="先刃后潮，可隔牌"
 			out.met=Orders.has_pair(s,0,1)
 		29:
-			out.counter="战技或集戳" if s.difficulty==5 else "出一张至少2费的牌"
+			out.counter="集戳" if s.difficulty==5 else "出一张至少2费的牌"
 			out.met=Master.douse(s)
 
 static func _elite(s:Dictionary)->String:
@@ -133,11 +137,11 @@ static func _keeper(s:Dictionary,_book)->String:
 		101:return "盾与截击合计至少%d"%Orders.guard_target(s)
 		102:return "至少出%d张，最后一张用本轮没出过的花色"%(s.phase+1)
 		103:return "连出同色牌" if s.phase==1 else "最后两张同色"
-		104:return "至少2张，首尾异色"
-		105:return "打出%s牌"%SUITS[Orders.thread(s)]
+		104:return "至少%d张，首尾%s色"%[s.phase+1,"同" if s.turn%2==1 else "异"]
+		105:return "打出%s牌"%SUITS[Orders.thread(s)]+("后再集戳" if s.phase==2 else "")
 		106:return "恰好花%d能"%s.ticks
 		107:return "出牌后恰好留%d能"%s.ticks
 		108,109:return "放完胃中星"
-		110:return "至少出%d张，不连出同色牌，用战技或以%s牌收尾"%[s.phase,SUITS[Orders.thread(s)]]
+		110:return "至少出%d张，不连出同色牌，合印或以%s牌收尾"%[s.phase,SUITS[Orders.thread(s)]]
 		111:return "避开禁色并出牌"
 	return ""

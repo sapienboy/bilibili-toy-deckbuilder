@@ -169,6 +169,8 @@ func _bubble(p,r:Rect2,heading:String,line:String,copy:String,ink:Color,tall:boo
 	var corner=12 if tall else 9
 	p.box(Rect2(r.position+Vector2(0,5),r.size),Color("060d179a"),Color.TRANSPARENT,corner)
 	p.box(r,SLATE,Color(ink,.84),corner,1.6)
+	if not p.portrait:
+		preload("res://scripts/guild_skin.gd").cloth(p,r.grow(-3.),int(p.crew),Color(.75,.74,.78,.21))
 	var dx=20 if tall else 18
 	var x=r.position.x+dx
 	var width=r.size.x-dx*2
@@ -282,6 +284,8 @@ func _intent_note(p,s,cells:Array,index:int,heading:String,stamp:String,copy:Str
 	var corner=12 if p.portrait else 9
 	p.box(Rect2(r.position+Vector2(0,4),r.size),Color("060d179a"),Color.TRANSPARENT,corner)
 	p.box(r,SLATE,Color(ink,.84),corner,1.6)
+	if not p.portrait:
+		preload("res://scripts/guild_skin.gd").cloth(p,r.grow(-3.),int(p.crew),Color(.75,.74,.78,.21))
 	var x=r.position.x+layout.padding
 	var y=r.position.y+5.
 	var width=r.size.x-2*layout.padding
@@ -328,7 +332,7 @@ func paint(p,s):
 		return
 	if peek[0]=="postmark":
 		var mark=s.get("postmark",[])
-		var text=Post.explain(mark)
+		var text=Post.explain(mark) if not mark.is_empty() else "三色齐，立即发动「%s」。两枚同色，增强下一张牌。三枚同色，加成翻倍。"%p.book.art(s.hero).name
 		var title="集齐三枚邮戳" if mark.is_empty() else Post.NAME[mark[0]]
 		if not mark.is_empty():text=text.get_slice(" · ",1)
 		var area_post=_area(p,s,cells,-1,false)
@@ -355,17 +359,28 @@ func paint(p,s):
 		var tint=BRASS if unit.kind=="part" else Color("ffb27a")
 		var subject=unit.name
 		var danger=s.get("threat",{}) if i==0 else {}
-		if not danger.is_empty():
+		var answer=s.get("tactic",{}) if i==0 else {}
+		if not answer.is_empty():
+			var lines=[answer.effect]
+			if not danger.is_empty():
+				subject+=" · "+danger.label
+				if not danger.answered:lines.append(danger.effect)
+				elif not answer.met:lines.append("本轮已避开"+danger.label+"。")
+			if answer.met:tint=GREEN
+			lines.append(("已满足  " if answer.met else "应对  ")+answer.rule)
+			if answer.progress!="":lines.append(answer.progress)
+			if "\n第" in text:lines.append("第"+text.get_slice("\n第",1))
+			text="\n".join(lines)
+		elif not danger.is_empty():
 			subject+=" · "+danger.label
-			var detail=""
 			if danger.answered:
 				tint=GREEN
-				detail="标记牌已离手，本轮不会烧牌。" if danger.kind=="burn" and s.kindled<0 else "本轮已避开「"+danger.label+"」的附加效果。"
+				text+="\n已避开"+danger.label+"。"
 			else:
-				detail=danger.effect
 				var rule=str(danger.counter)
-				if not rule.is_empty() and rule not in text:detail+=rule+"可避免。"
-			text=detail if text.is_empty() else text+"\n"+detail
+				var cost=danger.effect
+				if rule!="" and rule not in text:cost+="\n避免"+danger.label+"  "+rule
+				text=cost if text.is_empty() else text+"\n"+cost
 		if i==0 and not s.get("response",{}).is_empty():text+="\n"+s.response.title+" · "+s.response.rule
 		if s.get("fragile",0)>0 and unit.get("hits",0)>0 and unit.get("per_hit",0)>0:text+="\n上方伤害已计入易伤。"
 		_intent_note(p,s,cells,i,subject,stamp,text,tint)

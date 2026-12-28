@@ -1,8 +1,7 @@
 extends RefCounted
 const Tune=preload("res://scripts/tuning.gd")
-## Per-pilot controls. Unlike playing a card, using an art never adds a stamp,
-## advances the clock or counts as the first card of a round.
-# 输入统一为第 0 项。动作和音色继续使用各自的出剑、开炮、落笔和摸鱼。
+## 三色盖齐当场合印，无主动施放、额外费用或独立冷却。旧档仍保留上回出剑的颜色。
+const Rhythm=preload("res://scripts/courier_rhythm.gd")
 const FORM=[0,1,1,0]
 
 static func setup(s:Dictionary,run:Dictionary={}):
@@ -28,6 +27,13 @@ static func valid(s:Dictionary)->bool:
 	if s.cargo not in range(25) or s.repairs not in range(3):return false
 	if s.dream not in range(37) or s.dream_age not in range(3):return false
 	if s.art_count<0 or s.luck<0 or s.bets<0:return false
+	if s.has("echo_suit") and (s.hero!=0 or not s.echo_suit is int or s.echo_suit not in range(3) or s.art_count<1):return false
+	if s.has("gratis"):
+		if s.hero!=3 or not s.gratis is Array or s.gratis.is_empty() or s.gratis.size()>s.art_count:return false
+		var last=-1
+		for index in s.gratis:
+			if not index is int or index<=last or index not in range(s.hand.size()) or s.hand[index]=="wet":return false
+			last=index
 	return true
 
 static func reset(s:Dictionary):
@@ -38,46 +44,34 @@ static func reset(s:Dictionary):
 	s.wager=-1
 	s.win_bet=false
 
-static func _option(label:String,desc:String,enabled:bool)->Dictionary:
-	return {"label":label,"desc":desc,"enabled":enabled}
+static func hint(s:Dictionary)->String:
+	var marks=s.stamps
+	if s.hero==0 and s.has("echo_suit"):return "下张用"+Rhythm.SUITS[s.echo_suit]+"再追斩"
+	if marks.size()==2:
+		if marks[0]==marks[1]:return "已定"+Rhythm.SUITS[marks[0]]+"邮"
+		return "再出"+Rhythm.SUITS[3-marks[0]-marks[1]]+"牌合印"
+	if marks.size()==1:
+		return "还缺"+Rhythm.SUITS[(marks[0]+1)%3]+"、"+Rhythm.SUITS[(marks[0]+2)%3]
+	return "三色合印"
 
-# Q 与按钮共用此处的消耗、说明和实际出手条件。
 static func info(f)->Dictionary:
 	var s=f.s
 	var entry=f.book.art(s.hero)
-	var active=s.outcome=="" and not s.art_used
-	var price=1
-	var summary=""
-	var reason=""
-	match s.hero:
-		0:
-			price=2
-			summary="2锋 · 下张变刃"
-			if s.resource<2:reason="需要2锋"
-			elif not range(s.hand.size()).any(func(i):return f.can_use(i)):reason="没有可打的牌"
-		1:
-			price=s.cargo
-			summary="开炮 %d伤"%(s.cargo*Tune.courier(1,"cannon",2))
-			if price==0:reason="需要装舱"
-		2:
-			price=4
-			summary="4墨 · 穿盾%d"%Tune.courier(2,"splash",12)
-			if s.resource<4:reason="需要4墨"
-		3:
-			price=int(s.talent!=1 or s.bets>0)
-			summary="1铃 · 抽1张" if price else "免费 · 抽1张"
-			if s.hand.size()>=f.book.HAND_LIMIT:reason="手牌已满"
-			elif s.draw.is_empty() and s.discard.is_empty():reason="无牌可抽"
-			elif s.resource<price:reason="需要1铃"
-	if s.art_used:reason="下张变刃" if s.stance>=0 else "本轮已用"
+	var ready=s.stamps.size()==2 and s.stamps[0]!=s.stamps[1]
+	var slot=-1
 	var detail=entry.text
-	if s.hero==3 and price==0:detail=detail.replace("花1铃","本次免费")
-	if s.hero==1 and s.awakening==0:detail=detail.replace("用尽舱","按全部舱开炮，保留一半")
-	return {"title":entry.name,"summary":summary if reason=="" else reason,"detail":detail,"price":price,
-		"options":[_option(entry.name,detail,active and reason=="")]}
+	if ready and s.hero==2:
+		var note=Rhythm.margin(f)
+		if not note.is_empty():
+			slot=note.index
+			detail+=" 当前可抄「%s」。"%note.name
+	return {"title":entry.name,"detail":detail,"summary":hint(s),"slot":slot,"ready":ready,
+		"options":[{"label":entry.name,"desc":detail,"enabled":false}]}
 
 static func begin(f):
-	if f.s.hero==2 and f.s.talent==1:f._gain(1)
+	if f.s.hero==2 and f.s.talent==1 and f.s.resource==0:f._gain(1)
+	if f.s.hero==3 and f.s.talent==1 and f.s.turn==1:f._gain(2)
+	if f.s.hero==3 and not f.s.draw.is_empty():f.s.known_top=f.s.draw.back()
 
 static func combo(f,pure:bool,three_colors:bool):
 	var s=f.s
@@ -88,54 +82,83 @@ static func combo(f,pure:bool,three_colors:bool):
 		f._draw(2)
 
 static func settle_stance(f):
+	# 从旧版读入一张已经付过锋、尚未打出的牌时，只兑现已经承诺的这一剑。
 	var s=f.s
-	if s.hero!=0 or s.stance<0:return
-	s.stance=-1
-	if s.outcome!="":return
-	f._damage(Tune.courier(0,"sword",6))
-	if s.talent==0:f._gain(1)
-	if s.talent==1:f._shield(6)
+	if s.hero==0 and s.stance>=0:
+		s.stance=-1
+		f._damage(6)
 
-static func use(f,index:int)->bool:
-	if index!=0:return false
-	var skill=info(f)
-	if not skill.options[0].enabled:return false
+static func chase(f,color:int,echo:int):
+	var s=f.s
+	if color==echo and s.outcome=="":
+		f._flash(Tune.courier(0,"sword",7))
+		if f._probe:f._lit=true
+
+# 确定的收益可用于预览。未知牌顶即使在演算的副本中已被翻开，也不能报告牌名或费用。
+static func seal(f,middle:int)->String:
 	var s=f.s
 	s.art_used=true
 	s.art_count+=1
-	s.combo=""
-	s.log=skill.title
+	s.three_this_turn=true
+	var copy=f.book.art(s.hero).name
+	var hand_before=s.hand.size()
 	match s.hero:
 		0:
-			s.stance=0
-			s.resource-=skill.price
-			s.log="出剑 · 下张牌变为刃"
+			s.echo_suit=middle
+			f._flash()
+			copy+=" · 下张出%s再追斩"%Rhythm.SUITS[middle]
+			if s.talent==0:f._gain(1)
+			if s.talent==1:f._shield(3)
 		1:
-			var n=s.cargo*Tune.courier(1,"cannon",2)
-			var old=s.cargo
-			s.cargo=floori(old*.5) if s.awakening==0 else 0
-			f._damage(n)
-			if s.talent==1:f._gain(3)
-			if s.awakening==1:f._shield(old)
+			var cargo=mini(4,s.cargo)
+			s.cargo-=cargo
+			f._shield(cargo)
+			var damage=mini(s.block,Tune.courier(1,"cannon",12))
+			f._damage(damage)
+			copy+=" · 转%d盾"%cargo
+			if s.talent==1:f._gain(2)
+			if s.awakening==0:s.cargo=mini(24,s.cargo+floori(cargo*.5))
+			if s.awakening==1:f._shield(cargo)
 		2:
-			s.resource-=4
-			f._damage(Tune.courier(2,"splash",12),true)
-			if s.talent==0:f._shield(6)
-			if s.awakening==0:f._gain(2)
+			# 只抄合印牌打出前手中可见的牌，不能把刚抽到的未知牌当成情报。
+			var note=f._seal_note
+			if note.is_empty():
+				var ink=mini(s.resource,Tune.courier(2,"splash",6))
+				f._damage(ink,true)
+				copy+=" · 墨伤"
+			else:
+				if f._probe:f._lit=true
+				Rhythm.copy_note(f,note,1)
+				copy+=" · "+note.name+" "+note.text
+			if s.talent==0:f._shield(3)
+			if s.awakening==0:f._gain(1)
 		3:
-			s.resource-=skill.price
-			s.bets+=1
+			s.win_bet=false
 			f._draw(1)
-			s.win_bet=f.book.card(s.hand.back()).cost==0
-			if s.win_bet:
-				f._damage(Tune.courier(3,"flip",6))
-				if s.talent==0:f._draw(1)
-				if s.awakening==1:f._bell()
-			elif s.awakening==0:s.energy+=1
-	return true
+			if s.hand.size()>hand_before:
+				s.bets+=1
+				var index=s.hand.size()-1
+				var pulled=f.book.card(s.hand[index])
+				s.win_bet=pulled.cost==0
+				if s.win_bet:
+					s.chips=mini(8,s.chips+Tune.courier(3,"flip",2))
+					if s.talent==0:f._draw(1)
+					if s.awakening==1:f._bell()
+				else:
+					if not s.has("gratis"):s.gratis=[]
+					s.gratis.append(index)
+					if s.awakening==0:s.extra+=1
+				copy+=" · 抽牌，本轮免费" if f._probe else " · "+pulled.name+("，得筹" if s.win_bet else "，本轮免费")
+			else:copy+=" · 手牌已满" if hand_before>=f.book.HAND_LIMIT else " · 牌堆已空"
+	var caught=s.hero!=3 or s.hand.size()>hand_before
+	f.PowerSet.art(f,0,caught)
+	f.Rel.ability(f,0,s.energy,caught)
+	return copy
 
 static func buffs(s:Dictionary)->Array:
 	var result=[]
-	if s.stance>=0:result.append("出剑 · 本轮下一张牌视为刃牌。")
-	if s.hero==1:result.append("船舱 · %d/24，开炮时消耗。"%s.cargo)
+	if s.stance>=0:result.append("出剑 · 本轮下一张牌视为%s牌。"%Rhythm.SUITS[s.stance])
+	if s.hero==1:result.append("船舱 · %d/24，合印最多将4舱转成盾。"%s.cargo)
+	if s.has("echo_suit"):result.append("燕返 · "+hint(s)+"。")
+	if s.has("gratis"):result.append("顺爪 · 标着「免费」的牌本轮不用花能量。")
 	return result

@@ -56,9 +56,12 @@ func _cases():
 	await frame()
 	key(KEY_ESCAPE)
 	await frame()
+	var intact=p.fight.save_data().duplicate(true)
 	key(KEY_Q)
 	await frame("skill")
-	check(s.art_used and s.resource==2,"Q did not use ink")
+	check(p.modal=="ability" and p.fight.save_data()==intact,"Q should only explain the seal")
+	key(KEY_Q)
+	await frame()
 	await intro(0,30,["0_04","0_00","0_02","0_05","0_01"])
 	s=p.fight.s
 	s.sides[0].hp=2

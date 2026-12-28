@@ -27,6 +27,12 @@ static func take(s:Dictionary,index:int)->String:
 		var slot=s.get(key,-1)
 		if slot==index:s.erase(key)
 		elif slot>index:s[key]=slot-1
+	if s.has("gratis"):
+		var remaining=[]
+		for slot in s.gratis:
+			if slot!=index:remaining.append(slot-int(slot>index))
+		if remaining.is_empty():s.erase("gratis")
+		else:s.gratis=remaining
 	return s.hand.pop_at(index)
 
 static func _available(s:Dictionary)->int:

@@ -15,6 +15,7 @@ const LOAN=Color("c58842")
 const RED=Color("cf4f32")
 const MUTED=Color("c9dbca")
 const DYES=[Color("953727"),Color("1c5a58"),Color("523c70"),Color("924013")]
+const DeskSkin=preload("res://scripts/guild_skin.gd")
 var kit=Stationery.new()
 var _prints={}
 var _rings={}
@@ -243,10 +244,14 @@ func _top(p,info,merchant:bool=false):
 
 func _firm(p,r:Rect2,label:String,action:String,arg:int=-1,enabled:bool=true,accent:Color=VERDIGRIS):
 	var hovered=enabled and p.hover(r)
-	if accent==VERDIGRIS:
+	var accept=accent==VERDIGRIS
+	if accept:
 		accent=kit.LACQUER[p.v.d.hero]
 	var dye=Color("aa4623") if hovered else (accent if enabled else Color("52463d"))
-	kit._ribbon(p,r,dye,GOLD if enabled else Color("90816e"))
+	if accept and enabled:
+		DeskSkin.ticket(p,r,p.v.d.hero,true)
+		if hovered:DeskSkin.cloth(p,r.grow_individual(-r.size.x*.1,-8.,-r.size.x*.1,-8.),p.v.d.hero,Color(1.,.97,.86,.45))
+	else:kit._ribbon(p,r,dye,GOLD if enabled else Color("90816e"))
 	if enabled:
 		kit._small_mark(p,Vector2(r.position.x+22,r.get_center().y),11,kit.METAL[p.v.d.hero])
 		kit._chevron(p,Vector2(r.end.x-25,r.get_center().y),10,GOLD)

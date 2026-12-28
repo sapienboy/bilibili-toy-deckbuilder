@@ -11,6 +11,7 @@ const Weave = preload("res://scripts/weave.gd")
 const Powers = preload("res://scripts/powers.gd")
 const PowerSet = preload("res://scripts/power_set.gd")
 const Threads = preload("res://scripts/thread_cards.gd")
+const Rhythm=preload("res://scripts/courier_rhythm.gd")
 const SUITS = ["刃","潮","星"]
 const RESOURCE = ["锋","棘","墨","铃"]
 const INTRO = {
@@ -55,10 +56,12 @@ static func build(current:bool=true) -> Dictionary:
 	var collection = {}
 	var effects=EFFECTS.duplicate()
 	effects.merge(Weave.RULES)
+	effects.merge(Rhythm.EFFECTS)
 	effects.merge(Links.EFFECTS)
 	var conditions=INTRO.duplicate()
 	conditions.merge(Weave.CONDITIONS)
-	conditions.merge({"used":"本轮用过战技","early":"本轮前两张","other":"与上张异色"})
+	conditions.merge(Rhythm.CONDITIONS)
+	conditions.merge({"used":"本轮已合印","early":"本轮前两张","other":"与上张异色"})
 	for writer in [Couriers,Harbour]:
 		effects.merge(writer.EFFECTS)
 		conditions.merge(writer.CONDITIONS)

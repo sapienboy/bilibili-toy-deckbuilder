@@ -21,7 +21,7 @@ const RULES={
 }
 const CONDITIONS={
 	"stance":"剑式就绪", "winged":"至少2羽", "follow":"本轮已追斩", "swinging":"本轮已换式",
-	"loaded":"至少4舱", "heavyhold":"至少8舱", "emptyhold":"空舱", "spiked":"至少3棘", "anchored":"本轮开炮后",
+	"loaded":"至少4舱", "heavyhold":"至少8舱", "emptyhold":"空舱", "spiked":"至少3棘", "anchored":"本轮已合印",
 	"asleep":"有梦种", "spentash":"至少3烬", "mature":"梦龄至少1", "woke":"本轮用梦术后",
 	"betok":"本轮押中", "betfail":"本轮押错", "freeplay":"本轮出过零费牌", "bigrack":"余牌至少4张", "bellrang":"本轮响铃后"
 }

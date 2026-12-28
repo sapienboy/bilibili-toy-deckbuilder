@@ -188,7 +188,7 @@ func details(hero,enemy):
 	var first_state=p.fight.save_data().duplicate(true)
 	check(s.hand.size()==10 and not p.words.has(s.intent) and not p.words.has(p.intel.strike_label(s)),"intent visible before inspection")
 	if enemy==11:
-		check(p.words.has("挥钳") and not p.words.has("意图"),"keeper action missing on seal")
+		check(p.words.has("攻击") and not p.words.has("意图"),"keeper action missing on seal")
 	for i in n:
 		var where=pos("power",i)
 		check(where.x>=0,"missing power "+str(i))
@@ -217,7 +217,7 @@ func details(hero,enemy):
 		key(KEY_I)
 		await frame("intent_key")
 		check(p.words.has(p.intel.strike_label(s)),"stationary cursor overrode I")
-		check(p.words.has("挥钳"),"opening the details replaced the keeper's action")
+		check(p.words.has("攻击"),"opening the details replaced the keeper's action")
 		key(KEY_ESCAPE)
 		await frame()
 		check(not p.words.has(s.intent) and not p.words.has(p.intel.strike_label(s)) and p.intel.pinned=="","Esc did not dismiss")
@@ -278,62 +278,26 @@ func printed_face(hero,enemy,route):
 	check(p.selected<0 and p.scrub_index<0 and not p.lifting,"pointer retained")
 	check(p.fight.s.total_played==1 and p.fight.s.spent.has(initial.hand[idx]),"played card missing")
 
-func mail_drag():
-	# A real opening hand. The first move in the route is to send card 0.
-	# These two historical bookmarks own a 0.6 book. Keep them local to
-	# this case so later hand gestures resolve the faces actually printed.
-	var current_voyage=p.v
-	var current_fight=p.fight
-	spot="G3.7-post"
-	var world=preload("res://tests/route_bookmark.gd").open("G3.7")
-	world.seconds=42.
-	check(p._resume_world(world),"could not open mail route")
-	var touch=touch_input()
-	var original=p.fight.save_data()
-	var expected=p.fight.view()
-	move(Vector2(2,3))
-	await frame("mail_ready")
-	check(expected.can_mail and expected.hand.size()==5,"mail route changed")
-	var start=pos("hand",0)
-	var seal=pos("mail")
-	check(seal.x>0 and start.x>0,"cannot find envelope")
-	click("mail",-1,touch)
-	await frame()
-	check(p.modal=="" and p._flash.contains("手牌") and p.fight.save_data()==original,"mail before picking")
-	p._flash_until=-1
-	for route in ["return","cancel","send"]:
-		start=pos("hand",0)
-		button(start,true,touch)
-		# Cross another card on the way to the envelope.
-		for step in range(1,7):move(start.lerp(seal,step/6.),touch)
-		await frame("mail_held" if route=="return" else "")
-		check(p.lifting and p.scrub_index==0 and p.words.has("松手预览寄信"),"lost mailed card on drag")
-		if route=="return":
-			move(start,touch)
-			button(start,false,touch)
-			await frame()
-			check(p.modal=="" and p.fight.save_data()==original,"card spent after pulling back")
-			continue
-		button(seal,false,touch)
-		await frame("mail_preview" if route=="cancel" else "")
-		check(p.modal=="send" and p.selected==0 and p.fight.save_data()==original,"mail spent before confirmation")
-		if route=="cancel":
-			key(KEY_ESCAPE)
-			await frame()
-			check(p.modal=="" and p.fight.save_data()==original,"mail spent on cancel")
-		else:
-			click("confirm_mail",-1,touch)
-			await frame("mail_sent")
-			var now=p.fight.view()
-			check(p.modal=="" and now.sent==expected.hand[0] and now.energy==expected.energy-1,"mail confirmation cost or target")
-			check(not now.can_mail and pos("mail").x<0 and now.hand.size()==4,"can mail twice")
-	var closed=preload("res://tests/route_bookmark.gd").open("K3.8")
-	closed.seconds=43.
-	check(p._resume_world(closed),"could not open last battle")
-	await frame("",2.4)
-	check(pos("mail").x<0 and not p.fight.view().can_mail,"mail allowed at final station")
-	p.v=current_voyage
-	p.fight=current_fight
+func split_piles():
+	await setup(3,11)
+	var state=p.fight.s
+	state.draw=["3_00","3_01","3_00"]
+	state.discard=["3_08"]
+	state.known_top=state.draw.back()
+	state.spent=["3_12"]
+	p.fight._previews.clear()
+	await frame("ten_cards")
+	var initial=p.fight.save_data()
+	for pile in ["draw_pile","discard_pile"]:
+		click(pile,-1,touch_input())
+		await frame()
+		var presented=p.library.deck_contents(p)
+		check(p.modal==pile and presented==p.fight.pile(pile),"wrong "+pile)
+		check("3_12" not in presented,"card played this turn leaked into piles")
+		key(KEY_ESCAPE)
+		await frame()
+	check(not p.fight.has_method("mail") and pos("mail").x<0,"retired dispatch control")
+	check(initial==p.fight.save_data(),"looking through piles changed a card")
 
 func scrub():
 	await setup(1,30,true)
@@ -376,13 +340,14 @@ func disabled_and_mixed_input():
 	p.fight._previews.clear()
 	await frame()
 	var locked=p.fight.save_data()
-	check(pos("play").x<0 and not p.fight.can_mail(9),"locked card offered an action")
+	check(pos("play").x<0 and not p.fight.can_use(9),"locked card offered an action")
 	key(KEY_ENTER)
 	await frame()
 	check(p.fight.save_data()==locked and p.modal=="","locked key spent the card")
 	p.fight.s.erase("sealed")
 	p.fight.s.hp=2
 	p.fight.s.energy=0
+	p.fight.s.hand[9]="1_03"
 	p.fight._previews.clear()
 	await frame()
 	var before=p.fight.save_data()
@@ -403,7 +368,7 @@ func stamp_controls():
 	await frame("stamp_rail",1.32)
 	var state=p.fight.save_data()
 	check(state.turn==2 and p.words.has("邮戳"),"second round lost its stamp label")
-	check(pos("hand",0).x>0 and pos("mail").x>0 and p.board._aim.slots.size()==3,"controls unavailable")
+	check(pos("hand",0).x>0 and pos("mail").x<0 and p.board._aim.slots.size()==3,"controls unavailable")
 	var label=p.texts.filter(func(row):return row[0]=="邮戳")
 	check(label.size()==1,"unexpected stamp heading")
 	if label.size()==1:
@@ -427,7 +392,7 @@ func stamp_controls():
 	key(KEY_ENTER)
 	await frame()
 	# 拍浪让湿信占去首抽。先按原位确认它不能打出，再选同费的正常牌。
-	check(state.hand[0]=="wet" and not p.fight.can_use(0) and not p.fight.can_mail(0),"wet letter was actionable")
+	check(state.hand[0]=="wet" and not p.fight.can_use(0) and pos("mail").x<0,"wet letter was actionable")
 	check(p.fight.s.total_played==0 and p.fight.s.hand==state.hand and p.fight.s.stamps==state.stamps and p.fight.s.energy==state.energy,"wet letter consumed a turn resource")
 	var chosen=-1
 	for i in range(1,state.hand.size()):
@@ -467,7 +432,7 @@ func install(hero):
 func _cases():
 	for device in SCREENS:
 		await display_case(device)
-		await mail_drag()
+		await split_piles()
 		await stamp_controls()
 		await details(1,11)
 		await scrub()

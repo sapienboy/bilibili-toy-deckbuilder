@@ -17,7 +17,7 @@ ACCEPTED = REVIEW / 'assets.json'
 RETIRED = REVIEW / 'retired.json'
 REFS = ('heroes', 'rivals', 'monsters', 'wardens')
 HEADS = {11, 12, 13, 14, 15, 16, *range(100, 112)}
-ART = {'kite_story', 'shore_story', 'threads', 'seaemblems', 'waymarks', 'huaihua', 'belowstairs', 'knock', 'sundepth', 'dayseal', 'dayseal2', 'dayseal3', 'stillmorning', *(f'gifts{i}' for i in range(9)), *(f'lastport{i}' for i in range(6)),
+ART = {'watchmarks', 'confluence', 'titlecloth', 'kite_story', 'shore_story', 'threads', 'seaemblems', 'waymarks', 'huaihua', 'belowstairs', 'knock', 'sundepth', 'dayseal', 'dayseal2', 'dayseal3', 'stillmorning', *(f'gifts{i}' for i in range(9)), *(f'lastport{i}' for i in range(6)),
        'charms', 'lampfish', 'cinema', 'cover', 'depths', 'embers', 'objects', 'outskirts',
        *REFS, *(f'{group}{i}' for group in ('boss', 'sea') for i in range(6)),
        *(f'head{i}' for i in range(5)), 'drake16', 'drake16b', 'drake110', 'drake111',

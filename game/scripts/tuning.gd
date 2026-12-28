@@ -70,10 +70,10 @@ static func hero(who:int,base:Dictionary)->Dictionary:
 			msg=msg.replace("得1铃","得%d铃"%bead).replace("恢复1点","恢复%d点"%refill).replace("抽1张","抽%d张"%ring)
 	match who:
 		0:
-			register(scope,"sword","出剑 · 追加伤害",6,1,60)
-		1:register(scope,"cannon","起锚炮 · 每舱伤害",2,1,12)
-		2:register(scope,"splash","落笔 · 穿盾伤害",12,1,60)
-		3:register(scope,"flip","摸鱼 · 零费伤害",6,1,60)
+			register(scope,"sword","燕返 · 第二剑伤害",7,1,60)
+		1:register(scope,"cannon","回澜炮 · 伤害上限",12,1,60)
+		2:register(scope,"splash","拓梦 · 穿盾伤害上限",6,1,60)
+		3:register(scope,"flip","顺爪 · 零费牌得筹",2,1,8)
 	base.passive=msg
 	return base
 
@@ -91,6 +91,7 @@ static func effect(id:String,slot:int,code:String,amount:int,phrase:String)->int
 	if code in ["stake","bell","stamp","repeat","deal","inkling","hedge","steam","kindle","swing","bank_chip"]:limit=6
 	if code in ["feather","bird","fletch","swallow_pin","plume_gap","plume_draw","quill"]:limit=6
 	if code in ["coinbag","moon_debt","pocket","credit"]:limit=8
+	if code=="echo_left":limit=3
 	if code in ["fire","ash","ice_heart","cinder","red_incense"]:limit=12
 	return register("card/"+id,"fx%d_%s"%[slot,code],label,amount,1,maxi(limit,amount))
 

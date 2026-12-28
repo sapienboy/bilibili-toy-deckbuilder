@@ -8,7 +8,7 @@ static func _special(s:Dictionary)->bool:
 	return SIGNATURES.get(s.enemy,"")==s.plan[3]
 
 static func douse(s:Dictionary)->bool:
-	if s.get("difficulty",0)==5 and s.enemy==29:return s.art_used or s.combos>0
+	if s.get("difficulty",0)==5 and s.enemy==29:return s.combos>0
 	return s.heavy_count>0
 
 static func keep_stamps(s:Dictionary)->bool:
@@ -19,7 +19,7 @@ static func keep_stamps(s:Dictionary)->bool:
 static func signature(s:Dictionary)->String:
 	if s.get("difficulty",0)!=5 or s.foe_hp<=0:return ""
 	if not _special(s):
-		if s.enemy==29:return "下轮吹焰，战技或集戳可减6攻。"
+		if s.enemy==29:return "下轮吹焰，集戳可减6攻。"
 		return ""
 	match s.enemy:
 		3:
@@ -32,7 +32,7 @@ static func signature(s:Dictionary)->String:
 			if s.get("patrol",false):return "" # 后段磨刃和破绽一并由 EnemyOrders 说明。
 			if s.heavy_count>0:return "磨刃已断，剑鱼本轮露出破绽。"
 			return "单张牌达到2费，剑鱼露出破绽，否则它永久加1攻。"
-		29:return "火已扇回，吹焰减6攻。" if douse(s) else "用战技或集齐三戳，吹焰减6攻。"
+		29:return "火已扇回，吹焰减6攻。" if douse(s) else "集齐三枚邮戳，吹焰减6攻。"
 		6:
 			var other="或击倒搭档" if s.team_zone>=0 else ""
 			return ("当前可保留残戳。" if keep_stamps(s) and not s.stamps.is_empty() else "")+"留两枚同色戳"+other+"，可免抹印。"
@@ -114,7 +114,7 @@ static func _reward(s:Dictionary):
 	else:
 		s.cut+=2+_grade(s)
 
-# 倒悬戏台认牌名，升级前后是同一张。钟庭只认张数，寄信和战技不算。
+# 倒悬戏台认牌名，升级前后是同一张。钟庭只认张数，寄信和合印不算。
 static func _makeup(s:Dictionary)->bool:
 	# The makeup swing has one dial. Asking for a different count on the
 	# same swing would make the two counters mutually exclusive.

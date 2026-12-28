@@ -127,7 +127,7 @@ func contact():
 	var code=model.signature()
 	var copy=JSON.stringify(model.document())
 	for bad in ["{}","[]","not json",copy.replace("19","99.5"),copy.replace("11","-55"),
-		copy.replace("card/0_00/fx0_a","script"),copy.replace("0.7.3","0.7.9"),copy.replace("19","true"),copy.replace("0_00\"","2_00\"")]:
+		copy.replace("card/0_00/fx0_a","script"),copy.replace("0.7.3","0.7.9"),copy.replace("whalefall.numeric.v2","whalefall.numeric.v1"),copy.replace("19","true"),copy.replace("0_00\"","2_00\"")]:
 		expect(not model.load_text(bad) and model.signature()==code,"bad file changed settings "+bad.left(30))
 	expect(model.undo() and model.changes.is_empty(),"one undo after import")
 	expect(model.undo(true) and model.signature()==code,"redo entire import")
@@ -151,29 +151,35 @@ func authored_stats():
 	# test setup enters the actual editor or alters a full voyage.
 	var data=model.document()
 	data.bench=Shelf.DEFAULT_GAME.duplicate()
-	data.values={"hero/0/sword":16,"hero/1/cannon":5,"hero/2/splash":17,"hero/3/flip":12,
+	data.values={"hero/0/sword":16,"hero/1/cannon":5,"hero/2/splash":17,"hero/3/flip":4,
 		"enemy/11/part0":25,"enemy/11/part1":33,"enemy/101/2_0_power":16,"enemy/101/2_1_power":30}
 	expect(model.load_text(JSON.stringify(data)),model.last_error)
 	var sword=rig()
-	sword.s.resource=2
+	sword.s.hand=["0_02","0_00"]
+	sword.s.stamps=[1,0]
+	expect(not sword.ability(0) and sword.play(0),"prime second blade")
 	var before=sword.s.foe_hp
-	expect(sword.ability(0) and sword.play(0) and before-sword.s.foe_hp==22,"extra sword damage")
+	expect(sword.play(0) and before-sword.s.foe_hp==22,"extra sword damage")
 	model.equip("hero/1")
 	var cannon=rig()
 	cannon.s.cargo=4
+	cannon.s.hand=["1_02"]
+	cannon.s.stamps=[0,1]
 	var enemy=cannon.s.foe_hp
-	expect(cannon.ability(0) and enemy-cannon.s.foe_hp==20 and cannon.s.cargo==0,"cannon")
+	expect(cannon.play(0) and enemy-cannon.s.foe_hp==5 and cannon.s.cargo==0,"cannon")
 	model.equip("hero/2")
 	var ink=rig()
-	ink.s.resource=10
+	ink.s.resource=18
+	ink.s.hand=["2_01"]
+	ink.s.stamps=[0,2]
 	enemy=ink.s.foe_hp
-	expect(ink.ability(0) and ink.s.resource==6 and enemy-ink.s.foe_hp==17,"ink")
+	expect(ink.play(0) and ink.s.resource==18 and enemy-ink.s.foe_hp==17,"ink")
 	model.equip("hero/3")
 	var cat=rig()
 	cat.s.draw.push_back("3_05")
-	cat.s.resource=1
-	enemy=cat.s.foe_hp
-	expect(cat.ability(0) and enemy-cat.s.foe_hp==12 and cat.s.hand.back()=="3_05","flip")
+	cat.s.hand=["3_01"]
+	cat.s.stamps=[0,2]
+	expect(cat.play(0) and cat.s.chips==4 and cat.s.hand.back()=="3_05","free catch")
 	model.equip("enemy/11")
 	var crab=rig()
 	expect(crab.s.sides[0].hp==25 and crab.s.sides[1].hp==33,"part overrides")

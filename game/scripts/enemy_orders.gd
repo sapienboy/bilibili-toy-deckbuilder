@@ -70,7 +70,7 @@ const BOSS_TIPS=[
 	["挑线换面","面具从一枚变为两枚，须依次对色。","按显示顺序出牌，撕线免追伤，保住下轮能量。"],
 	["三刻摆锤","目标由固定3张变成3、2、4张循环。","恰好停在目标张数减10攻。多出每张加5攻。"],
 	["腹海吞星","首轮至少蓄两星，第二轮发动吞星。","收手时留两枚异色戳放2星。破星核后集戳放1星。"],
-	["逆鳞天火","每张禁色加攻从5升到7。","每轮至少出一张，避开当轮逆鳞。剑式可以改色。"],
+	["逆鳞天火","每张禁色加攻从5升到7。","每轮至少出一张牌，避开当轮逆鳞。"],
 	["三叠钟","转幕就敲钟，恰好命中3次才能打断。","第一幕恰好命中2次。多段牌、追斩和打盾都算，多敲也会响。"],
 	["封声大潮","护盾与截击起初需12点，潮水来得更勤。","第一幕需8点护盾与截击。两幕都是第3张起，每出一张多需4点。"],
 	["裂日俯冲","至少出3张，仍要留一种新花色收尾。","打出至少2张，末张的花色在本轮只用这一次。"],
@@ -84,6 +84,73 @@ const BOSS_TIPS=[
 	["缚雪逆鳞","第二阶段只打一张也会受罚。","避免相邻两张同色。第二阶段至少打两张异色牌。"],
 	["烛海鳞火","双禁色交替变为三色轮转。","每出一张牌，禁色都会切换。至少打出一张并避开禁色。"]
 ]
+
+# rule、met、interrupt 和 extra 来自同一判断。命中次数指攻击到目标，
+# 有盾吸收也算；花费只计牌面总价。只对开战时已启用新招式的战局生效。
+static func _answer(rule:String,met:bool,extra:int=0,interrupt:bool=false,tail:String="")->Dictionary:
+	return {"rule":rule,"met":met,"extra":extra,"interrupt":interrupt,"tail":tail}
+
+static func assessment(s:Dictionary)->Dictionary:
+	if not s.get("tactics",false) or s.enemy>=100 or s.enemy in range(11,17) or s.foe_hp<=0 or s.get("outcome","")!="":return {}
+	var tag=s.plan[3]
+	var line=s.played_colors
+	var played=line.size()
+	var left=s.hand.size()-s.hand.count("wet")
+	match tag:
+		"sword":
+			if s.enemy==2:return _answer("出过刃牌，且有至少4盾",s.suits[0]>0 and s.block>=4,4)
+			if s.enemy==8:return _answer("末两张同色，且本轮共花至少2能",played>=2 and line[-1]==line[-2] and s.paid_sum>=2,5)
+		"claw":
+			if s.enemy==9:return _answer("至少出2张，以潮牌收尾",played>=2 and line[-1]==1,2)
+		"salt":return _answer("击破敌盾，且命中至少2次",s.foe_block<=0 and s.impacts>=2,5)
+		"gust":return _answer("先出星，再出刃，可隔牌",has_pair(s,2,0),0,true)
+		"mirror":return _answer("至少出2张，相邻牌都异色",played>=2 and repeats(s)==0,4+mini(4,2*repeats(s)))
+		"ratchet":return _answer("恰好出2张或4张",played in [2,4],6)
+		"hollow":return _answer("击破敌盾，且本轮共花至少2能",s.foe_block<=0 and s.paid_sum>=2,0,true)
+		"frost":return _answer("至少出2张，首尾异色",played>=2 and line[0]!=line[-1],4,false,"下轮少1能")
+		"arrow":return _answer("至少出2张，手牌最多留2张",played>=2 and left<=2,6)
+		"snow":return _answer("刃牌后紧接潮牌",adjacent(s,0,1),7)
+		"flame":
+			if s.difficulty==5:return _answer("集齐一组邮戳",Master.douse(s),6)
+			return _answer("至少出2张，含一张2费或更高的牌",s.heavy_count>0 and played>=2,6)
+		"reef":return _answer("护盾不少于敌盾，至少5点",s.block>=maxi(5,s.foe_block))
+		"tax":return _answer("本轮集过戳，且没有余戳",paid_postage(s),0,false,"敌方加1攻，若失血再少1能")
+		"steel":return _answer("命中至少2次，且留1能以上",s.impacts>=2 and s.energy>=1)
+		"plunder":return _answer("恰好出2张，共花至少2能",played==2 and s.paid_sum>=2)
+		"jaw":return _answer("命中至少3次",s.impacts>=3)
+		"pray":return _answer("出过两色，以%s牌收尾"%SUITS[thread(s)],s.seen.size()>=2 and s.last==thread(s))
+		"redthread":return _answer("最后两张同色",played>=2 and line[-2]==line[-1],0,false,"下轮少抽2张")
+		"lantern":return _answer("本轮打齐三色",s.seen.size()==3,0,true)
+		"stage":return _answer("潮牌后紧接另一种花色",adjacent(s,1,0) or adjacent(s,1,2),0,false,"此前每段牌击受2点反伤")
+		"parity":return _answer("出奇数张，至少3张" if s.turn%2 else "出偶数张，至少2张",played>=2 and played%2==s.turn%2)
+		"dirge":return _answer("合印，或花满3能并命中两次",s.art_used or (s.paid_sum>=3 and s.impacts>=2),0,false,"敌方加1攻")
+		"inspect":return _answer("至少出2张，恰好留2张手牌",played>=2 and left==2)
+		"siphon":return _answer("至少出2张，且没有余戳",played>=2 and s.stamps.is_empty(),0,false,"吞掉余戳，每枚加1攻")
+		"veil":return _answer("先出星，再出潮，可隔牌",has_pair(s,2,1),0,false,"下轮少抽1张")
+		"lure":return _answer("集戳后再命中一次",s.combo_strike)
+		"horn":return _answer("出过两色，末张避开%s"%SUITS[ban(s)],s.seen.size()>=2 and s.last!=ban(s),0,false,"若末张触鳞，再受4点毒伤")
+		"rime":return _answer("至少出3张，隔一张不能同色",played>=3 and echoes(s)==0)
+		"lamp":return _answer("非星牌后紧接星牌收尾",played>=2 and line[-2]!=2 and line[-1]==2,0,true)
+	return {}
+
+static func adjacent(s:Dictionary,a:int,b:int)->bool:
+	for i in range(1,s.played_colors.size()):
+		if s.played_colors[i-1]==a and s.played_colors[i]==b:return true
+	return false
+
+static func reply_progress(s:Dictionary)->String:
+	var tag=s.plan[3]
+	match tag:
+		"salt","steel","jaw":return "已命中%d次"%s.impacts
+		"plunder","hollow","dirge":return "已出%d张，花%d能"%[s.played,s.paid_sum]
+		"arrow","inspect":return "已出%d张，手中%d张"%[s.played,s.hand.size()-s.hand.count("wet")]
+		"tax","siphon","lure":return "已集%d组，余%d戳"%[s.combos,s.stamps.size()]
+		"reef":return "我方%d盾，敌方%d盾"%[s.block,s.foe_block]
+		"ratchet","parity":return "已出%d张"%s.played
+	var seq=""
+	for suit in s.played_colors:seq+=SUITS[suit]
+	if seq.length()>6:seq=seq.left(1)+"…"+seq.right(4)
+	return "已出"+seq if not seq.is_empty() else ""
 
 static func current(state:Dictionary)->bool:
 	return state.get("rules",6)==7 and not state.get("old_course",false)
@@ -115,7 +182,7 @@ static func next_condition(s:Dictionary,tag:String,phase:int,step:int)->String:
 			if s.combos==0:return "本轮未集戳会加攻"
 			if not paid_postage(s):return "留有余戳会加攻"
 		"dirge":
-			if not s.art_used:return "本轮不用战技会加攻"
+			if not assessment(s).get("met",s.art_used):return "未应对时敌人加攻"
 		"siphon":
 			if not s.stamps.is_empty():return "本轮吞掉残戳会加攻"
 		"guard":
@@ -135,7 +202,7 @@ static func next_condition(s:Dictionary,tag:String,phase:int,step:int)->String:
 				if s.enemy==1:return "星牌可打断磨羽"
 				if s.enemy==4:return "单张至少2费或连出两张同色牌"
 		"sword":
-			if s.enemy==2:return "未出刃牌时加攻"
+			if s.enemy==2:return "刃牌与4盾可减伤" if s.get("tactics",false) else "未出刃牌时加攻"
 		"twins":return "至少%d张，首尾%s色"%[phase+1,"同" if (s.turn+1)%2 else "异"]
 		"stitch":return SUITS[(s.turn+2)%3]+"牌引线"+("后集戳" if phase==2 else "")
 		"sand":return "牌费合计%d"%_ticks(s.enemy,phase,step)
@@ -240,6 +307,11 @@ static func _scale_force(s:Dictionary,base:int)->int:
 	return base*s.scales+(2*mini(2,s.scales) if s.difficulty>0 else 0)
 
 static func tweak(s:Dictionary,dmg:int)->int:
+	var step=assessment(s)
+	if not step.is_empty():
+		if step.met:return 0 if step.interrupt else dmg
+		# 深水巡逻按这招加伤，精英另按原有段数分摊威胁值。两者不叠同一份伤害。
+		return dmg+step.extra
 	var tag=s.plan[3]
 	var offset=0
 	match tag:
@@ -298,18 +370,21 @@ static func can_parry(s:Dictionary)->bool:
 	match s.plan[3]:
 		"parry":return true
 		"cinder":return prior(s)!=2
-		"stage":return 1 not in s.played_colors
+		"stage":
+			var step=assessment(s)
+			return not step.met if not step.is_empty() else 1 not in s.played_colors
 	return false
 
 static func punish(f,hp_lost:bool):
 	var s=f.s
+	var step=assessment(s)
 	match s.plan[3]:
 		"steal":
 			if s.energy>0:
 				s.future-=1
 				s.log+=" · 被窃1能"
 		"frost":
-			if s.seen.size()<2:
+			if not (step.get("met",s.seen.size()>=2)):
 				s.future-=1
 				s.log+=" · 少1能"
 		"crumb":
@@ -322,11 +397,11 @@ static func punish(f,hp_lost:bool):
 				if hp_lost:s.future-=1
 				s.log+=" · 敌攻+1"+("，少1能" if hp_lost else "")
 		"redthread":
-			if repeats(s)==0:
+			if not step.get("met",repeats(s)>0):
 				s.extra-=2
 				s.log+=" · 少抽2张"
 		"dirge":
-			if not s.art_used:
+			if not step.get("met",s.art_used):
 				s.rage+=1
 				s.log+=" · 敌攻+1"
 		"siphon":
@@ -357,6 +432,8 @@ static func punish(f,hp_lost:bool):
 				s.log+=" · 敌攻+1"
 
 static func counter_text(s:Dictionary)->String:
+	var step=assessment(s)
+	if not step.is_empty():return step.rule
 	var tag=s.plan[3]
 	match tag:
 		"salt":return "盐甲已破，抵消4攻。" if s.foe_block==0 else "击破剩余%d点盾或命中2次，抵消4攻。已命中%d次。"%[s.foe_block,s.impacts]
@@ -384,7 +461,7 @@ static func counter_text(s:Dictionary)->String:
 		"lantern":return "打出3种花色可打断灯阵，已有%d种。"%s.seen.size()
 		"stage":return "打出潮牌可停止反击，此前每段牌伤反弹2点。"
 		"parity":return "出%s张牌减7攻，不出牌无效。已出%d张。"%["奇数" if s.turn%2 else "偶数",s.played]
-		"dirge":return "本轮发动战技减5攻，否则敌攻永久+1。"
+		"dirge":return "本轮合印减5攻，否则敌攻永久+1。"
 		"inspect":return "保留至少2张手牌减6攻，现有%d张。"%s.hand.size()
 		"siphon":return "敌人将吞掉残戳，每枚令敌攻永久+1。"
 		"veil":return "先星后潮（可隔牌）减5攻，否则下轮少抽1张。"

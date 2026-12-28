@@ -24,46 +24,71 @@ func play_tests():
 	f.s.hand=["0_01","0_01","0_00"]
 	var hp=f.s.foe_hp
 	f.s.foe_block=0
-	check(f.play(0) and f.s.foe_hp==hp-10,"shield strike")
-	check(f.play(0) and f.s.foe_hp==hp-10,"shield only once")
-	check(f.play(0) and f.s.repeat==1,"third card arms the following attack")
+	check(f.play(0) and f.s.foe_hp==hp-4,"shield strike")
+	check(f.play(0) and f.s.foe_hp==hp-4,"shield only once")
+	check(f.play(0) and f.s.next==6,"third card arms the following attack")
 	var saved=f.save_data()
 	var copy=Fight.new()
 	check(copy.load_data(saved) and copy.s==saved,"trigger flags")
 	f=deal([80,165])
 	f.s.foe_block=1
-	check(f.play(0) and f.s.open==2 and f.s.energy==4,"break")
+	check(f.play(0) and f.s.open==1 and f.s.energy==3,"break")
 	f.s.foe_block=1
-	check(f.play(0) and f.s.open==2 and f.s.energy==3,"no second break reward")
+	check(f.play(0) and f.s.open==1 and f.s.energy==2,"no second break reward")
 	f=deal([92],0,"0_64")
-	check(f.s.hand.size()==7 and f.s.draw.size()==7,"find power")
+	check(f.s.hand.size()==6 and f.s.draw.size()==8,"find power")
 	f=deal([128],0,"0_03")
-	check(f.s.hand.size()==7 and f.s.draw.size()==7,"find heavy")
+	check(f.s.hand.size()==6 and f.s.draw.size()==8,"find heavy")
 	f=deal([128])
 	check(f.s.hand.size()==5 and f.s.draw.size()==9,"no eligible")
 	f=deal([102])
 	f.s.hand=["0_01"]
-	check(f.play(0) and f.s.hand.size()==3,"last card")
+	check(f.play(0) and f.s.hand.size()==2,"last card")
 	f=deal([180,182],3,"3_05")
-	check(f.play(0) and f.s.hand.size()==7 and f.s.energy==5,"first remove")
-	check(f.play(0) and f.s.hand.size()==6 and f.s.energy==5,"remove once")
+	check(f.play(0) and f.s.hand.size()==5 and f.s.energy==4,"first remove")
+	check(f.play(0) and f.s.hand.size()==4 and f.s.energy==4,"remove once")
 	f=deal([144],0,"0_03")
-	check(f.play(0) and f.s.pow==2,"multihit")
+	check(f.play(0) and f.s.pow==0 and f.s.temp==1,"temporary multihit")
 	f=deal([121,122])
 	f.s.block=100
 	hp=f.s.foe_hp
-	check(f.end_turn() and f.s.block==16 and f.s.foe_hp==hp-16,"clean and retain")
+	check(f.end_turn() and f.s.block==6 and f.s.foe_hp==hp-6,"clean and retain")
 	f=deal([116,135])
-	check(f.end_turn() and f.s.energy==5 and f.s.block==24,"bank and convert")
+	check(f.end_turn() and f.s.energy==4 and f.s.block==12,"bank and convert")
 	f=deal([168,169])
-	check(f.end_turn() and f.s.block==15 and f.s.hand.size()==7,"last hand")
+	check(f.end_turn() and f.s.block==5 and f.s.hand.size()==6,"last hand")
 	f=deal([79])
 	f.s.block=160
-	for i in 3:check(f.end_turn() and f.s.block>0,"retain through turn "+str(i+1))
+	for i in 1:check(f.end_turn() and f.s.block>0,"retain through turn "+str(i+1))
 	check(f.end_turn() and f.s.block==0,"retain ends")
+
+func ceilings():
+	var f=deal([91,104,109,115,134])
+	var s=f.s
+	s.foe_block=0
+	var hp=s.foe_hp
+	for i in 3:
+		Gifts.combo(f,-1)
+		Gifts.played(f,f.book.card("0_00"),0,{"last":1})
+	check(hp-s.foe_hp==8 and s.block==5 and s.energy==4 and s.future==1,"no trigger cascade")
+	s.extra_turn.clear()
+	Gifts.combo(f,-1)
+	check(s.energy==4 and s.future==2 and s.block==10,"round and battle limits differ")
+	f=deal([84,98])
+	f.s.hand=["0_01","0_00","0_01","0_00"]
+	check(f.play(0) and f.s.energy==2 and f.play(0) and f.s.energy==3,"tide then blade and pair")
+	check(f.play(0) and f.play(0) and f.s.energy==1,"second pair cannot pay")
+	f=deal([93,140])
+	Gifts.ability(f)
+	check(f.s.repeat==1 and f.s.energy==3,"one opening art")
+	f.s.turn=2
+	f.s.extra_turn.clear()
+	Gifts.ability(f)
+	check(f.s.repeat==1 and f.s.energy==4,"no additional repeat")
 
 func _init():
 	play_tests()
+	ceilings()
 	# Discover unintended dead timer entries when the catalogue is edited.
 	var kinds={}
 	for id in Gifts.ITEMS:
@@ -78,18 +103,18 @@ func _init():
 		s.block=30
 		s.clean=true
 		s.taken=1
-		s.played=2 if trigger=="second_card" else 3
-		s.energy=0 if trigger=="end_empty" else 2
+		s.played=2 if trigger in ["second_card","pair_paid","two_empty","same_pair"] else 3
+		s.energy=0 if trigger in ["end_empty","two_empty"] else 2
 		if trigger=="empty":s.hand=[]
-		if trigger in ["second","even"]:s.turn=2
-		elif trigger=="third_round":s.turn=3
+		if trigger in ["second","even","even_art"]:s.turn=2
+		elif trigger in ["third_round","round_three"]:s.turn=3
 		var test=f.book.card("0_03")
 		var card=test.duplicate(true)
 		if trigger=="first_light":card.cost=0
 		if trigger=="power":card=f.book.card("0_64")
 		if trigger=="first_remove":card=f.book.card("3_05")
-		var color={"first_tide":1,"first_star":2}.get(trigger,0)
-		var prior={"last":0 if trigger in ["first_double","same"] else 1,"shield":0,"multi":true,"health":500}
+		var color={"blade_tide":1,"first_tide":1,"first_star":2}.get(trigger,0)
+		var prior={"last":0 if trigger in ["first_double","same","blade_tide","same_pair"] else 1,"shield":0,"multi":true,"health":500}
 		var initial=s.duplicate(true)
 		Gifts.begin(f)
 		Gifts.broken_guard(f)

@@ -103,6 +103,9 @@ func _sim():
 				simulated+=1
 				if after.combo_count>prior.combo_count:
 					var release="parry" if "截" in after.combo else ("tide" if "潮" in after.combo else ("spirit" if "星" in after.combo else "burst"))
+					if after.art_count>prior.art_count:
+						release=["blade","cannon","spirit","coin"][hero]
+						_check(notes.any(func(note):return note.key==release and is_equal_approx(note.at,Score.IMPRINT)),"imprint missed its frame")
 					_check(release in _keys(notes),"missing actual postmark "+release)
 					bursts[hero]+=1
 				if after.phase>prior.phase and after.outcome=="":

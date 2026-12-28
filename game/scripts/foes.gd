@@ -1,4 +1,5 @@
 extends RefCounted
+const Menagerie=preload("res://scripts/menagerie.gd")
 const Tune=preload("res://scripts/tuning.gd")
 const Pace=preload("res://scripts/keeper_pace.gd")
 const Seal=preload("res://scripts/day_seal.gd")
@@ -124,6 +125,10 @@ static func max_health(s: Dictionary) -> int:
 	elif s.enemy>=17:hp=Orders.PATROLS[s.enemy-17][0]
 	hp=Tune.foe_hp(s.enemy,hp)
 	if _patrol_watch(s):chapter_scale*=1.08
+	if s.get("tactics",false):
+		if s.base_enemy>=11:chapter_scale*=1.10
+		elif s.elite:chapter_scale*=1.15
+		elif Menagerie.deeper(s.enemy):chapter_scale*=1.21
 	return roundi(hp*chapter_scale*elite_scale*Trial.health(s))
 
 static func sequence(s: Dictionary, phase: int, step: int) -> Array:
@@ -198,6 +203,10 @@ static func amount(s: Dictionary, raw: int, hits: int, plus: int=0, weakness: in
 	var damage_by_rank=Trial.strike(s.difficulty,s.chapter,s.get("old_course",false),Trial.current(s))
 
 	var scale = chapter_scale * damage_by_rank * (1.30 if s.elite else 1.0)
+	if s.get("tactics",false):
+		if s.elite:scale*=1.08
+		elif s.base_enemy>=11:scale*=1.05
+		elif Menagerie.deeper(s.enemy):scale*=1.09
 	var calm = 9 if s.base_enemy>=11 else 6
 	if s.base_enemy>=15 and s.difficulty>0:calm=4
 	var growth=2.
@@ -318,16 +327,35 @@ static func forecast(s: Dictionary) -> String:
 	note=Pace.forecast(s,phase,step,a,note)
 	return label+(" · "+note if not note.is_empty() else "")+("*" if Orders.is_warning(a) else "")
 
+# 与结算同源。顺序固定为代价、应对和进度，护盾只能挡伤害的地方不写成免招。
+static func tactic(s:Dictionary)->Dictionary:
+	var rule=Orders.assessment(s)
+	if rule.is_empty():return {}
+	var count=maxi(1,s.plan[1])
+	var charge=maxi(0,elite_force(s)) if s.enemy in range(30,48) else rule.extra
+	var result=""
+	if rule.interrupt:
+		result="已打断整招" if rule.met else "满足条件可打断整招"
+	elif rule.met:
+		result="已免去加伤，仍会攻击"
+	else:
+		result=("每段已加%d伤" if count>1 else "已加%d伤")%charge
+	if rule.tail!="" and not rule.met:result+="，"+rule.tail
+	var note=Orders.reply_progress(s)
+	return {"met":rule.met,"interrupt":rule.interrupt,"effect":result+"。","rule":rule.rule,
+		"progress":note,"text":result+"\n"+rule.rule+("（"+note+"）" if note!="" else "")}
+
 static func hint(s: Dictionary, book) -> String:
 	if s.enemy==Seal.ID:return Seal.hint(s)
-	var text=Pace.hint(s,_counter(s,book))
-	var force=elite_force(s)
+	var reply=tactic(s)
+	var text=Pace.hint(s,_counter(s,book)) if reply.is_empty() else reply.text
+	var force=elite_force(s) if reply.is_empty() else -1
 	if force>0:
 		text+=("每段" if s.plan[1]>1 else "")+"已加%d伤。"%force
 	elif force==0:text+="已免额外6伤。"
 	if Trial.current(s) and s.base_enemy>=11:
 		if s.enemy==110:
-			text+="至少出%d张，不连出同色牌，用战技或以%s牌收尾。"%[s.phase,SUITS[Orders.thread(s)]]
+			text+="至少出%d张，不连出同色牌，合印或以%s牌收尾。"%[s.phase,SUITS[Orders.thread(s)]]
 		elif s.base_enemy==16 and not Formation.broken(s,2):
 			if s.phase==2:text+="本轮还需两色。"
 			elif s.enemy==111:text+="至少出一张。"
@@ -336,7 +364,7 @@ static func hint(s: Dictionary, book) -> String:
 			text+=("每段" if s.plan[1]>1 else "")+"已加%d伤。"%per_hit
 	var rate=pursuit_rate(s)
 	if rate>0 and s.played>=SAFE_PLAYS-1 and s.foe_hp>0:
-		text+="第%d张起每张至多加%d攻，上限%d。收手不留残戳可免。"%[SAFE_PLAYS+1,rate,MAX_EXCESS*rate]
+		text+="\n第%d张起每张至多加%d攻，上限%d。收手不留残戳可免。"%[SAFE_PLAYS+1,rate,MAX_EXCESS*rate]
 	return text+Master.hint(s)
 
 # 星海每颗星的加攻都已计入当轮意图。只有星骨鲸可破胃骨。
@@ -370,6 +398,15 @@ static func _counter(s: Dictionary, book) -> String:
 	var targeted=Orders.counter_text(s)
 	if targeted!="":return targeted
 	if s.base_enemy<11:
+		if s.get("tactics",false):
+			match s.plan[3]:
+				"parry":return "本轮每次用牌击中它，你受2点反伤。护盾可挡。"
+				"venom":return "若失血再受3点毒伤。用护盾挡住攻击即可避开。"
+				"drain":return "若失血，下轮少1能。用护盾挡住攻击即可避开。"
+				"bind":return "若失血，下轮少抽2张。用护盾挡住攻击即可避开。"
+				"wipe":return "清空剩余邮戳。集齐一组邮戳能保住已蓄好的效果。"
+				"buff":return "挡住攻击不影响敌人蓄力。"
+			return "普通攻击，护盾可挡。" if s.plan[0]>0 else "本轮不攻击。"
 		if s.enemy>=17:
 			var label=Orders.NAMES.get(upcoming(s)[3],"")
 			return "下轮出「"+label+"」。"+book.enemy(s.enemy).trait if label!="" else book.enemy(s.enemy).trait

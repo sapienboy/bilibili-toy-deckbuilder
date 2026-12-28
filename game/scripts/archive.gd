@@ -407,7 +407,7 @@ func _relic_visible(p,id:int)->bool:
 	# A voyage restored from another profile can carry an object the local
 	# catalogue has never recorded. Reveal that object, not its whole set.
 	if p.screen=="run":
-		if id in p.v.d.get("relics",[]):return true
+		if id in p.v.d.get("relics",[]) or p.v.preview_relic(id):return true
 		# 跨设备续航时，首胜收条可能还留在上一台。只准看摊开的三件。
 		var reward=p.v.d.get("page",{})
 		if id in range(Words.COMMON_RELICS,Words.ORDINARY_POOL_END) and reward.get("kind") in ["shop","relic"]:
@@ -699,7 +699,7 @@ func _overlay_header(p,r:Rect2,title:String,hero:int=-1):
 		_rule(p,Rect2(cx+160,r.position.y+49,271,10),Color(BRASS,.65))
 
 const NOTE_PICTURES=["鲸落邮局 · 夜航","阿翎的燕尾斩","刃、潮、星","阿翎、钟伯、砚璃、橘九","钟伯的破晓铁舟","折帆集","无昼钟庭","鲸骨星海 · 星骨鲸","柜台上的鲸印","碎镜伶人、白面武生、灯水母","阿翎的出征鼓","阿翎的一声笛"]
-const NOTE_TOPICS=["出海","出牌","集戳","战技","手牌","选牌","海图","来信","存档","瞄准","能力","留手"]
+const NOTE_TOPICS=["出海","出牌","集戳","合印","手牌","选牌","海图","来信","存档","瞄准","能力","留手"]
 
 func _notes_index(p,r:Rect2):
 	var tall=p.portrait
@@ -882,17 +882,18 @@ func _relic_detail(p,r:Rect2):
 		_seal(p,page.get_center()-Vector2(0,53),57,"封")
 		p.txt(Rect2(page.position.x,page.get_center().y+42,page.size.x,64),"还没收到这件信物。" if id>=Reliquary.Gifts.LIMIT else "打赢相应的守门人，才可查阅。",29,PENCIL)
 		return
+	var offered=p.screen=="run" and p.v.preview_relic(id)
 	var item=p.book.relic(id)
 	_paper(p,page,not tall,2+id)
 	var side=361 if tall else 336
 	var photo=Rect2(page.get_center().x-side*.5,page.position.y+87,side,side) if tall else Rect2(page.position+Vector2(152,45),Vector2(side,side))
 	p.relic_art(photo,id)
 	_trim_photo(p,photo)
-	_seal(p,photo.end-Vector2(19,26),56,"藏")
+	_seal(p,photo.end-Vector2(19,26),56,"览" if offered else "藏")
 	var owner=p.book.hero(floori((id-36)/6.0)).name+"专属" if id>=36 and id<60 else "四人通用"
 	if id>=Reliquary.Gifts.LIMIT:
 		owner="奇遇"
-		p.txt(Rect2(photo.position.x-22,photo.end.y+83,photo.size.x+44,43),"沿途结识的朋友送给你的。",23,PENCIL)
+		if not offered:p.txt(Rect2(photo.position.x-22,photo.end.y+83,photo.size.x+44,43),"沿途结识的朋友送给你的。",23,PENCIL)
 	elif id>=Words.COMMON_RELICS:
 		var gift=Reliquary.Gifts.valid(id)
 		owner=p.book.enemy(Reliquary.keeper(id)).name+("专属" if gift else "首胜")
@@ -912,7 +913,7 @@ func _relic_detail(p,r:Rect2):
 		story=Rect2(x,page.end.y-133,width,108)
 		column.end=Vector2(column.end.x,story.position.y-8)
 	_rule(p,Rect2(story.position.x+25,story.position.y-16,story.size.x-50,13),Color(SEAL,.55))
-	p.wrap(story,"「"+note+"」",24,PENCIL,1)
+	p.wrap(story,"合上可回到奇遇，还没做选择。" if offered else "「"+note+"」",24,PENCIL,1)
 	p.relic_terms.explain(p,copy,item.text,column)
 
 func _growth(p,r:Rect2):
@@ -924,7 +925,7 @@ func _growth(p,r:Rect2):
 	var y=rect.position.y+27
 	var hero=p.book.hero(d.hero)
 	p.brush(Rect2(x,y,w,68),hero.name+"  ·  "+hero.title,43,WINE,0)
-	var rows=[["天赋",hero.passive],["战技",p.book.art(d.hero).name+"  ·  "+p.book.art(d.hero).text]]
+	var rows=[["天赋",hero.passive],["合印",p.book.art(d.hero).name+"  ·  "+p.book.art(d.hero).text]]
 	for stage in 2:
 		var choice=d.get(["talent","awakening"][stage],-1)
 		var words="尚未选择"
@@ -950,7 +951,7 @@ func _list(p,r:Rect2,is_log:bool):
 		var start=[own.name+" · "+state.resource+"  "+state.status, "天赋 · "+own.passive,
 			skill.title+" · "+skill.detail+("（"+skill.summary+"）" if state.art_used else "")]
 		if d.hero==2 and p.fight.s.resource>0:
-			start.append("轮末墨伤 · "+str(p.fight.s.resource+(6 if state.awakening==1 else 0))+"点穿盾伤害。")
+			start.append("轮末墨伤 · "+str(p.fight.s.resource+(3 if state.awakening==1 else 0))+"点穿盾伤害。")
 		for tier in 2:
 			var choice=d.get(["talent","awakening"][tier],-1)
 			if choice in [0,1]:
