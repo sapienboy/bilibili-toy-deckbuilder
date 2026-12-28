@@ -631,31 +631,8 @@ static func crew(host,p):
 
 static func _abilities(p,outer:Rect2,hero:int,x:float,divider:float,width:float):
 	var info=p.fight.ability_info()
-	var ready=info.options.any(func(o):return o.enabled)
-	var tall=p.portrait
-	var head=TITLES[hero]
-	var ink=INKS[hero]
-	p.txt(Rect2(x,divider+15,width,48),info.summary,35 if tall else 31,head,0,true)
-	_copy(p,Rect2(x,divider+76,width,151 if tall else 85),info.detail,30 if tall else 26,ink)
-	var y=divider+(260 if tall else 182)
-	for j in 3:
-		var opt=info.options[j]
-		var r=Rect2(x,y+j*205,width,180) if tall else Rect2(x+j*width/3.0,y,width/3.0-11,220)
-		var tone=ink if opt.enabled else SMALL[hero]
-		var size=92 if tall else 77
-		var at=Vector2(r.position.x+(49 if tall else 42),r.get_center().y if tall else r.position.y+55)
-		var label=Rect2(r.end.x-210,r.position.y+47,210,83) if tall else Rect2(r.position.x+29,r.position.y+133,r.size.x-58,77)
-		var body=Rect2(r.position.x+112,r.position.y+4,r.size.x-332,170) if tall else Rect2(r.position.x+91,r.position.y-4,r.size.x-105,119)
-		if j>0:
-			if tall:_rule(p,Rect2(r.position.x,r.position.y-10,r.size.x,4),hero)
-			else:
-				var mark=r.position+Vector2(-5,6)
-				p.draw_dashed_line(mark,mark+Vector2(0,202),Color(head,.48),1.4,6)
-		_paint(p,hero,"skill",Rect2(at-Vector2.ONE*size*.5,Vector2.ONE*size),j,Color.WHITE if opt.enabled else Color("#a5a7ac"))
-		_copy(p,body,opt.desc,27 if tall else 24,tone)
-		_button(p,label,hero,opt.label,"art",j,opt.enabled,true,32)
-	var hint="每轮一次，不费能量，不算出牌。" if ready else ("本轮已用过战技。" if p.fight.view().art_used else "还缺些火候，看看上面的条件。")
-	p.txt(Rect2(x,outer.end.y-96,width,54),hint,26 if tall else 24,SMALL[hero])
+	_copy(p,Rect2(x,divider+60,width,160),info.detail,29,INKS[hero])
+	_button(p,Rect2(x,divider+255,width,83),hero,info.title+" · "+info.summary,"art",0,info.options[0].enabled,true,30)
 
 static func _introduction(p,outer:Rect2,hero:int,x:float,divider:float,width:float):
 	var tall=p.portrait

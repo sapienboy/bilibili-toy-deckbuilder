@@ -1,6 +1,11 @@
 extends "res://tests/chart_ink_review.gd"
 ## Marketing captures are drawn by the actual renderer. The patrol is a
 ## fixed training deal. No unlock, later encounter or story preview is used.
+func _print_page(page_name:String):
+	if out=="":return
+	var path=out.path_join(page_name+".webp")
+	check(vp.get_texture().get_image().save_webp(path,true,.94)==OK,"cannot print "+page_name)
+
 func _cases():
 	vp.size=Vector2i(1920,1080)
 	p.size=vp.size
@@ -31,6 +36,7 @@ func _cases():
 	right(last,false)
 	move(Vector2(2,2))
 	await frame("passage")
+	_print_page("passage")
 	p.v.start(1,1,6200124)
 	p.crew=1
 	p.v.d.map_id=0
@@ -40,6 +46,7 @@ func _cases():
 	click("inspect",3)
 	move(Vector2(2,2))
 	await frame("helm")
+	_print_page("helm")
 	await setup(3,30)
 	p._motion=false
 	p.v.d.relics=[58]
@@ -47,6 +54,7 @@ func _cases():
 	p.board.skip_intro(p.t)
 	await frame()
 	await frame("harbor")
+	_print_page("harbor")
 	var notice=p.fight.view()
 	for enemy in notice.targets:
 		if enemy.per_hit>0 and enemy.hits>0:
@@ -59,7 +67,35 @@ func _cases():
 	p.fight.end_turn()
 	await frame()
 	await frame("clock")
-	check(p.fight.view().response.title=="合钳","second form went missing")
+	check(p.fight.view().response.title=="护盾","second form went missing")
 	click("condition",preload("res://scripts/condition_icons.gd").ANSWER)
 	await frame("clock_rule")
-	check(p.words.has("敌方 · 合钳"),"second-form inspection")
+	check(p.words.has("敌方 · 护盾"),"second-form inspection")
+
+	if p.modal:click("back")
+	p.intel.clear()
+	vp.size=Vector2i(2560,1440)
+	p.size=vp.size
+	await setup(2,11)
+	p._motion=false
+	p.v.d.map_id=0
+	p.v.d.keepers[0]=11
+	p.v.d.relics=[48]
+	p.v.d.deck=["2_00","2_01","2_02","2_03","2_04","2_05","2_06","2_07","2_12","2_15"]
+	p.fight.start(p.v.d,11,false,8833)
+	p.fight.s.hand=["2_00","2_03","2_02","2_07","2_01"]
+	p.fight.s.draw=["2_04","2_05","2_06","2_12","2_15"]
+	p.fight._previews.clear()
+	p.board.skip_intro(p.t)
+	await frame()
+	move(pos("hand",1))
+	await frame("",.07)
+	await frame("ink_preview")
+	check(p.board._forecast.get("damage",0)==16,"printed preview")
+	_print_page("letter-in-hand")
+	move(Vector2(2,2))
+	p.v._relic_page("boss")
+	await frame()
+	await frame("token")
+	check(p.v.info().options.size()==3,"expected three choices")
+	_print_page("token")

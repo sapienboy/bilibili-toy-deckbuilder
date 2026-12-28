@@ -427,9 +427,9 @@ func evaluate(w,c:Dictionary)->Dictionary:
 			# One "a" followed by a live "lit" or "run" is two impacts.
 			x.strikes+=hits
 			if weakened:x.attack=before+maxi(1,floori(.75*(x.attack-before)/hits))*hits
-	if ready and c.cost>0:
+	if ready:
 		if stamp[0]==Post.STAR:_draw_value(x,Post.value(stamp))
-		if stamp[0]==Post.THREE:x.intercept=Post.cut(stamp,c.cost)
+		if stamp[0]==Post.THREE:x.energy+=Post.value(stamp)
 	# One unit of stock can be saved for an art. Paying that unit is a real
 	# choice even if the printed action refunds energy or converts it to damage.
 	x.bonus+=(x.wing-wing)*.67+(x.cargo-w.cargo)*.43+(x.ash-ash)*.54+(x.dream-w.dream)*.41+(x.chips-chips)*.95

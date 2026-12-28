@@ -4,9 +4,10 @@ const Trial=preload("res://scripts/sea_trials.gd")
 const Orders=preload("res://scripts/enemy_orders.gd")
 const Form=preload("res://scripts/formation.gd")
 const Master=preload("res://scripts/master_orders.gd")
+const KEYWORDS={"open":"易伤","weak":"虚弱","lock":"锁牌","clog":"湿信","burn":"着火"}
 const SUITS=["刃","潮","星"]
 
-# 敌人编号 → 招式、后果、招名。后排不另挂危招。连用同一招的守门人只在指定轮次施加。
+# 敌人编号 → 招式、后果、旧存档招名。后排不另挂危招。连用同一招的守门人只在指定轮次施加。
 const ROSTER={
 	0:["guard","clog","浸信"],1:["buff","weak","掸羽"],2:["sword","open","挑甲"],
 	3:["spark","lock","电缚"],4:["buff","open","凿甲"],5:["buff","lock","缠线"],
@@ -41,7 +42,7 @@ static func forecast(s:Dictionary,book)->Dictionary:
 		if s.phase!=1 or s.pturn!=2:return {}
 	elif id in [13,14,15,16,106,107,108,109,110] and s.pturn%3!=1:return {}
 	if id in [2,4] and s.pturn%3!=1:return {}
-	var out={"kind":entry[1],"label":entry[2],"counter":"","met":false,"wound":false}
+	var out={"kind":entry[1],"label":KEYWORDS[entry[1]],"counter":"","met":false,"wound":false}
 	if id in range(30,48):
 		out.met=Trial.elite_force(s)==0
 		out.counter=_elite(s)

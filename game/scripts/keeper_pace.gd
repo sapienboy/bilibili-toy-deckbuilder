@@ -1,4 +1,5 @@
 extends RefCounted
+const Tune=preload("res://scripts/tuning.gd")
 ## 守门人只在实战中亮出后手。旧档没有补摆记录时，照原来排好的招式打完这一轮。
 const Form=preload("res://scripts/formation.gd")
 const Reply=preload("res://scripts/keeper_reply.gd")
@@ -17,8 +18,8 @@ static func sequence(s:Dictionary,phase:int,step:int,moves:Array)->Array:
 	if s.get("phase")==phase and s.get("pturn")==step:active=s.get("last_attack",{}).get("second_order",false)
 	if not active:return []
 	if s.enemy==12:
-		return [11,3,0,"flap"] if step%2==1 else moves[0]
-	if s.enemy==101:return [12,3,0,"claw"] if step%2==1 else moves[0]
+		return Tune.move(12,-2,0,[11,3,0,"flap"],"第二幕 · 扫翼") if step%2==1 else moves[0]
+	if s.enemy==101:return Tune.move(101,2,0,[12,3,0,"claw"],"钳击") if step%2==1 else moves[0]
 	return []
 
 static func owed(s:Dictionary)->bool:
@@ -47,7 +48,7 @@ static func at_contact(s:Dictionary,book)->Dictionary:
 	# that certain break, and never replace the actual HP display.
 	if s.hero!=2 or s.enemy not in [12,14] or not enabled(s) or s.target not in [1,2]:return s
 	var hp=Form.hp(s,s.target)
-	if hp<=0 or s.resource<hp:return s
+	if hp<=0 or s.resource<=0 or s.resource+(6 if s.get("awakening",-1)==1 else 0)<hp:return s
 	var look=s.duplicate(true)
 	look.sides[s.target-1].hp=0
 	Form.defeat(look,book,s.target)

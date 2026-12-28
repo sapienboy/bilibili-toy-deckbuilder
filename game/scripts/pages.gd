@@ -254,7 +254,7 @@ func ending(p,info):
 	var passage=Rect2(x,y+176,ww,550 if tall else 278)
 	p.wrap(passage,info.text,29 if tall else 26,Ink)
 	var yy=passage.end.y+12
-	p.txt(Rect2(x,yy,ww,45),"航行 %s   ·   胜利 %d 场   ·   %d 回合   ·   战中寄信 %d 封" % [p.clock_text(),d.wins,d.turns,d.mail_count],23,Sea,0,true)
+	p.txt(Rect2(x,yy,ww,45),"航行 %s   ·   胜利 %d 场   ·   %d 回合   ·   集戳 %d 次" % [p.clock_text(),d.wins,d.turns,d.combo_count],23,Sea,0,true)
 	p.txt(Rect2(x,yy+57,ww,42),"%s   /   %d 张牌   ·   %d 件信物   ·   集戳 %d 次" % [p.book.hero(d.hero).name,d.deck.size(),d.relics.size(),d.combo_count],22,Umber,0)
 	if p.new_rank>0:
 		p.txt(Rect2(x+390,y+59,ww-405,80),p.book.hero(d.hero).name+"解锁「"+p.LEVELS[p.new_rank]+"」",29,Sea,2,true)

@@ -1,0 +1,191 @@
+extends SceneTree
+## Run against the production data in-process with one known test rig. No
+## player's data is read or written. Type and range violations fail atomically.
+const Shelf=preload("res://lab/sheets.gd")
+const Bench=preload("res://lab/practice.gd")
+const Tune=preload("res://scripts/tuning.gd")
+const Book=preload("res://scripts/book.gd")
+const Voyage=preload("res://scripts/voyage.gd")
+const Fight=preload("res://scripts/fight.gd")
+const Desk=preload("res://lab/run.gd")
+const Foes=preload("res://scripts/foes.gd")
+var model=Shelf.new()
+var checks=0
+var errors=0
+
+func expect(is_ok:bool,msg:String):
+	checks+=1
+	if is_ok:return
+	errors+=1
+	if errors<=16:printerr("FAIL ",msg)
+
+func rig():
+	var v=Voyage.new()
+	Bench.stage(v,model.game)
+	var f=Fight.new()
+	f.start(v.d,model.game.enemy,v.d.page.elite,model.game.seed)
+	return f
+
+func content():
+	var vanilla=Book.new()
+	var effects=vanilla._cards
+	model.open(false)
+	expect(effects==model.book._cards,"untouched cards changed")
+	expect(model.sections.map(func(items):return items.size())==[304,154,4,61],"coverage")
+	for group in model.index:
+		expect(group in Tune.groups and Tune.groups[group].size()>=1,"missing "+group)
+		if group.begins_with("card/"):
+			expect(Tune.groups[group].size()>=2,"cost only "+group)
+			var card=model.book.card(model.index[group].id)
+			expect(card.text==model.face(group),"printed card effect "+group)
+	for k in Tune.fields:
+		var p=Tune.fields[k]
+		expect(p.lo<=p.base and p.hi>=p.base and p.group in model.index and k in Tune.groups[p.group],"invalid "+k)
+	# Change every value once. Each new effect must reach the parsed table,
+	# not just the label or the displayed price.
+	var data=model.document()
+	for key in Tune.fields:
+		var f=Tune.fields[key]
+		data.values[key]=f.base+1 if f.base<f.hi else f.base-1
+	expect(model.load_text(JSON.stringify(data)),"full plan refused "+model.last_error)
+	for group in model.index:
+		var item=model.index[group]
+		if item.section==0:
+			var before=effects[item.id]
+			var after=model.book.card(item.id)
+			expect(after.cost!=before.cost and before.fx!=after.fx,"unchanged operation "+group)
+			expect(after.text!=before.text,"stale card text "+group)
+			for key in Tune.groups[group]:
+				if key.ends_with("/cost"):continue
+				var code=key.get_file().split("_",true,1)[1]
+				var amount=data.values[key]
+				var op_name="coin" if code=="twocoin" else code
+				expect(after.fx.any(func(op):return op[0]==op_name and op[1]==amount),"missing numeric operation "+key)
+		elif item.section==1:
+			expect(item.text!=model.book.relic(item.id).text,"stale token "+group)
+		elif item.section==2:expect(model.book.hero(item.id).hp==data.values[group+"/hp"],"wrong life")
+		else:
+			var choice=Shelf.DEFAULT_GAME.duplicate()
+			choice.enemy=item.id
+			if item.id==112:choice.rank=5
+			model.game=choice
+			var f=rig()
+			var save=f.save_data()
+			expect(f.s.foe_hp>0 and f.s.hp==model.book.hero(0).hp and f.s.hand.front()==choice.card,"ready "+group)
+			expect(f.s.hand.size()==6 and f.s.energy==4,"resource "+group)
+			var loaded=Fight.new()
+			expect(loaded.load_data(JSON.parse_string(JSON.stringify(save))) and loaded.s==save,"restore "+group)
+			expect(f.end_turn(),"no turn "+group)
+	model.game=Shelf.DEFAULT_GAME.duplicate()
+	model.reset()
+
+func one_at_a_time():
+	var base={}
+	for k in model.index:
+		if model.index[k].section<2:base[k]=model.face(k)
+	for column in 6:
+		var targets={}
+		var data=model.document()
+		data.values={}
+		for key in base:
+			if Tune.groups[key].size()<=column:continue
+			var field_key=Tune.groups[key][column]
+			if field_key.ends_with("/cost"):continue
+			var f=Tune.fields[field_key]
+			data.values[field_key]=f.base+1 if f.base<f.hi else f.base-1
+			targets[key]=field_key
+		expect(model.load_text(JSON.stringify(data)),model.last_error)
+		for k in targets:
+			var text=model.face(k)
+			if text==base[k]:print("STALE ",targets[k]," ",base[k])
+			expect(text!=base[k],"value not reflected "+targets[k])
+	model.reset()
+
+func contact():
+	var before=rig()
+	# The training opponent has no extra hull, so each point can be tracked.
+	var hp=before.s.foe_hp
+	expect(before.s.hand[0]=="0_00" and before.play(0),"first sword")
+	var initial=hp-before.s.foe_hp
+	var change={"card/0_00/fx0_a":19,"card/0_00/cost":2,"card/0_00+/cost":0,
+		"relic/2/0":11,"enemy/0/hp":150,"enemy/0/0_0_power":18,
+		"hero/0/hp":99,"hero/0/energy":5,"hero/0/draw":7}
+	var source=model.document()
+	source.values=change
+	source.bench.relic=2
+	expect(model.load_text(JSON.stringify(source)),"integrated trial "+model.last_error)
+	var f=rig()
+	var target=f.s.foe_hp
+	var view=f.view()
+	expect(target==150 and f.s.max_hp==99 and f.s.hand.size()==7 and f.s.energy==5,"stats "+str([target,f.s.max_hp,f.s.hand.size(),f.s.energy]))
+	expect(view.per_hit==21 and f.s.plan[0]==18,"intent "+str([view.per_hit,f.s.plan]))
+	expect(f.s.hand.front()=="0_00" and f.play(0) and f.s.energy==3,"cost")
+	expect(target-f.s.foe_hp==30 and initial==6,"strike + token "+str([target-f.s.foe_hp,initial]))
+	expect(model.book.card("0_00+").cost==0,"upgrade separate")
+	var old_life=f.s.hp
+	expect(f.end_turn() and f.s.hp==old_life-view.per_hit,"attack shown != contacted")
+	var code=model.signature()
+	var copy=JSON.stringify(model.document())
+	for bad in ["{}","[]","not json",copy.replace("19","99.5"),copy.replace("11","-55"),
+		copy.replace("card/0_00/fx0_a","script"),copy.replace("0.7.3","0.7.9"),copy.replace("19","true"),copy.replace("0_00\"","2_00\"")]:
+		expect(not model.load_text(bad) and model.signature()==code,"bad file changed settings "+bad.left(30))
+	expect(model.undo() and model.changes.is_empty(),"one undo after import")
+	expect(model.undo(true) and model.signature()==code,"redo entire import")
+	expect(model.reset("card/0_00") and model.book.card("0_00").cost==1 and model.book.card("0_00+").cost==0,"independent reset")
+	model.reset()
+	model.remove_pin("relic")
+	for h in 4:
+		for suffix in ["","+"]:
+			for slot in 76:
+				var id="%d_%02d"%[h,slot]+suffix
+				model.equip("card/"+id)
+				var fair=rig()
+				expect(fair.s.hand[0]==id and fair.s.hero==h,"opening card "+id)
+				var first=fair.s.hand.duplicate()
+				expect(fair.play(0),"could not play "+id)
+				var next=rig()
+				expect(next.s.hand==first,"restart "+id)
+
+func authored_stats():
+	# Isolate Q timing with a specific amount of the required resource. No
+	# test setup enters the actual editor or alters a full voyage.
+	var data=model.document()
+	data.bench=Shelf.DEFAULT_GAME.duplicate()
+	data.values={"hero/0/sword":16,"hero/1/cannon":5,"hero/2/splash":17,"hero/3/flip":12,
+		"enemy/11/part0":25,"enemy/11/part1":33,"enemy/101/2_0_power":16,"enemy/101/2_1_power":30}
+	expect(model.load_text(JSON.stringify(data)),model.last_error)
+	var sword=rig()
+	sword.s.resource=2
+	var before=sword.s.foe_hp
+	expect(sword.ability(0) and sword.play(0) and before-sword.s.foe_hp==22,"extra sword damage")
+	model.equip("hero/1")
+	var cannon=rig()
+	cannon.s.cargo=4
+	var enemy=cannon.s.foe_hp
+	expect(cannon.ability(0) and enemy-cannon.s.foe_hp==20 and cannon.s.cargo==0,"cannon")
+	model.equip("hero/2")
+	var ink=rig()
+	ink.s.resource=10
+	enemy=ink.s.foe_hp
+	expect(ink.ability(0) and ink.s.resource==6 and enemy-ink.s.foe_hp==17,"ink")
+	model.equip("hero/3")
+	var cat=rig()
+	cat.s.draw.push_back("3_05")
+	cat.s.resource=1
+	enemy=cat.s.foe_hp
+	expect(cat.ability(0) and enemy-cat.s.foe_hp==12 and cat.s.hand.back()=="3_05","flip")
+	model.equip("enemy/11")
+	var crab=rig()
+	expect(crab.s.sides[0].hp==25 and crab.s.sides[1].hp==33,"part overrides")
+	model.equip("enemy/101")
+	var phase=rig()
+	expect(Foes.sequence(phase.s,2,1)[0]==16 and Foes.sequence(phase.s,2,2)[0]==30,"second movement plan")
+	model.reset()
+
+func _init():
+	content()
+	one_at_a_time()
+	contact()
+	authored_stats()
+	print("Desk rules ",checks," checks, ",errors," errors. Registered ",Tune.fields.size()," values across ",Tune.groups.size()," faces")
+	quit(1 if errors else 0)

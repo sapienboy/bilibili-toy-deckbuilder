@@ -85,7 +85,7 @@ func _sim():
 			var view=f.view()
 			var boss=v.book.is_boss(enemy)
 			_test_notes(mix._opening(view,boss,elite))
-			for i in 3:_test_notes(mix._notes(host,view,view,"art",i))
+			_test_notes(mix._notes(host,view,view,"art",0))
 			for i in 14:
 				var prior=f.view()
 				if prior.outcome!="":break
@@ -113,7 +113,7 @@ func _sim():
 
 func _contacts():
 	_check(Score.FIRST==FX.HIT and Score.COMBO==FX.COMBO and Score.FOE_HIT==FX.ENEMY,"contact times disagree with stage")
-	_check(Score.ART_HIT==FX.TECH and Score.RECEIPT==FX.MAIL and Score.FOLLOW==FX.FOLLOW and Score.REFLECT==FX.COUNTER,"secondary beats disagree")
+	_check(Score.ART_HIT==FX.TECH and Score.FOLLOW==FX.FOLLOW and Score.REFLECT==FX.COUNTER,"secondary beats disagree")
 	_check(Score.CHANGE==Stage.DELAY,"phase cue no longer matches curtain")
 	var a=_fixture()
 	a.foe_block=8
@@ -127,8 +127,6 @@ func _contacts():
 	_check(not "guardbreak" in sounds and not "heavy" in sounds and not "parry" in sounds,"piercing damaged shield")
 	sounds=_keys(_plan(a,{"foe_hp":40,"foe_block":10,"impacts":1}))
 	_check(not "guardbreak" in sounds,"enemy refreshed guard mistaken for a break")
-	sounds=_keys(_plan(a,{"foe_hp":66},"mail"))
-	_check("slash" in sounds and not "guardbreak" in sounds,"mail bonus mistaken for a break")
 	a.foe_block=0
 	sounds=_keys(_plan(a,{"foe_hp":40,"impacts":1}))
 	_check("heavy" in sounds,"heavy body hit")
@@ -396,7 +394,6 @@ func _timed_checks():
 	now.combo="刃邮"
 	await _timing(old,now,"play","burst",240)
 	await _timing(old,now,"art","blade",220)
-	await _timing(old,now,"mail","stamp",420)
 	now.last_attack={"kind":"dragon","hits":4,"loss":14,"per_hit":6,"reflected":8}
 	now.phase=2
 	now.hp-=14
@@ -478,7 +475,7 @@ func _cancel_and_pressure():
 	await create_timer(.12).timeout
 	_check(host.played.size()==before and mix._waiting==0,"stale sounds after leaving battle")
 	host.screen="run"
-	mix.cue(host,old,now,"mail",0)
+	mix.cue(host,old,now,"play",0)
 	before=host.played.size()
 	host.v.d.page.battle_seed=8813
 	await create_timer(.53).timeout

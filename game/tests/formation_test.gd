@@ -204,7 +204,7 @@ func _parties():
 						check(f.aim(i) and f.view().target==i,"switch living target")
 						check(f.s.seed==before.seed and f.s.energy==before.energy and f.s.played==before.played,"free aim")
 						var aimed=f.save_data()
-						check(f.preview(0).contains(slot.name) and f.save_data()==aimed,"preview locked, not consumed")
+						check(f.outlook(0).get("target")==i and f.save_data()==aimed,"preview locked, not consumed")
 					check(absf(total-Foes.max_health(f.s)*(1.06 if s.targets.size()==3 else 1.04))<=1.51,"split total health")
 					var copy=mirror(f)
 					check(f.play(0) and copy.play(0),"play one fixed slot")
@@ -303,7 +303,7 @@ func _parts():
 			var item=g.view().targets[slot]
 			check(item.kind=="part" and item.trait!="" and item.id==200+2*(id-11)+slot-1,"part index")
 			var before=g.s.foe_hp
-			check(g.aim(slot) and item.name in g.preview(0),"part selected")
+			check(g.aim(slot) and g.outlook(0).get("target")==slot,"part selected")
 			g._damage(1000,true)
 			check(g.s.foe_hp==before and g.s.target==0 and g.s.outcome=="" and not g.view().targets[slot].alive,"broken part never pays")
 			check(not g.aim(slot),"cannot reselect")
@@ -362,12 +362,12 @@ func _statuses():
 	f.aim(1)
 	f.s.cargo=6
 	before=f.s.foe_hp
-	check(f.ability(1) and f.s.foe_hp==before and f.s.sides[0].hp<f.s.sides[0].max_hp,"cannon uses cursor")
+	check(f.ability(0) and f.s.foe_hp==before and f.s.sides[0].hp<f.s.sides[0].max_hp,"cannon uses cursor")
 	f=battle(0,0,[74])
 	var helper=f.s.sides[0].hp
 	f.aim(1)
-	f.mail(0)
-	check(f.s.sides[0].hp==helper-10,"mail relic uses cursor")
+	f.s.resource=2
+	check(f.ability(0) and f.s.sides[0].hp==helper-10,"skill relic uses cursor")
 	f=battle(0)
 	f.s.sides[0].hp=1
 	f.s.stamps=[1,2]

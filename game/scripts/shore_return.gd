@@ -104,7 +104,6 @@ static func valid(d:Dictionary,book)->bool:
 		copies+=1
 	if copies>1:return false
 	if d.seen.any(book.is_thread_card):return false
-	if book.is_thread_card(d.mail_id) and d.mail_id.trim_suffix("+")!=card:return false
 	return true
 
 static func valid_page(d:Dictionary,id:int)->bool:

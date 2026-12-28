@@ -100,7 +100,7 @@ func _start_chart(hero:int, difficulty:int, seed_value:int, archived:bool=false,
 		"deck":book.starter(hero).duplicate(), "relics":[], "difficulty":difficulty,
 		"chapter":1, "map_id":-1, "floor":0, "stage":"region", "history":[],
 		"letters":[], "journal":[], "postmarks":[], "wins":0, "elites":0, "turns":0,
-		"mail_id":"", "mail_stars":0, "mail_count":0, "plays":0, "combo_count":0,
+		"print_version":73, "plays":0, "combo_count":0,
 		"contract":{}, "medals":[], "report":"", "shop_relic_chapter":0,
 		"light":false, "ticket":0, "star_gift":false, "seen":[], "seen_events":[],
 		"rows":[], "path":[], "queue":[], "page":{}, "stock":[],
@@ -159,8 +159,32 @@ func load_data(data:Dictionary) -> bool:
 	elif state.difficulty==0:return false
 	if state.get("version") != SAVE_VERSION or state.get("stage") not in STAGES:
 		return false
-	# 兼容跨战投递加入前的航程。
-	state.merge({"scouted_chapter":0,"mail_id":"","mail_stars":0,"mail_count":0,"postmarks":[],"plays":0,"combo_count":0,
+	# 旧航程只保留已经留下的痕迹，不再生成保送起手或补能。
+	if state.has("print_version") and state.print_version!=73:return false
+	var migrating=not state.has("print_version")
+	if migrating:
+		if state.get("relics") is Array:
+			for i in state.relics.size():state.relics[i]=Gifts.restore_id(state.relics[i])
+		if state.get("page") is Dictionary:
+			var page=state.page
+			if page.get("kind")=="relic" and page.get("source")=="boss" and page.get("enemy") in Gifts.KEEPERS and page.get("options") is Array:
+				var eligible=Gifts.pool(page.enemy)
+				var old=[]
+				for opt in page.options:
+					if not opt is Dictionary or opt.get("arg")!=opt.get("relic") or opt.get("arg") in old:return false
+					if Gifts.owner(Gifts.restore_id(opt.get("arg")))!=page.enemy:return false
+					old.append(opt.arg)
+					eligible.erase(opt.arg)
+				for opt in page.options:
+					if not Gifts.valid(opt.arg):
+						if eligible.is_empty():return false
+						opt.arg=eligible.pop_front()
+						opt.relic=opt.arg
+		if state.get("mail_count",0) is int:state.old_marks=clampi(state.get("mail_count",0),0,3)
+		state.print_version=73
+	if state.has("old_marks") and state.old_marks not in range(4):return false
+	for field in ["mail_id","mail_stars","mail_count"]:state.erase(field)
+	state.merge({"scouted_chapter":0,"postmarks":[],"plays":0,"combo_count":0,
 		"contract":{},"medals":[],"report":"","shop_relic_chapter":0},false)
 	state.merge({"unlocks":{"seas":[],"bosses":[]}},false)
 	state.erase("tide")
@@ -186,8 +210,8 @@ func load_data(data:Dictionary) -> bool:
 		state.merge({"talent":0 if state.chapter>1 else -1,"awakening":0 if state.chapter>2 else -1,
 			"stations":6 if old_chart else (8 if fixed_route else STATIONS),"delivery":{},"ship":[],"cargo_log":[]},false)
 	for k in ["seed_value","rng","hero","hp","max_hp","gold","difficulty","chapter","map_id","floor",
-			"wins","elites","turns","ticket","purchase_count","upgrades","erasures","mail_count",
-			"mail_stars","plays","combo_count","shop_relic_chapter","dock_at","crossing_at","topology"]:
+			"wins","elites","turns","ticket","purchase_count","upgrades","erasures",
+			"plays","combo_count","shop_relic_chapter","dock_at","crossing_at","topology"]:
 		if typeof(state.get(k)) != TYPE_INT:
 			return false
 	for k in ["deck","relics","history","letters","journal","rows","path","queue","stock","seen","seen_events","medals","postmarks","ship","cargo_log"]:
@@ -196,7 +220,7 @@ func load_data(data:Dictionary) -> bool:
 	for k in ["star_gift","light"]:
 		if not (state.get(k) is bool):
 			return false
-	for k in ["report","reward","mail_id"]:
+	for k in ["report","reward"]:
 		if not (state.get(k) is String):
 			return false
 	for k in ["page","previous","contract","delivery"]:
@@ -233,8 +257,6 @@ func load_data(data:Dictionary) -> bool:
 	if (state.map_id==Fourth.MAP)!=(state.chapter==4) or state.map_id not in range(-1,7) or (state.stage != "region" and state.map_id < 0):
 		return false
 	if state.rng<=0 or state.rng>=2147483647 or state.max_hp<=0 or (state.hp==0 and state.stage!="ending"):
-		return false
-	if not state.mail_id.is_empty() and not book.is_card(state.mail_id,state.hero):
 		return false
 	if not state.contract.is_empty():
 		if state.stage!="battle" or state.map_id not in range(6) or state.contract.get("field")!=Tide.QUESTS[state.map_id].field:
@@ -285,6 +307,20 @@ func load_data(data:Dictionary) -> bool:
 		if back.source!="camp" and back.index not in range(back.page.options.size()):
 			return false
 	_seal_old_pages(state)
+	for page in [state.page,state.previous] if migrating else []:
+		if not page.get("options") is Array:continue
+		for o in page.options:
+			if not o is Dictionary:continue
+			if o.get("action")=="voy_talent":
+				var opt=book.talent(state.hero,page.get("tier",state.chapter),o.arg)
+				o.label=opt.name
+				o.desc=opt.text
+			elif o.get("action")=="voy_relic":
+				var kit=book.relic(o.arg)
+				o.label=kit.name
+				o.desc=kit.text
+			elif o.get("action")=="voy_card" and book.is_card(o.get("card",""),state.hero):
+				o.desc=book.card(o.card).text
 	d = state
 	# 未下船的旧书签可能还存了两张海图或详细战术。
 	if Trial.current(d) and d.stage=="region":_region_page()
@@ -625,7 +661,7 @@ func _seal_choices(state:Dictionary,page:Dictionary):
 			option.desc=_shore_desc(state,id,option.arg)
 	page.text=event[1]
 	if id in [16,17,18] and page.options.size()>=3:
-		var parcel=CourierFight.parcel_card(state.deck,state.mail_id,state.mail_stars)
+		var parcel=Lantern.keepsake(state,book)
 		page.text=Lantern.scene(state,book,id,page.text,page.options,parcel)
 
 func _seal_old_pages(state:Dictionary):
@@ -1074,14 +1110,6 @@ func finish_battle(view:Dictionary) -> bool:
 	d.turns += maxi(0,int(view.get("turn",0)))
 	d.plays += maxi(0,int(view.get("plays",0)))
 	d.combo_count += maxi(0,int(view.get("combo_count",0)))
-	d.mail_id = ""
-	d.mail_stars = 0
-	var sent = str(view.get("sent",""))
-	if view.outcome=="win" and sent in d.deck:
-		d.mail_id = sent
-		d.mail_stars = d.deck.count(d.mail_id.trim_suffix("+")+"+")
-		d.mail_count += 1
-		_log_entry("寄往下一战",book.card(d.mail_id).name)
 	_conclude_quest(view)
 	if view.outcome=="lose":
 		d.hp = 0
@@ -1302,7 +1330,7 @@ func _relic_page(source:String):
 	if source=="boss" and Trial.current(d):
 		var enemy=region(d.map_id).boss
 		var scene=Afterword.page(enemy)
-		_show("choice",scene.title,"挑一件信物，带上船",scene.text,options,"relic",{
+		_show("choice",scene.title,"镇海信物 · 三选一",scene.text,options,"relic",{
 			"source":"boss","enemy":enemy,"bequest":d.chapter==3})
 		return
 	var z = Tide.ZONES[d.map_id]
@@ -1537,7 +1565,7 @@ func _event_page(id:int):
 	opts.append(_foot("悄悄离开","leave"))
 	var passage=ev[1]
 	if id in [16,17,18]:
-		var parcel=CourierFight.parcel_card(d.deck,d.mail_id,d.mail_stars)
+		var parcel=Lantern.keepsake(d,book)
 		passage=Lantern.scene(d,book,id,passage,opts,parcel)
 	_show("choice",ev[0],"奇遇 · "+Tide.ZONES[d.map_id].name,passage,opts,"event",{"event_id":id})
 
@@ -1565,7 +1593,7 @@ func _resolve_event(i:int):
 		return
 	_pay(fee)
 	if d.page.event_id in [16,17,18]:
-		var parcel=CourierFight.parcel_card(d.deck,d.mail_id,d.mail_stars)
+		var parcel=Lantern.keepsake(d,book)
 		Lantern.choose(d,d.page.event_id,i,parcel)
 	var cost=_price_on_slip(fee)
 	var decision=d.page.options[i].label

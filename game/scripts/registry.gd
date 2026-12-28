@@ -24,7 +24,7 @@ static func card_open(logbook:Dictionary,hero:int,id:int)->bool:
 	return sea==-1 or sea in snapshot(logbook,hero).seas
 
 static func relic_open(logbook:Dictionary,id:int)->bool:
-	if id not in range(Foundation.RELICS):return false
+	if id not in range(Foundation.RELICS) or (Relics.Gifts.reserved(id) and not Relics.Gifts.valid(id)):return false
 	if id>=186:return logbook.get("shore_gifts",[]) is Array and id in logbook.get("shore_gifts",[])
 	return id<Foundation.COMMON_RELICS or Relics.keeper(id) in snapshot(logbook,0).bosses
 
@@ -52,7 +52,7 @@ static func letterbox(ready:bool,played:bool,rubbing:bool)->Array:
 	if ready:
 		if played:return ["柜上多了一本值夜簿，封皮还带着米香。","老梁把寅时那一栏圈了。","往下的名字，一个挨一个。","末尾留了点地方，够你再添一笔。"]
 		return ["一封信抵着箱门。拆线的那头，打了个水手结。","信皮上有岸边的细沙。","翻到背面，水痕还在往上爬。","凑近灯火，收信人的名字才浮出来。"]
-	if rubbing:return ["拓片晾在窗下。风一吹，纸背透出几行反字。","风把海水掀过了桅顶，那夜我才看清。","岸边有人等，海底有人等，灯下也有人等。","给明日的自己捎个信吧。路上若碰见同行，搭把手。"]
+	if rubbing:return ["拓片晾在窗下。风一吹，纸背透出几行反字。","风把海水掀过了桅顶，那夜我才看清。","岸边有人等，海底有人等，灯下也有人等。","磨刀石上，几道刻痕还新。路上若碰见同行，搭把手。"]
 	return ["箱底嵌着块旧铜板。你拿袖口擦了擦，蹭了一手绿。","左边，几道浅痕叫海盐填平了。","当中有个小小的指印。","右边还压着半张纸，墨迹朝里。"]
 
 static func criteria(d:Dictionary)->Array:
@@ -60,7 +60,7 @@ static func criteria(d:Dictionary)->Array:
 	var distinct=0
 	for stamp in STAMPS:
 		if stamp in letters:distinct+=1
-	return [distinct,mini(3,int(d.get("mail_count",0))),int(d.get("light",false) or not d.get("ship",[]).is_empty())]
+	return [distinct,mini(3,maxi(int(d.get("upgrades",0)),int(d.get("old_marks",0)))),int(d.get("light",false) or not d.get("ship",[]).is_empty())]
 
 const Trials=preload("res://scripts/sea_trials.gd")
 

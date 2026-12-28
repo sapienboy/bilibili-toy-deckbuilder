@@ -165,7 +165,7 @@ func tools(p,atlas,overlay:bool):
 	var left=898 if overlay else 1084
 	if overlay:
 		p.txt(Rect2(65,y,775,54),"仅供查看，标记不会改变航线。按 G 或 Esc 返回。",24,Color("ffe4aa"),0)
-	elif p.v.d.mail_id.is_empty():
+	else:
 		p.txt(Rect2(694,104,375,50),"右键拖动画线 · Ctrl+Z 撤销",22,Color("724931"),2)
 	var labels=["停笔" if pen else "画线","撤销","清空"]
 	for i in 3:

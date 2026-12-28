@@ -600,9 +600,6 @@ func _pointer_down(id:int,location:Vector2):
 		scrub_index=target[2]
 	queue_redraw()
 
-func _at_mail(point:Vector2)->bool:
-	return scrub_index>=0 and _on_board() and board.mail_zone(self).has_point(point) and fight.can_mail(scrub_index)
-
 func _pointer_move(id:int,location:Vector2):
 	if id==pointer_id or (id==-1 and pointer_id==-2):
 		aim_hover=_aim_at(location)
@@ -613,11 +610,7 @@ func _pointer_move(id:int,location:Vector2):
 	sliding=true
 	# A vertical lift keeps the original slot even when crossing another row.
 	var vertical=absf(movement.y)>maxf(13,29*zoom) and absf(movement.y)>absf(movement.x)*.52
-	if not lifting and vertical and (movement.y<0 or (portrait and fight._can_mail())):
-		lifting=true
-	if not lifting and _at_mail(finger_pos):
-		# On a direct sideways drag the pointer may have scrubbed past other cards.
-		scrub_index=_pressed[2]
+	if not lifting and vertical and movement.y<0:
 		lifting=true
 	if _inside_field(finger_pos):lifting=true
 	if not lifting:
@@ -635,24 +628,17 @@ func _pointer_up(id:int,location:Vector2):
 	var drag=lifting
 	var slide=sliding
 	var reading=_reading_card and not lifting
-	var to_mail=drag and _at_mail(finger_pos)
 	var in_field=_inside_field(finger_pos)
 	release_pointer()
 	if original.is_empty():return
 	if i>=0 and screen=="run" and modal=="" and v.d.stage=="battle":
-		if to_mail:
-			selected=i
-			act("mail")
-		elif drag:
+		if drag:
 			if in_field:
 				selected=i
 				if fight.can_use(i):
 					if aimed>=0:_aim(aimed,false)
 					if _motion:
-						var held=board.hand_size(self)
-						var origin=finger_pos-Vector2(0,held.y*.28)
-						origin.x=clampf(origin.x,12.+held.x*.5,w-12.-held.x*.5)
-						origin.y=clampf(origin.y,85.+held.y*.5,h-12.-held.y*.5)
+						var origin=_held_area(true).get_center()
 						board.sheets.release_at(i,origin,t)
 					act("play")
 				else:
@@ -690,33 +676,43 @@ func draw_magnified():
 	set_print_transform(offset,0.,Vector2.ONE*zoom)
 	cards.read_notes(self,fight.s.hand[scrub_index],area,scrub_index)
 
+func _held_area(firing:bool)->Rect2:
+	var size=board.hand_size(self)
+	var pos=finger_pos-Vector2(size.x/2,size.y*.78)
+	if firing:
+		# 拖得越高，牌越让到指尖侧面，留出部位标签、出招和鼠标落点。
+		var weight=1.-smoothstep(340.,580.,finger_pos.y)
+		var offset_x=-size.x*.81 if finger_pos.x>size.x*1.55 else size.x*.81
+		pos.x+=weight*offset_x
+		pos.y=lerpf(pos.y,clampf(finger_pos.y-size.y*.35,238.,317.),weight)
+	pos.x=clampf(pos.x,12,w-size.x-12)
+	pos.y=clampf(pos.y,85,h-size.y-12)
+	return Rect2(pos,size)
+
 func draw_held():
 	var s=fight.view()
 	if scrub_index>=s.hand.size():return
 	var id=s.hand[scrub_index]
-	var mailing=_at_mail(finger_pos)
-	var valid=mailing or fight.can_use(scrub_index)
-	var firing=not mailing and _inside_field(finger_pos)
+	var valid=fight.can_use(scrub_index)
+	var firing= _inside_field(finger_pos)
 	var tone=RED if not valid else (JADE if firing else GOLD)
 	var cutoff=_release_height()
-	shade(Rect2(0,cutoff-130,w,130),Color(tone,0),Color(tone,.20))
-	line(Vector2(0,cutoff),Vector2(w,cutoff),tone,3)
-	var sz=board.hand_size(self)
-	var pos=finger_pos-Vector2(sz.x/2,sz.y*.78)
-	if mailing:
-		var zone=board.mail_zone(self)
-		pos=Vector2(zone.get_center().x-sz.x*.5,zone.position.y-sz.y-17.)
-	pos.x=clampf(pos.x,12,w-sz.x-12)
-	pos.y=clampf(pos.y,85,h-sz.y-12)
-	cards.paint_hand(self,id,Rect2(pos,sz),scrub_index,true,not valid,false)
+	var lip=minf(586.,cutoff)
+	shade(Rect2(0,lip-72,w,72),Color(tone,0),Color(tone,.10))
+	line(Vector2(423,lip),Vector2(w-423,lip),Color(tone,.65),1.7)
+	var area=_held_area(firing)
+	var sz=area.size
+	var pos=area.position
+	cards.paint_hand(self,id,area,scrub_index,true,not valid,false)
 	var tip="能量不足" if not valid else ("松手打出" if firing else "向上拖出  ·  松手取消")
 	if id=="wet":tip="湿信 · 集齐三色可洗去"
 	elif s.get("sealed",-1)==scrub_index:tip="锁住 · 集戳可解"
-	elif mailing:tip="松手预览寄信"
-	if firing and valid and s.get("targets",[]).size()>1:
+	if firing and valid:
 		var focused=aim_hover if aim_hover>=0 else s.target
-		if focused in range(s.targets.size()):tip="打向  "+s.targets[focused].name
-	var region=Rect2(clampf(pos.x+sz.x*.5-155,8,w-318),pos.y-71,310,54)
+		var object_name=s.targets[focused].name if focused in range(s.targets.size()) else book.enemy(s.enemy).name
+		tip=object_name+"  ·  "+fight.preview_on(scrub_index,focused)
+	var width=clampf(_width(tip,25)+48,243,561)
+	var region=Rect2(clampf(pos.x+sz.x*.5-width*.5,8,w-width-8),maxf(12.,pos.y-65),width,51)
 	box(region,INK,tone,15)
 	txt(region,tip,25,tone,1,true)
 
@@ -822,6 +818,9 @@ func _input(event):
 					var page=overlay_page+(-1 if event.keycode==KEY_LEFT else 1)
 					if page in range(library.MANUAL.size()):act("overlay_page",page)
 				elif modal=="listening":act("album_step",-1 if event.keycode==KEY_LEFT else 1)
+				elif modal in library.PILE_NAMES or modal=="deck":
+					var page=overlay_page+(-1 if event.keycode==KEY_LEFT else 1)
+					if page>=0 and page*10<library.deck_contents(self).size():act("overlay_page",page)
 				elif modal=="owned":
 					var last=ceili(v.d.relics.size()/float(library.relic_page_size(self)))-1
 					var page=mini(last,overlay_page)+(-1 if event.keycode==KEY_LEFT else 1)
@@ -839,7 +838,7 @@ func _input(event):
 			KEY_I:
 				if _on_board():act("intent",fight.view().target)
 			KEY_B:
-				if _on_board():intel.next_condition(self)
+				if _on_board():act("buffs")
 			KEY_P:
 				if _on_board() and not fight.view().powers.is_empty():
 					act("power",(intel.pin_slot+1)%fight.view().powers.size() if intel.pinned=="power" else 0)
@@ -990,16 +989,18 @@ func _play(action,arg=-1):
 	if screen!="run" or v.d.stage!="battle":return
 	var before=fight.view().duplicate(true)
 	if action=="play" and (selected<0 or selected>=before.hand.size()):return
-	if action in ["play","mail"]:
+	if action=="play":
 		var reason=fight.Marks.reason(fight.s,selected)
 		if reason!="":return # The selected hand already opens its own explanation.
+		# 数字键选定后，指向敌人按回车，实际落点与预览一致。
+		if aim_hover>=0 and aim_hover!=fight.s.target and fight.can_use(selected):
+			_aim(aim_hover,false)
+			before=fight.view().duplicate(true)
 	var filming=_motion and fight.has_method("start_contacts")
 	if filming:fight.start_contacts(action=="end")
 	var ok=false
 	if action=="play":
 		ok=fight.play(selected)
-	elif action=="mail":
-		ok=fight.mail(selected)
 	elif action=="art":
 		ok=fight.ability(arg)
 	elif action=="end":
@@ -1019,7 +1020,7 @@ func _play(action,arg=-1):
 	if action=="end":_until=maxf(t,board.turn_ready) if _motion else t
 	if now.outcome!="":
 		_battle_result=now.duplicate(true)
-		_until=t+(.94 if _motion else .26)
+		_until=maxf(t+.94,board.departures.until+.06) if _motion else t+.26
 	else: save_run()
 
 func _modal(name:String):
@@ -1058,7 +1059,7 @@ func act(action:String,arg:int=-1):
 	var prev=screen
 	var old_modal=modal
 	if action not in ["power","intent","aim","condition","postmark"]:intel.clear()
-	if not action in ["play","hand","end","sound","crew","aim","intent","power","art","confirm_mail","album_call"]: sound("click",-10)
+	if not action in ["play","hand","end","sound","crew","aim","intent","power","art","album_call"]: sound("click",-10)
 	match action:
 		"quit":
 			if screen=="home" and modal=="options":_quit_game()
@@ -1139,7 +1140,12 @@ func act(action:String,arg:int=-1):
 		"new":
 			screen="crew"
 			_pick_courier(crew)
-		"introduction","ability": _modal(action)
+		"introduction": _modal(action)
+		"ability":
+			if _on_board():
+				var skill=fight.ability_info()
+				if skill.options[0].enabled:_play("art",0)
+				else:note(skill.summary+" · "+skill.detail)
 		"scout":
 			scout_slot=0
 			_modal("scout")
@@ -1235,19 +1241,23 @@ func act(action:String,arg:int=-1):
 		"typeface":
 			set_typeface(not print_type)
 			save_settings()
-		"help","deck","pause","journal","abandon","options","owned","buffs","licenses": _modal(action)
+		"help","deck","pause","journal","abandon","options","owned","buffs","growth","licenses": _modal(action)
+		"draw_pile","discard_pile","played_pile","removed_pile":
+			if screen=="run" and v.d.stage=="battle":
+				if modal in library.PILE_NAMES:
+					modal=action
+					overlay_page=0
+				else:_modal(action)
 		"card_detail": cat_item=v.info().options[arg].card; _modal("card")
-		"my_card": cat_item=v.d.deck[arg]; _modal("card")
+		"my_card":
+			var cards_here=library.deck_contents(self)
+			if arg in range(cards_here.size()):
+				cat_item=cards_here[arg]
+				_modal("card")
 		"relic_detail": _relic_id=arg; _modal("relic_detail")
 		"port":
 			port_tip=v.d.rows[int(arg/10.0)][arg%10]
 			_modal("port")
-		"mail":
-			if _on_board():
-				if selected<0 and fight._can_mail():note("先点一张手牌，或直接拖到信封")
-				elif fight.can_mail(selected):_modal("send")
-				elif selected>=0 and fight.Marks.can_touch(fight.s,selected):note(fight.mail_preview(selected))
-		"confirm_mail": close_overlay(); _play("mail")
 		"overlay_page": overlay_page=maxi(0,arg); overlay_index=-1
 		"inspect": overlay_index=arg if overlay_index!=arg else -1
 		"home":

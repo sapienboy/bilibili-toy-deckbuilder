@@ -4,7 +4,7 @@ extends RefCounted
 const Form=preload("res://scripts/formation.gd")
 const WAX=7
 const RETURN_FIRE=5
-const TITLES=["合钳","追风","牵线","回拨","汲潮","烫鳞"]
+const TITLES=["护盾","追击","锁牌","少抽","治疗","反击"]
 const HELP=[
 	"首张牌不是刃，出完主敌补%d盾。"%WAX,
 	"刃羽多扫一次。收手前最后两张异色，免去这次追击。",
@@ -42,8 +42,8 @@ static func notice(s:Dictionary)->Dictionary:
 	if s.enemy in range(11,17):body+="破"+PART[i]+"可免。"
 	var trigger=active(s)
 	if not trigger and i in [0,5]:return {}
-	var tag=["首张用刃","末两张异色","集戳解线","别再出%d张"%s.last_attack.get("rhythm",0),"留两张牌","首次触鳞反击"][i]
-	if i==2 and not trigger:tag="连出同色牵线" if s.combos==0 else "丝线已解"
+	var tag=["首张用刃","末两张异色","集戳解锁","别再出%d张"%s.last_attack.get("rhythm",0),"留两张牌","首次触鳞反击"][i]
+	if i==2 and not trigger:tag="连出同色会锁牌" if s.combos==0 else "不会锁牌"
 	if i==4 and s.stars==0:tag="胃星已清"
 	return {"title":TITLES[i],"short":tag,"rule":body,"pending":trigger}
 
@@ -54,12 +54,12 @@ static func after_card(f,color:int,was:int)->String:
 		0:
 			if s.played==1 and color!=0:
 				s.foe_block+=WAX
-				return "合钳补%d盾"%WAX
+				return "护盾+%d"%WAX
 		5:
 			if s.scales>was and not s.get("scorched",false):
 				s.scorched=true
 				f._injury(RETURN_FIRE)
-				return "烫鳞反击%d"%RETURN_FIRE
+				return "反击%d伤"%RETURN_FIRE
 	return ""
 
 static func recover(s:Dictionary)->int:

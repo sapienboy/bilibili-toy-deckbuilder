@@ -1,7 +1,6 @@
 extends RefCounted
 ## A continuous card has two distinct parts: the one-time action and the
-## modifiers installed for the rest of the encounter. A mailed card also
-## leaves the deck, but does not install its modifiers.
+## modifiers installed for the rest of the encounter.
 const PowerSet=preload("res://scripts/power_set.gd")
 const DURING={
 	"speed":"追斩额外造成%d伤害",
@@ -36,14 +35,8 @@ static func text(grants:Dictionary)->String:
 	return "。".join(lines)+("。" if not lines.is_empty() else "")
 
 static func active(book,s:Dictionary)->Array:
-	# The archived pile is already saved exactly and the only other way in
-	# is mailing one card. Derive the icons to support existing save files.
 	var slots={}
-	var skip=s.sent
 	for id in s.gone:
-		if skip==id:
-			skip=""
-			continue
 		var card=book.card(id)
 		if card.kind!="power":continue
 		var base=id.trim_suffix("+")

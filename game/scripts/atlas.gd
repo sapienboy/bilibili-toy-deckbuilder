@@ -684,12 +684,7 @@ func chart(p,info):
 	if overlay:hint+="   ·   本章航线"
 	else:hint+="   ·   点击亮起的图标前往"
 	p.txt(Rect2(321,104,422,52),hint,23,INK,0,true)
-	if not d.mail_id.is_empty():
-		var next=Fight.parcel_card(d.deck,d.mail_id,d.mail_stars)
-		var note="回执在途" if next.is_empty() else "在途 · "+p.book.card(next).name
-		p.icon_mail(Vector2(779,132),22,SEAL)
-		p.txt(Rect2(811,104,255,52),note,24,SEAL,0,true)
-	elif overlay:p.txt(Rect2(780,104,611,52),"按住右键画线，画错了按 Ctrl+Z 撤销",24,SEPIA,2)
+	if overlay:p.txt(Rect2(780,104,611,52),"按住右键画线，画错了按 Ctrl+Z 撤销",24,SEPIA,2)
 	if not overlay:p.itinerary.tools(p,self,false)
 	var rows=info.rows
 	var route=info.path

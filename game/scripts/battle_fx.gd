@@ -1,6 +1,6 @@
 extends RefCounted
 ## Convert resolved actions into tracks on the posed figures. Weapon light
-## owns the 3D pass. Only mail and debris use 2D paint.
+## owns the 3D pass. Only debris use 2D paint.
 const Score=preload("res://scripts/score.gd")
 const Rig=preload("res://scripts/combat_pose.gd")
 const BLADE=Color("#fff3ca")
@@ -15,7 +15,6 @@ const HERO_TONES=[Color("#ff6c38"),Color("#41e4e5"),Color("#bc70ff"),Color("#ffb
 const HIT=Score.FIRST
 const COMBO=Score.COMBO
 const TECH=Score.ART_HIT
-const MAIL=Score.RECEIPT
 const ENEMY=Score.FOE_HIT
 const FOLLOW=Score.FOLLOW
 const COUNTER=Score.REFLECT
@@ -96,7 +95,6 @@ func prepare(e:Dictionary,old:Dictionary,new:Dictionary)->void:
 	if e.chain:e.hit_time=COMBO
 	elif e.art:e.hit_time=TECH
 	elif finishing:e.hit_time=ENEMY
-	elif e.action=="mail":e.hit_time=MAIL
 	e.foe_time=e.hit_time
 	if finishing:
 		e.hits=e.hits if e.power>0 and not e.interrupted else 0
@@ -144,9 +142,6 @@ func prepare(e:Dictionary,old:Dictionary,new:Dictionary)->void:
 				total+=voice.loss
 				e.received.append({"at":when,"loss":voice.loss})
 		if total!=-e.hp:e.received.clear()
-	elif e.action=="mail" and e.attack:
-		e.foe_time=MAIL+.043
-		for change in e.changes:change.beat=e.foe_time
 	e.guard_cracked=false
 	if e.action!="end" and e.shell<0:
 		var guard_left=new.foe_block
@@ -329,7 +324,7 @@ static func _outgoing(result:Array,e:Dictionary,age:float,unit:Dictionary,destin
 		lamp.points=unit.get("lamp_points",PackedVector2Array([unit.lamp]))
 		lamp.weight=.45
 		result.append(lamp)
-	elif not e.attack and e.shield<=0 and e.hp<=0 and e.action!="mail":
+	elif not e.attack and e.shield<=0 and e.hp<=0:
 		result.append(_track(e,"charge",unit,unit.tip,index,age,e.hit_time,0,false))
 
 static func _hazard(line:Dictionary,e:Dictionary,player:Dictionary,index:int):
@@ -596,26 +591,3 @@ func _ward(p,at:Vector2,t:float,c:Color,rupture:bool=false)->void:
 		p.line(a+offset,tip+offset,stroke,2.0)
 	if not rupture:p.draw_arc(at,reach*1.18,-1.25,1.25,28,stroke,4*k+1,true)
 	else:_particles(p,center,t,c,14,.92)
-
-func postage(p,e:Dictionary,t:float,wrist:Vector2,address:Vector2)->void:
-	if t<0. or t>=.62:return
-	var location=Vector2(e.from)
-	if location==Vector2.ZERO:location=Vector2(p.w*.43,p.h*.76)
-	var grip=wrist+Vector2(17,-28)
-	var board=_rise(t/.157)
-	var beats=_u((t-.19)/(MAIL-.19))
-	var spot=_parabola(location,grip,board,38)
-	if t>=.19:spot=_parabola(grip,address,_rise(beats),55)
-	var turn=-.19*(1.-board)+.14*sin(beats*TAU)
-	var opacity=_u(t/.04)*_u((.62-t)/.176)
-	var wings=sin(TAU*2.1*beats)
-	for side in [-1,1]:
-		var joint=spot+Vector2(side*26,-4).rotated(turn)
-		for n in 3:
-			var angle=(0. if side>0 else PI)+side*(.27*n-.43-.59*wings+.12*sin(n*.64+beats*TAU))
-			var span=(52.-n*9.)*_rise(t/.19)
-			var tip=joint+Vector2.from_angle(angle)*span*.48
-			_prop(p,"feather",tip,angle,span,opacity)
-	_prop(p,"letter",spot,turn,78+10.*sin(PI*board),opacity)
-	if t>=MAIL:
-		_flash(p,spot,(t-MAIL)/.2,BRASS,.52)

@@ -233,8 +233,9 @@ static func strike_label(unit:Dictionary)->String:
 	if count<=0 or damage<=0:return stamp
 	var raw=str(damage)+("×%d"%count if count>1 else "")
 	var label=("攻击%d次，每次"%count if count>1 else "")+"%d点伤害"%damage
-	var line=stamp.replace(" "+raw," "+label)
-	return line
+	# 同一种攻击只保留一种叫法。多单位的支援、伤害以外的尾注照留。
+	var suffix=stamp.get_slice(" "+raw,1) if " "+raw in stamp else ""
+	return ("攻击 · " if count==1 else "连击 · ")+label+suffix
 
 func _intent_layout(p,cells:Array,heading:String,stamp:String,copy:String)->Dictionary:
 	var gaps=_intent_spaces(p,cells)

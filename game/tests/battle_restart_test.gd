@@ -2,7 +2,7 @@ extends SceneTree
 ## Run through public moves, restart the program and reopen the encounter.
 ## Only storage is replaced. The normal serializer, rank checks, voyage, battle,
 ## menu confirmation and quick slot all run unchanged.
-const Bookmark=preload("res://tests/route_bookmark.gd")
+const Bookmark=preload("res://tests/save_encounter.gd")
 const Slots=preload("res://scripts/save_slots.gd")
 const Mist=preload("res://scripts/mist_chart.gd")
 class Desk extends "res://scripts/main.gd":
@@ -63,9 +63,8 @@ func dragon(first_target:int):
 	boot()
 	p._record.rank_clears={"3":3}
 	p.save_settings()
-	# Migrate an actual 0.6 voyage at the gate. Rebuild the first hand and
-	# all later moves with the current card rules, including the price of mail.
-	var stage=Bookmark.open("K3.8")
+	# Fixed encounter for testing both break points across phase changes.
+	var stage=Bookmark.start()
 	if not expect(p.v.load_data(stage.voyage.save_data()),"dragon itinerary"):return
 	p.crew=p.v.d.hero
 	p.screen="run"
@@ -74,10 +73,10 @@ func dragon(first_target:int):
 	var v=p.v.save_data()
 	var opening=p.fight.save_data()
 	expect(not opening.has("tide") and not v.has("bursts"),"retired meter restored")
-	var trace=">bce2dbcdcbab.eeaa2ac.3aabd.gcba1f.cad3." if first_target==2 else "<b2cadacbcbbd.2ebc.c2be.2bbbbaa.3acea."
+	var trace=(">" if first_target==2 else "<")+"cddcegggiiiggccdaaaa."
 	for code in trace:expect(dragon_action(code),"bad input "+code)
 	var halfway=p.fight.save_data()
-	expect(halfway.phase==2 and p.fight.view().turn==6,"missing second phase")
+	expect(halfway.phase==2 and p.fight.view().turn==2,"missing second phase")
 	expect(halfway.sides[first_target-1].hp==0 and halfway.sides[2-first_target].hp>0,"wrong broken part")
 	p.sailing_seconds=152.125
 	go("quick_save")
@@ -112,7 +111,7 @@ func dragon(first_target:int):
 	expect(p.fight.save_data()==halfway,"replay changed draws, phase or boss attack")
 	expect(memory[p.SETTINGS]==ledger,"duplicate unlock or entry in logbook")
 	var forged=Slots.snapshot(p)
-	forged.fight.rules=7
+	forged.fight.rules=6
 	expect(Slots.decode(p,forged).is_empty(),"mixed voyage and encounter rules")
 
 func dragon_action(code:String):

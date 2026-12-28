@@ -2,13 +2,13 @@ extends SceneTree
 ## Exercise Main's real JSON, rename, recovery and quit code. A second Godot
 ## process writes the first set of saves and shuts down through Main._quit_game.
 ## Both processes redirect every profile path to one new, empty .work directory.
-const Bookmark=preload("res://tests/route_bookmark.gd")
+const Bookmark=preload("res://tests/save_encounter.gd")
 const Slots=preload("res://scripts/save_slots.gd")
 const SCRIPT="res://tests/save_slots_test.gd"
-const HAND=["3_02","3_49","3_70+","3_50+","3_71"]
+const HAND=["3_42+","3_42+","3_22+","3_40+","3_22+"]
 const SAVED_MOVES=[8,5,5,3,8]
 
-class Post extends "res://tests/archived_post.gd":
+class Post extends "res://scripts/main.gd":
 	var folder:String
 	func _profile_path(path:String)->String:
 		return folder.path_join(path.get_file())
@@ -74,16 +74,16 @@ func _seconds(n:int)->float:
 	return 1234.125+n*.5
 
 func _reference()->bool:
-	var scene=Bookmark.open("K3.8")
-	if not check(not scene.is_empty(),"missing K3.8 itinerary"):return false
-	keys=Bookmark.Review.STANDARD["K 3.8"][0]
+	var scene=Bookmark.start()
+	if not check(not scene.is_empty(),"missing dragon itinerary"):return false
+	keys=">cddcegggiiiggccdaaaa.aa"
 	for n in 19:
 		if n>0 and not check(Bookmark.move(scene.fight,keys[n-1]),"reference move "+str(n)):return false
 		expected[n]={"voyage":scene.voyage.save_data(),"fight":scene.fight.save_data(),"seconds":_seconds(n)}
-	check(expected[0].fight.hand==HAND and expected[0].fight.hp==63 and expected[0].fight.foe_hp==372,"K3.8 opening")
-	check(expected[1].fight.target==2 and expected[5].fight.energy==5 and expected[5].fight.energy_capacity==7,"target and energy peak")
-	check(expected[3].fight.energy==3 and expected[3].fight.energy_capacity==4,"legacy opening bonus")
-	check(expected[17].fight.energy==0 and expected[18].fight.energy==3,"end and start of turn")
+	check(expected[0].fight.hand==HAND and expected[0].fight.hp==57 and expected[0].fight.foe_hp==343,"dragon opening")
+	check(expected[1].fight.target==2 and expected[5].fight.energy==5 and expected[5].fight.energy_capacity==5,"target and energy peak")
+	check(expected[3].fight.energy==3 and expected[3].fight.energy_capacity==3,"no opening bonus")
+	check(expected[17].fight.energy==9 and expected[18].fight.energy==8,"peak and spend")
 	return faults==0
 
 func _same(world:Dictionary,n:int,label:String):
@@ -107,7 +107,7 @@ func _slot(index:int,n:int,backup:bool=false):
 	var e=saved.entry
 	var label="slot %d at move %d"%[index,n]
 	if not check(not e.empty and not e.broken and e.previous==backup,label+" source"):return
-	check(e.hero==3 and e.chapter==3 and e.station==8 and e.seed==157 and e.title=="天海龙",label+" identity")
+	check(e.hero==3 and e.chapter==3 and e.station==10 and e.seed==29815 and e.title=="天海龙",label+" identity")
 	check(e.hp==expected[n].fight.hp and e.turn==expected[n].fight.turn,label+" preview")
 	_same(saved.world,n,label)
 
@@ -117,11 +117,9 @@ func _move(n:int):
 	if code in "0<>":_go("aim","0<>".find(code))
 	elif code==".":
 		_go("end")
-	elif code in "123":
-		_go("ability")
-		_go("art",int(code)-1)
+	elif code=="1":_go("ability")
 	else:
-		var index=Bookmark.Review.HAND.find(code)
+		var index=Bookmark.HAND.find(code)
 		_go("hand",index)
 		_go("play",index)
 	if n<=18:_live(n,"move "+str(n))
@@ -148,7 +146,7 @@ func _writer():
 	check(not app._can_continue,"clean start")
 	app._record.rank_clears={"3":3} # A fourth-rank profile for the K archive.
 	app.save_settings()
-	var scene=Bookmark.open("K3.8")
+	var scene=Bookmark.start()
 	app.screen="run"
 	app.v=scene.voyage
 	app.fight=scene.fight
@@ -330,9 +328,9 @@ func _closure():
 		_move(n)
 		if faults:return
 	if app.modal=="receipt":_go("back")
-	if not check(app.v.info().kind=="letter","K3.8 final letter"):return
+	if not check(app.v.info().kind=="letter","dragon final letter"):return
 	_go("choose",0)
-	check(app.v.d.stage=="ending" and app.v.info().won,"authored K ending")
+	check(app.v.d.stage=="ending" and app.v.info().won,"fixture ending")
 	_go("finish")
 	_no_resume("ending")
 	_load(1,5)
@@ -406,5 +404,5 @@ func _run():
 	else:
 		for file in DirAccess.get_files_at(folder):DirAccess.remove_absolute(folder.path_join(file))
 		check(DirAccess.remove_absolute(folder)==OK,"clean test directory")
-	print("Save slots | K3.8 | ",checks," checks in reader, ",faults," failures")
+	print("Save slots | dragon | ",checks," checks in reader, ",faults," failures")
 	quit(int(faults!=0))

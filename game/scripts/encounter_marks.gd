@@ -10,19 +10,18 @@ const TEXT={
 	"clog":"下轮少抽1张，改拿湿信。凑齐三色洗去湿信并补抽。",
 	"burn":"标记牌留到收手就会烧毁，本战不能再用。"
 }
-const SINGE=12
 
 static func can_touch(s:Dictionary,i:int)->bool:
 	return i>=0 and i<s.hand.size() and s.hand[i]!=Wet and s.get("sealed",-1)!=i
 
 static func reason(s:Dictionary,i:int)->String:
 	if i<0 or i>=s.hand.size():return ""
-	if s.hand[i]==Wet:return "湿信不能出或寄。集齐三色可洗去，补抽1张。"
-	if s.get("sealed",-1)==i:return "这张牌已锁，不能出或寄。集齐一组邮戳即可解锁。"
+	if s.hand[i]==Wet:return "湿信不能打出。集齐三色可洗去，补抽1张。"
+	if s.get("sealed",-1)==i:return "这张牌已锁，不能打出。集齐一组邮戳即可解锁。"
 	return ""
 
 # Keep the exact physical copy marked across a play, a move to the top,
-# an art and a mailing. A second copy with the same id must never inherit it.
+# a skill and a discard. A second copy with the same id must never inherit it.
 static func take(s:Dictionary,index:int)->String:
 	for key in ["kindled","sealed"]:
 		var slot=s.get(key,-1)
@@ -69,8 +68,6 @@ static func current(s:Dictionary,book,projected:Dictionary)->Dictionary:
 	order.effect=TEXT[order.kind]
 	if order.kind=="burn":
 		if not s.has("kindled"):order.met=true
-		elif s.sent=="" and (s.base_enemy<15 or s.difficulty==5):
-			order.effect+="寄走可反灼主敌，造成12点穿盾伤害。"
 	order.answered=order.met or (not order.pending and not projected.get("ended",false))
 	return order
 
@@ -119,8 +116,9 @@ static func valid(d:Dictionary,book)->bool:
 	if not mark is Dictionary or (not active and not mark.is_empty()):return false
 	var source=Orders.ROSTER.get(d.enemy,["","",""])
 	if not mark.is_empty():
-		if not mark.get("kind") is String or mark.kind!=source[1] or mark.get("label")!=source[2]:return false
+		if not mark.get("kind") is String or mark.kind!=source[1] or mark.get("label") not in [Orders.KEYWORDS.get(source[1],""),source[2]]:return false
 		if not mark.get("landed") is bool or not mark.get("label") is String or not mark.get("kind") in TEXT:return false
+	if not mark.is_empty():mark.label=Orders.KEYWORDS[mark.kind]
 	if not d.get("singed",[]).is_empty() and source[1]!="burn":return false
 	if d.last_attack.has("burned"):
 		var slot=d.last_attack.burned

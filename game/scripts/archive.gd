@@ -396,7 +396,7 @@ func relic_page_size(p)->int:
 	return 6 if p.portrait else 8
 
 func _catalog_relics(p)->Array:
-	var items=range(Reliquary.Gifts.LIMIT)
+	var items=Reliquary.catalogue().filter(func(id):return id<Reliquary.Gifts.LIMIT)
 	# 沿途朋友送来的物件，收到才装订。不替未曾相遇的人留空页。
 	for id in range(Reliquary.Gifts.LIMIT,Words.RELICS):
 		if p.relic_open(id):items.append(id)
@@ -699,7 +699,7 @@ func _overlay_header(p,r:Rect2,title:String,hero:int=-1):
 		_rule(p,Rect2(cx+160,r.position.y+49,271,10),Color(BRASS,.65))
 
 const NOTE_PICTURES=["鲸落邮局 · 夜航","阿翎的燕尾斩","刃、潮、星","阿翎、钟伯、砚璃、橘九","钟伯的破晓铁舟","折帆集","无昼钟庭","鲸骨星海 · 星骨鲸","柜台上的鲸印","碎镜伶人、白面武生、灯水母","阿翎的出征鼓","阿翎的一声笛"]
-const NOTE_TOPICS=["出海","出牌","集戳","战技","寄信","选牌","海图","来信","存档","瞄准","能力","留手"]
+const NOTE_TOPICS=["出海","出牌","集戳","战技","手牌","选牌","海图","来信","存档","瞄准","能力","留手"]
 
 func _notes_index(p,r:Rect2):
 	var tall=p.portrait
@@ -784,10 +784,16 @@ func _help(p,r:Rect2):
 	p.wrap(Rect2(left,y+106,ww,rect.end.y-y-142),copy,31 if tall else 26,DARK)
 	_pager(p,r.end.y-69,j,MANUAL.size(),"overlay_page",r.get_center().x)
 
+const PILE_NAMES={"draw_pile":"抽牌堆","discard_pile":"弃牌堆","played_pile":"本轮打出","removed_pile":"本战移除"}
+
+func deck_contents(p)->Array:
+	if p.modal in PILE_NAMES:return p.fight.pile(p.modal)
+	return p.v.d.deck
+
 func _deck(p,r:Rect2):
 	p.cards.terms.clear_layer()
 	var tall=p.portrait
-	var deck=p.v.d.deck
+	var deck=deck_contents(p)
 	var per=9 if tall else 10
 	var cols=3 if tall else 5
 	var h=351 if tall else 254
@@ -798,8 +804,13 @@ func _deck(p,r:Rect2):
 	var y=r.position.y+103
 	var count=mini(per,deck.size()-page*per)
 	var navigation=[["信物 "+str(p.v.d.relics.size()),"owned"]]
-	if p.v.d.stage=="battle": navigation.append(["状态","buffs"])
-	var stride=202 if tall else 178
+	if p.modal in PILE_NAMES:
+		navigation=[]
+		for key in PILE_NAMES:navigation.append([PILE_NAMES[key]+" "+str(p.fight.pile(key).size()),key])
+	else:
+		navigation.append(["成长","growth"])
+		if p.v.d.stage=="battle": navigation.append(["状态","buffs"])
+	var stride=202 if tall else (213 if p.modal in PILE_NAMES else 178)
 	var left=cx-navigation.size()*stride*.5
 	for i in navigation.size():
 		var target=Rect2(left+i*stride+4,y,stride-8,72 if tall else 58)
@@ -816,7 +827,10 @@ func _deck(p,r:Rect2):
 		var card=Rect2(x+(j%cols)*(w+gap),start_y+row*(h+17),w,h)
 		p.cards.paint(p,deck[n],card,false,false,p.hover(card))
 		p.hit(card,"my_card",n)
-	if deck.is_empty():p.txt(r,"邮袋空了",28,SILVER)
+	if deck.is_empty():p.txt(r,"这里暂时没有牌",28,SILVER)
+	if p.modal in PILE_NAMES:
+		var note={"draw_pile":"按牌面归类，不显示抽取顺序","discard_pile":"抽牌堆用完时，洗回这些牌","played_pile":"轮末才进入弃牌堆，收回的牌会回到手中","removed_pile":"这些牌本战不会再抽到"}[p.modal]
+		p.txt(Rect2(r.position.x+28,r.end.y-81,449,45),note,20,SILVER,0)
 	_pager(p,r.end.y-64,page,ceili(deck.size()/float(per)),"overlay_page",cx)
 	if not deck.is_empty():p.cards.terms.peek(p,91)
 
@@ -901,11 +915,55 @@ func _relic_detail(p,r:Rect2):
 	p.wrap(story,"「"+note+"」",24,PENCIL,1)
 	p.relic_terms.explain(p,copy,item.text,column)
 
+func _growth(p,r:Rect2):
+	var d=p.v.d
+	var rect=r.grow_individual(-50,-117,-50,-60)
+	_paper(p,rect,false,1)
+	var x=rect.position.x+65
+	var w=rect.size.x-130
+	var y=rect.position.y+27
+	var hero=p.book.hero(d.hero)
+	p.brush(Rect2(x,y,w,68),hero.name+"  ·  "+hero.title,43,WINE,0)
+	var rows=[["天赋",hero.passive],["战技",p.book.art(d.hero).name+"  ·  "+p.book.art(d.hero).text]]
+	for stage in 2:
+		var choice=d.get(["talent","awakening"][stage],-1)
+		var words="尚未选择"
+		if choice in [0,1]:
+			var gift=p.book.talent(d.hero,stage+1,choice)
+			words=gift.name+"  ·  "+gift.text
+		rows.append([["领悟","觉醒"][stage],words])
+	for i in 4:
+		var band=Rect2(x,y+88+i*119,w,104)
+		p.line(band.position,Vector2(band.end.x,band.position.y),Color(WINE,.24),1.5)
+		p.txt(Rect2(band.position,Vector2(125,100)),rows[i][0],31,WINE,0,true)
+		p.wrap(band.grow_individual(-137,-6,0,-6),rows[i][1],26,DARK,0)
+
 func _list(p,r:Rect2,is_log:bool):
 	var tall=p.portrait
 	var state={} if is_log else p.fight.view()
 	var entries=p.v.d.journal.duplicate() if is_log else state.buffs.duplicate()
 	if is_log:entries.reverse()
+	else:
+		var d=p.v.d
+		var own=p.book.hero(d.hero)
+		var skill=p.fight.ability_info()
+		var start=[own.name+" · "+state.resource+"  "+state.status, "天赋 · "+own.passive,
+			skill.title+" · "+skill.detail+("（"+skill.summary+"）" if state.art_used else "")]
+		if d.hero==2 and p.fight.s.resource>0:
+			start.append("轮末墨伤 · "+str(p.fight.s.resource+(6 if state.awakening==1 else 0))+"点穿盾伤害。")
+		for tier in 2:
+			var choice=d.get(["talent","awakening"][tier],-1)
+			if choice in [0,1]:
+				var talent=p.book.talent(d.hero,tier+1,choice)
+				start.append(["领悟","觉醒"][tier]+" · "+talent.name+"  "+talent.text)
+		for power in state.powers:start.append("能力 · "+power.name+"  "+power.text)
+		for effect in preload("res://scripts/condition_icons.gd").collect(state,p.book):
+			if effect.id<preload("res://scripts/condition_icons.gd").OPEN:start.append(effect.name+" · "+effect.text)
+		for extra in entries:
+			var key=extra.get_slice(" · ",0)
+			if key in ["易伤","虚弱","锁牌","湿信","已烧毁","墨潮","落墨"]:continue
+			if not start.any(func(line):return line.begins_with(key+" · ")):start.append(extra)
+		entries=start
 	var per=(13 if tall else 9) if is_log else (9 if tall else 7)
 	var page=_page_index(p.overlay_page,entries.size(),per)
 	var rect=r.grow_individual(-42,-112,-42,-118)
@@ -1009,27 +1067,6 @@ func _licenses(p,r:Rect2):
 	p.box(body,Color("081521de"),BRASS,8,1.5)
 	p.notices.display(p,body.grow(-23),index)
 
-func _enclosed_card(p,sheet:Rect2):
-	# A last look at the exact card being set aside, including its upgrade.
-	var card=p.book.card(p.fight.s.hand[p.selected])
-	var origin=sheet.position
-	var photo=Rect2(origin+Vector2(26,23),Vector2(187,112))
-	p.card_art(photo,card.hero,int(card.art))
-	_trim_photo(p,photo)
-	p.brush(Rect2(origin+Vector2(18,138),Vector2(203,53)),card.name,36,WINE)
-	var seam=origin+Vector2(233,18)
-	p.draw_dashed_line(seam,seam+Vector2(0,168),Color(PENCIL,.5),1.6,7)
-	var x=origin.x+258
-	var w=sheet.size.x-280
-	p.brush(Rect2(x,origin.y+12,w,53),"本战",34,WINE,0)
-	var note="不盖戳，能力不生效" if card.kind=="power" else "不盖戳，不触发牌效"
-	if p.fight.s.get("kindled",-1)==p.selected:note="回火 · 穿盾12伤"
-	p.txt(Rect2(x+108,origin.y+16,w-108,44),note,23,WINE,2)
-	p.txt(Rect2(x,origin.y+62,w,36),"花 1 能，得 3 盾，移出此牌",27,DARK,0)
-	p.line(Vector2(x,origin.y+106),Vector2(x+w,origin.y+106),Color(PENCIL,.33),1.3)
-	p.brush(Rect2(x,origin.y+108,w,49),"下一战",34,JADE,0)
-	p.txt(Rect2(x,origin.y+153,w,37),"起手收到它，首轮多 1 能",27,DARK,0)
-
 func _confirm(p,name:String,r:Rect2):
 	var sheet=r.grow_individual(-38,-113,-38,-163)
 	_paper(p,sheet)
@@ -1038,12 +1075,9 @@ func _confirm(p,name:String,r:Rect2):
 		var enemy=p.book.enemy(int(p._checkpoint.fight.enemy)).name
 		description="重新挑战「"+enemy+"」，恢复到开战时的生命和手牌。\n本场进度将被覆盖。快速存档和手动存档不变。"
 	if name=="abandon":description="放弃本局将删除自动存档。\n快速存档、手动存档和已收集的邮戳保留。"
-	if name=="send" and p.selected in range(p.fight.s.hand.size()):
-		_enclosed_card(p,sheet)
-	else:
-		p.wrap(sheet.grow_individual(-40,-25,-40,-25),description,28,DARK,1)
-	var label={"retry":"从头再战","send":"确认寄信","replace":"开启新航程","abandon":"确认放弃"}[name]
-	var action={"retry":"confirm_retry","send":"confirm_mail","replace":"confirm_start","abandon":"retire"}[name]
+	p.wrap(sheet.grow_individual(-40,-25,-40,-25),description,28,DARK,1)
+	var label={"retry":"从头再战","replace":"开启新航程","abandon":"确认放弃"}[name]
+	var action={"retry":"confirm_retry","replace":"confirm_start","abandon":"retire"}[name]
 	var cx=r.get_center().x
 	_tool(p,Rect2(cx-308,r.end.y-129,288,82),"取消","back")
 	_tool(p,Rect2(cx+20,r.end.y-129,288,82),label,action,-1,"red" if name=="abandon" else "gold")
@@ -1052,7 +1086,7 @@ func folio_bounds(p)->Rect2:
 	return Rect2(40,68,820,1464) if p.portrait else Rect2(97,35,1406,830)
 
 func overlay(p,name:String):
-	var large=name in ["help","card","deck","journal","owned","relic_detail","buffs","licenses"]
+	var large=name in PILE_NAMES or name in ["growth","help","card","deck","journal","owned","relic_detail","buffs","licenses"]
 	var tall=p.portrait
 	var bounds=folio_bounds(p)
 	if not large:
@@ -1061,24 +1095,26 @@ func overlay(p,name:String):
 	var title={
 		"video":"分辨率","pause":"暂停航行","help":"玩法手册" if p.overlay_index!=-2 else "手册目录","options":"设置","replace":"重新启程？","licenses":"制作与许可",
 		"retry":"重打这一场？","abandon":"放弃本次投递？","card":"卡牌详情","deck":"本局牌组","journal":"航行日志",
-		"owned":"随身信物","relic_detail":"信物详情","send":"寄给下一场战斗","buffs":"本战状态","port":"航线预览"
+		"owned":"随身信物","relic_detail":"信物详情","growth":"本局成长","buffs":"本战状态","port":"航线预览"
 	}.get(name,"鲸落邮局")
 	var hero=-1
 	if name=="card":hero=p.book.card(p.cat_item).hero
 	elif name in ["deck","owned","buffs"]:hero=int(p.v.d.get("hero",-1))
+	if name in PILE_NAMES:title=PILE_NAMES[name]+"  ·  "+str(deck_contents(p).size())+"张"
 	if hero>=0 and name=="deck":title=p.book.hero(hero).name+"  ·  牌组"
 	_overlay_header(p,bounds,title,hero)
 	match name:
 		"help": _help(p,bounds)
 		"licenses":_licenses(p,bounds)
 		"card": _compare(p,bounds)
-		"deck": _deck(p,bounds)
+		"deck","draw_pile","discard_pile","played_pile","removed_pile": _deck(p,bounds)
+		"growth": _growth(p,bounds)
 		"journal": _list(p,bounds,true)
 		"buffs": _list(p,bounds,false)
 		"relic_detail": _relic_detail(p,bounds)
 		"owned": _relics(p,p.v.d.relics,true)
 		"port": _port(p,bounds)
-		"send","replace","abandon","retry": _confirm(p,name,bounds)
+		"replace","abandon","retry": _confirm(p,name,bounds)
 		"video":p.video.paint(p,self,bounds)
 		"pause","options": _settings(p,name,bounds)
 

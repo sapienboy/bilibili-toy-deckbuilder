@@ -82,6 +82,8 @@ var _tint=Color.WHITE
 var _pulse=0.0
 var _selection=0.0
 var _lighting={}
+var _fade=1.
+var _turn=Transform2D.IDENTITY
 var _landing=preload("res://scripts/cast_ground.gd").new()
 var arrivals=preload("res://scripts/arrivals.gd").new()
 var _visitor={}
@@ -155,6 +157,7 @@ func draw_polygon(points:PackedVector2Array,colours:PackedColorArray,uv:PackedVe
 		var inward=clampf(f.x if _hero_side else 1.0-f.x,0,1)
 		var light=_outer.lerp(_upper,inward).lerp(_lower,clampf(f.y,0,1)*.79)
 		var tone=colours[0] if colours.size()==1 else colours[j]
+		tone.a*=_fade
 		values.append(tone*light)
 		rim.append(tone*Color(_tint,(.16+.26*inward+.22*_pulse)*(1-f.y*.43)))
 	var width=clampf(_bounds.size.x*.008,1.1,3.1)
@@ -201,10 +204,10 @@ func _open(p,r:Rect2,left:bool,map_id:int,around_art:Transform2D,hit:float,cast:
 	_body_pass=null
 	var stage=p.get("hd")
 	if stage!=null and stage.actors.start(r,left,hit,cast,_selection):_body_pass=stage.actors
-	_camera(p,around_art)
+	_camera(p,_turn*around_art)
 
 func finish_ink():
-	if _body_pass!=null and _body_pass.flush(_canvas):
+	if _body_pass!=null and _body_pass.flush(_canvas,_fade):
 		_body_pass=null
 		_camera(_canvas,_joint)
 
@@ -217,6 +220,8 @@ func _close(p):
 	_body_pass=null
 	p.draw_set_transform(p.offset,0,Vector2.ONE*p.zoom)
 	_canvas=null
+	_fade=1.
+	_turn=Transform2D.IDENTITY
 
 # Sample both sides at fixed instants on the same rigid rigs that are
 # about to be painted. No frame buffers and no mutable trail history.
@@ -287,7 +292,7 @@ func _section(p,tex:Texture2D,box:Rect2,who:int,index:int,joint:Transform2D):
 			uv.append((frame.position+q*frame.size)/tex.get_size())
 		_plates[key]=[points,uv]
 	var plane=_plates[key]
-	_camera(p,joint)
+	_camera(p,_turn*joint)
 	var fit=Transform2D(0.,box.size,0.,box.position)
 	draw_polygon(fit*plane[0],PackedColorArray([Color.WHITE]),plane[1],tex)
 
@@ -348,7 +353,7 @@ func _hero_front(p,r:Rect2,hero:int,t:float,joints:Dictionary):
 	var pulse=.49+.26*cos(BREATH[hero]*t)
 	var cast=_pulse
 	var swing=joints.beat.x*.22-joints.beat.y*.45+joints.beat.z*.19+joints.beat.w*.31
-	_camera(p,joints.tool)
+	_camera(p,_turn*joints.tool)
 	match hero:
 		0:
 			var guard=_mark(r,206,133)
@@ -359,7 +364,7 @@ func _hero_front(p,r:Rect2,hero:int,t:float,joints:Dictionary):
 			p.line(guard,edge,Color(WHITE,.14+.42*cast),2.3*z)
 			_glow(p,edge,19*z,SUN,.24+cast*.58)
 			_twinkle(p,at,14*z,SUN,sin(pos*PI)*blaze,-.47)
-			_camera(p,joints.root)
+			_camera(p,_turn*joints.root)
 			_glow(p,_mark(r,126,171),7*z,FLARE,.48*pulse)
 			var ring=_mark(r,127,177)
 			Props.bob(p,ring,17*z,-.42+.24*sin(t*4.3)+swing,z,Props.RUST)
@@ -374,7 +379,7 @@ func _hero_front(p,r:Rect2,hero:int,t:float,joints:Dictionary):
 				p.line(pos,pos+Vector2.from_angle(angle)*z*3.1,Color(WHITE,.76),1.1)
 			_twinkle(p,hub-Vector2(3,4)*z,10*z,SUN,.39+pulse*.32)
 			_glow(p,_mark(r,90,58),19*z,AQUA,.26+pulse*.23)
-			_camera(p,joints.lantern)
+			_camera(p,_turn*joints.lantern)
 			var eye=_mark(r,42,177)
 			_glow(p,eye,27*z,SUN,.15+pulse*.36)
 			_twinkle(p,eye,7*z,WHITE,.15+pulse*.59,-.31)
@@ -396,12 +401,12 @@ func _hero_front(p,r:Rect2,hero:int,t:float,joints:Dictionary):
 				var life=fposmod(.56*t+.333*j,1)
 				var pos=tip+Vector2(12+18*life,51*life*life)*z
 				p.dot(pos,3.6*z*(1.0-life),Color("#ffb52cd8"))
-			_camera(p,joints.root)
+			_camera(p,_turn*joints.root)
 			var at=_mark(r,155,194)
 			_twinkle(p,at,13*z,SUN,pulse)
 			for j in [-1,1]:
 				p.draw_arc(at,(11+4*pulse)*z,(-.81 if j==1 else 2.33),(.81 if j==1 else 3.95),9,Color(SUN,.15+.43*pulse),1.65,true)
-			_camera(p,joints.upper)
+			_camera(p,_turn*joints.upper)
 			var cord=_mark(r,118,95)
 			Props.bob(p,cord,20*z,-.18+.31*sin(t*3.3)+swing,z*.93,Color("#c66b27"))
 
@@ -410,8 +415,10 @@ func hero(p,s:Dictionary,poses:Dictionary,map_id:int):
 	var i=int(s.hero)
 	var time=float(p.t) if p._motion else .78
 	var joints=poses.player
+	_fade=joints.get("exit_alpha",1.)
+	_turn=joints.get("exit_turn",Transform2D.IDENTITY)
 	_open(p,r,true,map_id,joints.upper,poses.drive.x,poses.drive.z)
-	_hero_back(p,r,i,time-.124*joints.beat.x+.19*joints.beat.y)
+	if _fade>.72:_hero_back(p,r,i,time-.124*joints.beat.x+.19*joints.beat.y)
 	var tex=_tex("heroes")
 	if tex!=null:
 		var size=tex.get_size()*.5
@@ -433,7 +440,7 @@ func hero(p,s:Dictionary,poses:Dictionary,map_id:int):
 			elif i==1:_section(p,tex,box,i,2,joints.lantern)
 	else:p.hero_art(r,i)
 	finish_ink()
-	_hero_front(p,r,i,time,joints)
+	if _fade>.72:_hero_front(p,r,i,time,joints)
 	_close(p)
 
 func _flurry(p,r:Rect2,id:int,t:float,elite:bool):
@@ -466,15 +473,17 @@ func _flurry(p,r:Rect2,id:int,t:float,elite:bool):
 func enemy(p,s:Dictionary,poses:Dictionary,map_id:int,director,boss:bool,elite:bool,strength:float=0.0):
 	var r=poses.b
 	var time=float(p.t) if p._motion else .4
-	_selection=strength
+	_fade=poses.target.get("exit_alpha",1.)
+	_turn=poses.target.get("exit_turn",Transform2D.IDENTITY)
+	_selection=strength if _fade==1. else 0.
 	_open(p,r,false,map_id,poses.target.root,poses.drive.y,poses.drive.w)
-	if p._motion:Props.behind(p,poses.target,int(s.enemy))
+	if p._motion and _fade>.72:Props.behind(p,poses.target,int(s.enemy))
 	if boss:director.actor(p,r,s,poses.drive.w*.73,self)
 	else:
 		p.enemy_art(r,int(s.enemy),self)
 		finish_ink()
-		_flurry(p,r,int(s.enemy),time,elite)
-	if p._motion:
+		if _fade>.72:_flurry(p,r,int(s.enemy),time,elite)
+	if p._motion and _fade>.72:
 		var phase=1 if boss and director.prior_form(p.t) else int(s.phase)
 		Props.front(self,p,poses.target,int(s.enemy),phase)
 	_close(p)

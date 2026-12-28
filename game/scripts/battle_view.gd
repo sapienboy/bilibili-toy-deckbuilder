@@ -48,6 +48,7 @@ const INSTRUMENTS = """
 const CHAPTERS = ["第一章", "第二章", "第三章"]
 const REGIONS = ["回信港", "折帆集", "倒悬戏台", "无昼钟庭", "鲸骨星海", "归墟龙门"]
 
+var departures=preload("res://scripts/farewell.gd").new()
 var _events = []
 var figures=preload("res://scripts/hit_figures.gd").new()
 var sheets=preload("res://scripts/hand_motion.gd").new()
@@ -74,6 +75,8 @@ var _waiting_entry=false
 var _skip_deal=false
 var _handoff={}
 var _last_ability={}
+var _forecast={}
+var _ready_cards={}
 var turn_ready=0.
 var _last_fight = -1
 var _printed = {}
@@ -209,7 +212,7 @@ func _header(p, s: Dictionary, map_id: int, boss: bool) -> void:
 	var tint = SAND
 	if has_quest:
 		var required = int(quest.goal)
-		var count = int(not str(s.get("sent","")).is_empty()) if quest.field=="sent" else mini(required,int(s.get(quest.field,0)))
+		var count = mini(required,int(s.get(quest.field,0)))
 		var objective = str(quest.get("objective",quest.get("title","")))
 		progress = "%s   %d/%d" % [objective,count,required]
 		if count>=required: tint = JADE
@@ -275,6 +278,12 @@ func _vitals(p, s: Dictionary, r: Rect2, hero: int, enemy: bool, boss: bool, pen
 	var name = str(p.book.enemy(int(s.enemy)).name if enemy else p.book.hero(hero).name)
 	var aux = str(s.resource) if not enemy else ("精英" if "精英" in str(s.foe_status) else "")
 	var status = str(s.foe_status if enemy else s.status).replace("精英","").strip_edges()
+	if not enemy:
+		var named=PackedStringArray()
+		for i in 2:
+			var choice=s.get(["talent","awakening"][i],-1)
+			if choice in [0,1]:named.append(p.book.talent(hero,i+1,choice).name)
+		if named:status=" · ".join(named)+("  "+status if status!="" else "")
 	if enemy:status="" # Condition icons carry the duration and belong to the correct side.
 	if boss and enemy:
 		aux = "首领 · "+("觉醒" if int(s.phase)>=2 else "初相")
@@ -332,6 +341,7 @@ func _vitals(p, s: Dictionary, r: Rect2, hero: int, enemy: bool, boss: bool, pen
 		var preview="牌顶  "+known.name+" · "+cost
 		status=preview+("    "+status if not status.is_empty() else "")
 	if status!="":
+		if status.length()>20:status=status.left(18)+"…"
 		var width=clampf(status.length()*21+42,112,r.size.x*(.73 if enemy else .965))
 		var anchor_x = (r.end.x-width-10) if enemy else r.position.x+10
 		var active = Rect2(anchor_x,panel.end.y-5,width,35 if tall else 31)
@@ -532,7 +542,7 @@ func _lineup(p,s:Dictionary,hero:Rect2,map_id:int):
 	# A lane retains its original ground shadow and hit box throughout a lunge.
 	# All shadows go down first, so a second rank can never cover the front one.
 	for node in _aim.slots:
-		if not node.live and (_events.is_empty() or not _fx.falling(_events.back(),p.t-_events.back().time,node.i)):continue
+		if not node.live and not departures.visible(p.t,node.i):continue
 		var actor=_aim.actor_state(s,node)
 		var r=node.rect
 		var beats=[]
@@ -543,6 +553,7 @@ func _lineup(p,s:Dictionary,hero:Rect2,map_id:int):
 		var pose=_cast.placement(p,actor,hero,r,beats,true)
 		node.actor=actor
 		pose.target.ground=node.ground
+		departures.dress(pose.target,node.i,p.t)
 		node.pose=pose
 		node.aim=pose.target.body
 		_cast.enemy_shadow(p,actor,pose.b,node.ground,map_id)
@@ -550,7 +561,7 @@ func _lineup(p,s:Dictionary,hero:Rect2,map_id:int):
 	for node in _aim.slots:
 		if not node.has("pose"):continue
 		var elite=_elite(s) and node.i==0
-		if elite:_curtain.elite(p,node.pose.b,int(s.enemy),true)
+		if elite and node.live:_curtain.elite(p,node.pose.b,int(s.enemy),true)
 		_cast.enemy(p,node.actor,node.pose,map_id,_curtain,false,elite,_aim.selected_strength(node.i))
 
 func _entrance(p,s:Dictionary,poses:Dictionary)->Dictionary:
@@ -626,6 +637,8 @@ func _stage(p, s: Dictionary, hero: int, boss: bool, y: float, map_id: int, a: R
 	var poses=_cast.placement(p,staged,a,b,_events)
 	poses.player.ground=hero_floor+kick.y
 	poses.target.ground=foe_floor+kick.y
+	departures.dress(poses.player,-1,p.t)
+	if not _aim.group:departures.dress(poses.target,0,p.t)
 	_actor_pose=poses
 	a=poses.a
 	b=poses.b
@@ -634,7 +647,7 @@ func _stage(p, s: Dictionary, hero: int, boss: bool, y: float, map_id: int, a: R
 		# Quiet the sunlit building behind the folds without marking a target.
 		_cast._glow(p,b.get_center(),b.size.x*.86,NIGHT,.52)
 	Case.print_plate(p,"sky",hero,a.grow(10),0,Color(Color.WHITE,.43 if hd!=null else .50))
-	if boss:
+	if boss and not poses.target.has("exit_u"):
 		_boss_aura(p,s,b.get_center(),b.size.x*.455)
 		_curtain.second_crown(p,b,staged)
 		if _aim.parts:
@@ -644,7 +657,7 @@ func _stage(p, s: Dictionary, hero: int, boss: bool, y: float, map_id: int, a: R
 					node.aim=poses.target.root*(b.position+b.size*node.mark)
 					node.mark=(node.aim-b.position)/b.size
 			_aim.halo(p,s,_aim.slots[0],b)
-	elif _elite(s) and not _aim.group:
+	elif _elite(s) and not _aim.group and s.foe_hp>0:
 		_curtain.elite(p,b,int(s.enemy))
 	if hd!=null:hd.actors.configure(p,hd,scene,boss,_aim.slots.size() if _aim.group else 1)
 	_cast.hero(p,s,poses,map_id)
@@ -662,6 +675,11 @@ func _stage(p, s: Dictionary, hero: int, boss: bool, y: float, map_id: int, a: R
 		hd.light_path(tracks,arrival)
 		hd.duel.paint(p,hd.cam,scene.grow_individual(wing,0,wing,0),tracks,arrival)
 	if _mot(p):
+		departures.motes(p,poses.player,-1)
+		if _aim.group:
+			for node in _aim.slots:
+				if node.has("pose"):departures.motes(p,node.pose.target,node.i)
+		else:departures.motes(p,poses.target,0)
 		for i in range(maxi(0,_events.size()-3),_events.size()):
 			var event=_events[i]
 			_fx.paint_targeted(p,event,float(p.t)-float(event.time),a.get_center(),b.get_center(),_aim,poses)
@@ -779,7 +797,7 @@ func _pile(p,s:Dictionary,draw:bool):
 		p.box(back,DEEP,Color(tint,.55+i*.19),2.,1.4)
 	p.diamond(c+Vector2(2,-1),3.1,tint)
 	p.txt(Rect2(r.position+Vector2(34,0),Vector2(68,40)),("抽 " if draw else "弃 ")+str(s.draw if draw else s.discard),22,tint,1)
-	p.hit(r,"deck")
+	p.hit(r,"draw_pile" if draw else "discard_pile")
 
 func _ability(p,s:Dictionary,info:Dictionary,r:Rect2) -> void:
 	# A brass-edged railway ticket remains readable and interactive after use.
@@ -791,16 +809,6 @@ func _ability(p,s:Dictionary,info:Dictionary,r:Rect2) -> void:
 	var title = str(info.get("title","战技"))
 	var summary = str(info.get("summary",s.resource))
 	var hero = int(s.get("hero",p.v.d.hero))
-	# Do not reprint the active gauge from beside the courier's name.
-	# Cargo, dream age and other values not on the gauge are retained.
-	var parts=summary.split(" · ")
-	if parts.size()==2:
-		var repeated=str(s.resource).replace(" ","")
-		if hero==3:repeated=repeated.trim_prefix("铃").get_slice("/",0)+"铃"
-		if repeated==parts[0]:summary=parts[1]
-		elif repeated==parts[1]:summary="本轮已用" if parts[0]=="已用" else parts[0]
-	if hero==3 and s.hand.size()>=p.book.HAND_LIMIT and summary.begins_with("零费"):
-		summary="手牌已满"
 	var over = p.t>=turn_ready and p.hover(r)
 	var lit = over or ready
 	var tint = Color.WHITE if lit else Color("#c7c5bb")
@@ -821,77 +829,44 @@ func _ability(p,s:Dictionary,info:Dictionary,r:Rect2) -> void:
 	p.txt(Rect2(at.x+gap,r.position.y+r.size.y*.12,arrow.x-at.x-2*gap+1.,r.size.y*.38),title,27 if p.get("pocket")==true else 25,PARCHMENT,1,true)
 	p.txt(Rect2(r.position.x+16,r.get_center().y,r.size.x-32,r.size.y*.345),summary,23 if p.portrait else 21,metal)
 	p.hit(r,"ability",-1,str(s.outcome).is_empty())
+	if over and p.modal=="" and not p.lifting:
+		var info_box=Rect2(24,top_for_skill(p),393,132)
+		p.box(info_box,Color("091726f7"),Color(SAND,.8),11,1.6)
+		p.txt(Rect2(info_box.position+Vector2(17,7),Vector2(360,35)),title+"  ·  Q  每轮一次",23,SAND,0,true)
+		p.wrap(info_box.grow_individual(-17,-47,-15,-10),info.get("detail",""),22,PARCHMENT,0)
 
-func _message(s:Dictionary,fight,pick:int,selected:Dictionary)->String:
-	# The action rail reports a combo, a resolved move, or useful preview
-	# differences. The full rule remains on the card; the enemy owns its intent.
-	var text=str(s.log).strip_edges()
-	var target=""
-	if pick<0 and text.begins_with("瞄准「"):return ""
-	if pick>=0:
-		if selected.is_empty() or int(selected.cost)>int(s.energy):return ""
-		text=str(fight.preview(pick)).strip_edges()
-		if text==selected.name or text==selected.text:return ""
-		var targets=s.get("targets",[])
-		var slot=int(s.get("target",0))
-		if slot>=0 and slot<targets.size():target=targets[slot].name
-	var visible=PackedStringArray()
-	for part in text.split(" · ",false):
-		if "预计" in part or "失血" in part or "无伤" in part or "不会受伤" in part:continue
-		if pick>=0:
-			# The cursor identifies the target. A shield gain under the name
-			# of a boss looks like a shield awarded to the boss.
-			if part==target:continue
-			if part.begins_with("盾+") and str(selected.text).begins_with(part.substr(2)+"盾"):continue
-			if part.begins_with("伤") and str(selected.text).begins_with(part.substr(1)+"伤"):continue
-		if visible.has(part):continue
-		visible.append(part)
-	return "  ·  ".join(visible)
+func top_for_skill(p)->float:
+	return 685. if p.portrait else 450.
 
-func mail_zone(p)->Rect2:
-	# The portrait tab has a little more finger room in the gaps between
-	# the two levers. Coordinates are in the same canvas space as finger_pos.
-	if p.portrait:
-		var space=p.w-51.
-		return Rect2(23.+space*.39,p.h-124.,space*.29,90.).grow_individual(7.,13.,7.,13.)
-	return Rect2(p.w-207.,(637.+p.h)*.5-112.,185.,60.)
+func _message(s:Dictionary,fight,pick:int,_selected:Dictionary)->String:
+	if pick<0:return "" if str(s.log).begins_with("瞄准") else s.log
+	if not fight.has_method("outlook") or _forecast.get("damage",0)>0 or _forecast.get("shield",0)>0:return ""
+	return fight.preview_on(pick,_aim.focus)
 
-func _mail(p, s: Dictionary, pick: int) -> void:
-	var zone=mail_zone(p)
-	var r=zone.grow_individual(-7.,-13.,-7.,-13.) if p.portrait else zone
-	var sent = str(s.get("sent",""))
-	var arrived = str(s.get("delivered",""))
-	var permitted = bool(s.get("can_mail",false)) and (pick<0 or _available(s,pick))
-	var dragging = permitted and pick>=0 and p.get("lifting")==true
-	var over = permitted and p.t>=turn_ready and (zone.has_point(p.finger_pos) if dragging else p.hover(zone))
-	var label = "寄信 · 1能"
-	if not sent.is_empty():
-		label="已寄 "+str(p.book.card(sent).name)
-	elif s.get("last_battle",_is_boss(p,int(s.enemy)) and _base(p,s) in [15,16]):
-		label="末战不可寄信"
-	elif dragging and not over:
-		label="拖到这里寄信"
-	elif pick<0 and not arrived.is_empty() and not permitted:
-		label="收到 "+str(p.book.card(arrived).name)
-	if not permitted:
-		var paper=Color("dbc5a3") if p.get("pocket")==true else Color(COPPER,.71 if not sent.is_empty() else .59)
-		var mid=r.get_center()
-		var font=27 if p.get("pocket")==true else 21
-		var label_width=minf(p._width(label,font),r.size.x-51.)
-		p.icon_mail(mid-Vector2(label_width*.5+7.,0.),25. if p.portrait else 22.,paper)
-		p.txt(Rect2(mid.x-label_width*.5+15,mid.y-r.size.y*.5,label_width+1,r.size.y),label,font,paper,1)
-		return
-	var face = r
-	if over: face.position.y-=3
-	if dragging:
-		var pulse=.82+.12*sin(p.t*4.) if _mot(p) else .85
-		var rim=JADE if over else SAND
-		_scroll(p,face.grow(3),Color(rim,.25 if over else .08),Color(rim,1. if over else pulse),10.)
-	_fixture(p,"letter",face,0,Color(1.06,1.09,1.06) if over else Color.WHITE)
-	p.icon_mail(face.position+face.size*Vector2(.194,.49),face.size.x*.114,PARCHMENT)
-	var copy = Rect2(face.position+face.size*Vector2(.29,.18),face.size*Vector2(.613,.594))
-	p.txt(copy,label,28 if p.portrait else 23,VARMINE if over else SEPIA,1,true)
-	p.hit(zone,"mail")
+func _readout(p,s:Dictionary,area:Rect2):
+	var data={} if p.lifting else _forecast
+	var tint=JADE if data.get("ready",false) else SAND
+	var title="角色状态  ·  B"
+	var note="查看成长与能力"
+	if not data.is_empty():
+		var name=p.book.enemy(s.enemy).name
+		if _aim.focus in range(s.get("targets",[]).size()):name=s.targets[_aim.focus].name
+		if data.get("damage",0)>0:
+			title="%s  ·  %d伤"%[name,data.damage]
+			note="抵挡%d  扣血%d"%[data.armor,data.loss] if data.armor else ("击破" if "击破" in data.text else ("击倒" if "击倒" in data.text else ("条件已满足" if data.ready else "预计伤害")))
+			if data.spill:note+="  转火%d"%data.spill
+		elif data.get("shield",0)>0:
+			title="获得%d点护盾"%data.shield
+			note="额外条件已满足" if data.ready else "本次出牌"
+		else:
+			title="额外条件已满足" if data.get("ready",false) else "角色状态  ·  B"
+			note="查看成长与能力"
+			if not data.has("damage"):note=data.text.get_slice("。",0)
+	var hot=p.hover(area)
+	p.box(area,Color("100f1cbf"),Color(tint,.8 if hot else .33),9,1.5)
+	p.txt(Rect2(area.position+Vector2(4,3),Vector2(area.size.x-8,31)),title,22,tint,1,true)
+	p.txt(Rect2(area.position+Vector2(4,34),Vector2(area.size.x-8,28)),note,18,SOFT,1)
+	p.hit(area,"buffs")
 
 func _end_zone(p)->Rect2:
 	if p.portrait:return Rect2(35.+(p.w-51.)*.68,p.h-132.,(p.w-51.)*.32,106.)
@@ -919,11 +894,11 @@ func _tray(p,s:Dictionary,fight,pick:int,selected:Dictionary,top:float,info:Dict
 			p.txt(stamp_band,"下张"+Post.label(pending),19,ink,1,true)
 			p.hit(stamp_band,"postmark")
 		if not lift_rect.intersects(Rect2(78,top+4,128,40)):p.hit(Rect2(78,top+4,128,40),"postmark")
-		var line=_message(s,fight,pick,selected) if _handoff.is_empty() else ""
+		var line=_message(s,fight,lift_index if lift_index>=0 else pick,selected) if _handoff.is_empty() else ""
 		if pick<0 and _events and p.t<_events.back().get("summary_at",0.):line=""
 		if p.t>=turn_ready and p.hover(_end_zone(p)):
 			line=preload("res://scripts/next_hand.gd").hint(p.book,s)
-		if not line.is_empty() and (lift_index<0 or pick>=0):
+		if not line.is_empty() and not p.lifting:
 			var cap=491. if not pending.is_empty() else 347.
 			var interval=Rect2(cap,top+3,p.w-2*cap,37)
 			if lift_rect.has_area():
@@ -972,7 +947,6 @@ func _controls(p,s:Dictionary,pick:int,selected:Dictionary,top:float,bottom:floa
 		var y=bottom-h-26
 		var space=p.w-51
 		_lever(p,Rect2(11,y,space*.39,h),play_label,"play",1,can_play)
-		_mail(p,s,pick)
 		_lever(p,_end_zone(p),"结束回合","end",2 if not some_legal else 0,live)
 	else:
 		var mid=(top+bottom)*.5
@@ -980,7 +954,7 @@ func _controls(p,s:Dictionary,pick:int,selected:Dictionary,top:float,bottom:floa
 		p.txt(Rect2(22,mid-24,180,30),"能量",21,SAND)
 		_ability(p,s,info,Rect2(13,mid+15,201,91))
 		var x=p.w-215.0
-		_mail(p,s,pick)
+		_readout(p,s,Rect2(x+7,mid-116,190,65))
 		_lever(p,Rect2(x,mid-39,204,76),play_label,"play",1,can_play)
 		_lever(p,_end_zone(p),"结束回合","end",2 if not some_legal else 0,live)
 
@@ -1020,6 +994,13 @@ func _slot(p,s:Dictionary,slot:Dictionary,pick:int,focus:int)->void:
 			p.diamond(at,5,tone)
 	else:
 		p.cards.paint_hand(p,card,visible,i,selected,overdraw and not selected and not hover,hover)
+		if _ready_cards.has(i) and (_ready_cards[i]=="留手" or not overdraw):
+			var light=Color("8dffdb")
+			var pulse=.90+.09*sin(p.t*4.) if _mot(p) else 1.
+			p.box(visible.grow(1.4),Color.TRANSPARENT,Color(light,pulse),12.,2.3)
+			var center_light=visible.position+Vector2(visible.size.x*.5,12.)
+			p.box(Rect2(center_light-Vector2(24,11),Vector2(48,22)),Color("06302f"),light,6,1.4)
+			p.txt(Rect2(center_light-Vector2(24,11),Vector2(48,22)),_ready_cards[i],16,light,1,true)
 	p.set_print_transform(p.offset,0,Vector2.ONE*p.zoom)
 
 # Cards are always printed at the same dimensions, including while dragged.
@@ -1168,13 +1149,11 @@ func feedback(old_view: Dictionary, new_view: Dictionary, action: String, now: f
 		"stamp_index": old_view.stamps.size(),
 		"stance": int(old_view.get("stance",-1))
 	}
-	event["branch"]=index if action=="art" else -1
+	event["branch"]=preload("res://scripts/post_arts.gd").FORM[old_view.hero] if action=="art" else -1
 	_cast.arrivals.skip(now)
 	_waiting_entry=false
 	var slot=index if index>=0 else _cached_index
-	if action=="mail" and slot>=0 and old_view.get("kindled",-1)==slot and event.foe<0:
-		event["return_fire"]=true
-	if action in ["play","mail"] and _origins.has(slot):event["from"]=_origins[slot]
+	if action=="play" and _origins.has(slot):event["from"]=_origins[slot]
 	if action=="play" and slot>=0 and slot<old_view.hand.size():
 		event["played"] = old_view.hand[slot]
 	if old_view.stamps.size() < new_view.stamps.size() and new_view.stamps.size()>0:
@@ -1184,6 +1163,7 @@ func feedback(old_view: Dictionary, new_view: Dictionary, action: String, now: f
 	if event.phase:_curtain.phase(new_view,now,event.counter_time if action=="end" and event.reply>0 else -1.)
 	Gauges.prepare(event,old_view,new_view,contacts)
 	figures.receive(event)
+	departures.receive(event,old_view,new_view,preload("res://scripts/menagerie.gd").boss(int(old_view.enemy)))
 	_schedule_turn(old_view,new_view,event)
 	sheets.changed(old_view,new_view,action,now,slot,_handoff.get("at",-1.),turn_ready)
 	# The action rail includes resolved damage. Do not reveal the total
@@ -1269,12 +1249,6 @@ func _effects(p,s:Dictionary,a:Rect2,b:Rect2,tray_y:float) -> void:
 		var to = _aim.destination(event.target_idx,_actor_pose.get("target",{}).get("body",b.get_center()))
 		var ending = event.action == "end"
 		if _mot(p):
-			if event.action == "mail" and k<0.62:
-				var wrist=_actor_pose.get("player",{}).get("grip",from)
-				_fx.postage(p,event,k,wrist,Vector2(p.w*.51,center.y-36.0))
-				if event.get("return_fire",false):
-					var lead=_aim.destination(0,_actor_pose.get("target",{}).get("body",b.get_center()))
-					p.cards.hazards.postage(p,event,k,wrist,Vector2(p.w*.51,center.y-36.0),lead)
 			if not ending and event.has("played") and k<0.29:
 				var stamp = int(p.book.card(event.played).suit)
 				if event.stance>=0: stamp=event.stance
@@ -1293,8 +1267,6 @@ func _effects(p,s:Dictionary,a:Rect2,b:Rect2,tray_y:float) -> void:
 		if ending and not event.received.is_empty():moment=maxf(moment,event.received.back().at)
 		if event.win or event.lose:
 			_notice(p,s,"已击退" if event.win else "航路中断",center,SAND if event.win else FIRE,(k-moment)/(.99-moment))
-		elif event.action == "mail" and k>=0.42:
-			_notice(p,s,"信已寄出",center,JADE,(k-.42)/.68)
 		elif not str(event.combo).is_empty():
 			_notice(p,s,str(event.combo),center,SAND,(k-moment)/.72)
 		elif ending and event.interrupted:
@@ -1307,10 +1279,13 @@ func paint(p, fight, selected: int) -> void:
 	if _last_fight!=fight.get_instance_id():
 		lift_index=-1
 		lift_rect=Rect2()
-	if not _mot(p) and not _events.is_empty():_events.clear()
+	if not _mot(p):
+		_events.clear()
+		departures.clear()
 	if _last_fight != fight.get_instance_id():
 		_last_fight = fight.get_instance_id()
 		figures.clear()
+		departures.clear()
 		sheets.reset()
 		_handoff.clear()
 		_last_ability={}
@@ -1354,6 +1329,17 @@ func paint(p, fight, selected: int) -> void:
 	_stage(p,s,hero,boss,y,map_id,stage[0],stage[1])
 	var hand=_prepare_hand(p,s,pick)
 	var visible=_handoff.get("prior",s)
+	var reading=lift_index if lift_index>=0 else pick
+	_ready_cards.clear()
+	_forecast={}
+	if _handoff.is_empty() and fight.has_method("condition_ready") and s.outcome=="":
+		var ending=p.hover(_end_zone(p)) and not p.lifting
+		for i in s.hand.size():
+			if ending:
+				if not _available(s,i) or (i==s.kindled and s.threat.get("pending",false)):continue
+				if s.waiting.any(func(op):return op[0]==s.hand[i]):_ready_cards[i]="留手"
+			elif fight.condition_ready(i,_aim.focus):_ready_cards[i]="触发"
+		if reading in range(s.hand.size()):_forecast=fight.outlook(reading,_aim.focus)
 	_tray(p,visible,fight,pick,card if _available(visible,pick) else {},y,_last_ability)
 	_controls(p,visible,pick,card,top,p.h,_last_ability)
 	if _handoff.is_empty():_hand(p,s,pick,top,bottom,hand)
@@ -1379,8 +1365,6 @@ func _fixture(p, id: String, r: Rect2, variant: int = 0, tint: Color = Color.WHI
 			"turn":
 				dimensions = Vector2i(334,75)
 				body = _turn_svg()
-			"letter":
-				body = _mail_svg()
 		var svg='<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" stroke-linecap="round" stroke-linejoin="round">'%[dimensions.x,dimensions.y]
 		var image=Image.new()
 		if image.load_svg_from_string(svg+INSTRUMENTS+body+'</svg>')!=OK:
@@ -1427,21 +1411,3 @@ func _turn_svg() -> String:
 	<path d="M10 12L75 28M324 11L259 28" stroke="#fef2c8" fill="none" stroke-width="1.5"/>
 	<path d="M166 52L157 61 166 73 175 61Z" fill="#d75b37" stroke="#ffca75" stroke-width="2"/>
 	"""
-
-
-
-func _mail_svg() -> String:
-	return """
-	<path d="M9 18L310 10 315 102 13 111Z" fill="#100d17" opacity=".7"/>
-	<path d="M8 11L304 4 311 98 17 105Z" fill="url(#parchment)" stroke="#6e4028" stroke-width="4"/>
-	<path d="M281 11L304 8 310 95 288 96Z" fill="url(#vermilion)"/>
-	<path d="M20 93L65 53 292 92M10 14L61 61 303 8" fill="none" stroke="#9e663a" stroke-width="3"/>
-	<path d="M49 72L60 102 69 91 79 102 82 64Z" fill="#8e2422" stroke="#532018" stroke-width="2"/>
-	<circle cx="62" cy="55" r="32" fill="url(#vermilion)" stroke="#892324" stroke-width="3"/>
-	<circle cx="62" cy="55" r="25" fill="none" stroke="#ec905a" stroke-width="2"/>
-	<path d="M106 30L289 27V76H106Z" fill="#f7d994" opacity=".90"/>
-	"""
-
-
-
-# End of the chart table.

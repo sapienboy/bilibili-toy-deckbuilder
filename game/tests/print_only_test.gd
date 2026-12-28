@@ -41,12 +41,13 @@ func _initialize():
 				verify(not clone.has_method("reply_info"),"no alternate action")
 				verify(clone.play(0) and f.play(0) and clone.save_data()==f.save_data(),"same printed effect")
 				verify(f.s.hp==hp and f.s.taken==0,"no health charge")
-				verify(f.s.energy==2 and f.s.stamps==[2] and f.s.total_played==1,"cost, suit and count")
+				verify(f.s.energy==3-book.card(section).cost and f.s.stamps==[2] and f.s.total_played==1,"cost, suit and count")
 				verify(f.s.spent==[section] and f.s.hand.size()==count,"printed draw")
 				verify(not f.view().has("reply_used"),"no flag in interface")
 				f.s.energy=0
 				var before=f.save_data()
-				verify(not f.play(0) and before==f.save_data(),"no energy")
+				if book.card(section).cost>0:verify(not f.play(0) and before==f.save_data(),"no energy")
+				else:verify(f.play(0) and f.s.energy==0,"free upgrade")
 	for invalid in [5,6.5,"7",8]:
 		var bad=opening(0,"",30).save_data()
 		bad.rules=invalid

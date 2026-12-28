@@ -1,4 +1,5 @@
 extends RefCounted
+const Tune=preload("res://scripts/tuning.gd")
 ## Single source of truth for static gameplay data. Treat returned entries as read-only.
 const CardSet = preload("res://scripts/mail_cards.gd")
 const ThreadCards = preload("res://scripts/thread_cards.gd")
@@ -13,36 +14,24 @@ const HEROES = [
 	["橘九", "铃尾邮差", "打出零费牌获得1铃。每满4铃自动响铃，恢复1点能量并抽1张牌。每轮最多自动响铃2次。", "橘九给育婴堂送信，只收鱼干。一天，最末那扇窗里探出个脑袋。“我也想收封信。”打那起，猫学会了写字。", 57]
 ]
 const ARTS = [
-	["换锋剑式","花锋换下一张牌的花色。出剑添伤，回鞘得盾，引星抽牌。"],
-	["压舱起锚","空舱打破浪锚，再接稳舵，装满4舱。可以开炮，也可以留给撞角。"],
-	["封梦惊醒","用墨积攒梦值。惊醒造成穿盾伤害，回梦把梦值换成墨和护盾。"],
-	["押铃猜费","拿铃猜下一张是零费还是付费。猜中后，下轮能续押，也能收摊。"]
+	["出剑","花2锋。下张牌变为刃，追加6伤。"],
+	["起锚炮","用尽舱，每舱造成2点伤害。"],
+	["落笔","花4墨，立刻造成12点穿盾伤害。"],
+	["摸鱼","花1铃，抽1张牌。抽到零费牌就打6伤。"]
 ]
-# Each tier presents two mutually exclusive paths for the rest of this voyage.
 const TALENTS = [
 	[
-		[["回燕","「出剑」后打出刃牌，返还1锋。"],
-		["留白","「回鞘」后打出潮牌，剩下的盾留到下轮。"]],
-		[["烈羽","一组邮戳全同色，额外追斩1次。"],
-		["虹桥","每轮首次三色截击，回1能，再抽1张。"]]
-	],
-	[
-		[["先遣艇","每场开战时，先装6舱，能直接起锚。"],
-		["沉铁棘","每次压舱后，得2棘，本轮末棘不减半。"]],
-		[["双膛炮","起锚炮开火后，每2舱留1舱，最多留8舱。"],
-		["救生艇","急救时，只花6舱，剩下的盾留到下轮。"]]
-	],
-	[
-		[["眠潮","封梦或续梦时，每封入1墨得1盾。"],
-		["夜长","轮初梦种长大时，梦值改加7点，上限36点。"]],
-		[["余梦","主动惊醒时，梦值每满3点返1墨。"],
-		["无尽夜","梦种到期自行破裂时，按全部梦值打穿盾伤，再抽1张。"]]
-	],
-	[
-		[["轻爪","猜中零费时，返还1铃，再抽1张。"],
-		["小本生意","每战首次猜费，不花铃。每次猜错，得3盾。"]],
-		[["九命账房","猜错牌费时，照收翻出的牌，连中仍会中断。"],
-		["连庄","每连中2次，立即响铃，回1能并抽1张。"]]
+		[["回燕","出剑生效时返还1锋。"],["留白","出剑生效时获得6点护盾。"]],
+		[["烈羽","每次纯色集戳，追斩1次。"],["虹桥","每轮首次三色集戳，抽2张。"]]
+	],[
+		[["先遣艇","开战时装6舱。"],["沉铁棘","开炮后得3棘。"]],
+		[["双膛炮","开炮后保留一半舱，向下取整。"],["救生艇","开炮后每消耗1舱得1盾。"]]
+	],[
+		[["眠潮","落笔后获得6点护盾。"],["夜长","每轮开始获得1墨。"]],
+		[["余梦","落笔后返还2墨。"],["无尽夜","轮末墨伤额外造成6点穿盾伤害。"]]
+	],[
+		[["轻爪","摸鱼抽到零费牌时，额外抽1张。"],["小本生意","每战首次摸鱼不花铃。"]],
+		[["九命账房","摸鱼抽到付费牌时，回1能。"],["连庄","摸鱼抽到零费牌时，响铃1次。"]]
 	]
 ]
 const RELICS = [
@@ -57,7 +46,7 @@ const RELICS = [
 	["熄灯盏", "失血后若仍存活且生命不超过一半，回复8点生命。每战一次。"],
 	["水母伞", "每轮打出首张潮牌时，额外获得3点护盾。"],
 	["替身面", "每战首次受到致命伤时，保留1点生命并获得15点护盾。"],
-	["月白珠", "每战首次触发三色截击时，回复4点生命。"],
+	["月白珠", "每战首次触发三色集戳时，回复4点生命。"],
 	["报时鸟", "每战第3、6、9轮等，每隔3轮多1点能量。"],
 	["银鱼骨", "每轮打出首张零费牌时，对当前目标追加4点伤害。"],
 	["招财爪", "每场战斗获胜后，多得5枚邮贝。"],
@@ -97,22 +86,34 @@ var values={"flash":7,"guard":2,"ink":2,"guess":5,
 	"flag":3,"hook":1,"needle":4,"umbrella":3,"seal":3,"sail":3,"shell":10,"tripod":5}
 
 func _init():
+	if Tune.enabled:
+		for key in ["flash","guard"]:values[key]=Tune.courier(0,key,values[key])
+		values.ink=Tune.courier(2,"ink",values.ink)
+		values.guess=Tune.courier(3,"guess",values.guess)
+		var linked={"seal":2,"shell":6,"sail":7,"umbrella":9,"hook":16,"flag":17,"needle":22,"tripod":35}
+		for key in linked:values[key]=Tune.relic(linked[key],values[key])
 	if _catalog.is_empty():_catalog=CardSet.build()
 	_cards=_catalog
 
 func hero(i: int) -> Dictionary:
 	var h = HEROES[i]
-	return {"name":h[0], "title":h[1], "passive":h[2], "lore":h[3], "hp":h[4]}
+	return Tune.hero(i,{"name":h[0], "title":h[1], "passive":h[2], "lore":h[3], "hp":h[4]})
 
 func art(hero_index:int) -> Dictionary:
 	var entry=ARTS[hero_index]
-	return {"name":entry[0], "text":entry[1]}
+	var words=entry[1]
+	if Tune.enabled:
+		var key=["sword","cannon","splash","flip"][hero_index]
+		var base=[6,2,12,6][hero_index]
+		words=words.replace(str(base)+"点",str(Tune.courier(hero_index,key,base))+"点") if hero_index in [1,2] else words.replace("6伤",str(Tune.courier(hero_index,key,base))+"伤")
+	return {"name":entry[0], "text":words}
 
 func talent(hero_index:int, tier:int, index:int) -> Dictionary:
 	if hero_index not in range(4) or tier not in [1,2] or index not in [0,1]:
 		return {"name":"","text":""}
 	var entry=TALENTS[hero_index][tier-1][index]
-	return {"name":entry[0], "text":entry[1]}
+	var words=entry[1]
+	return {"name":entry[0], "text":words}
 
 func relic(i: int) -> Dictionary:
 	if i>=24:
@@ -177,7 +178,7 @@ func starter(i: int) -> Array:
 	return out
 
 # Wet letters occupy a hand position only. They never enter the catalogue.
-const SOAKED={"id":"wet","name":"湿信","kind":"status","text":"不能打出或寄走。三色截击洗去，补抽1张。轮末散去。","suit":-1,"cost":99,"rank":0,"hero":-1,"art":-1,"grants":[],"fx":[],"passive":""}
+const SOAKED={"id":"wet","name":"湿信","kind":"status","text":"不能打出。三色集戳洗去，补抽1张。轮末散去。","suit":-1,"cost":99,"rank":0,"hero":-1,"art":-1,"grants":[],"fx":[],"passive":""}
 func card(id: String) -> Dictionary:
 	if id=="wet":return SOAKED
 	return _cards[id]

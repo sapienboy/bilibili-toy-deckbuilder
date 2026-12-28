@@ -88,13 +88,15 @@ func paint(p,brush,r:Rect2,ground:float,frame:Dictionary,id:int,region:int,hero:
 		var travel=Rig.player_travel(id,beat,p.portrait) if hero else Rig.enemy_travel(id,beat,p.portrait)
 		lift=maxf(0.,-travel.y)
 		softness=maxf(smoothstep(.018,.135,(ground-lowest)/width),smoothstep(.004,.067,lift/width))
-	weight=1.-softness
+	var opacity=frame.get("exit_alpha",1.)
+	weight=(1.-softness)*opacity
+	wet*=opacity
 	var bias=Vector2(lateral*width*.39,width*.019)
 	# Diffuse skylight beneath the mass, with a longer penumbra away from
 	# the stage's key. Airborne actors never get a hard sole or a reflection.
-	brush._shadow(p,center-Vector2(0,width*.034),Vector2(width*.49,width*.079),glow,.055)
-	brush._shadow(p,center+bias,Vector2(.51,.054+.016*softness)*width,Color("#161224"),.34-.1*softness)
-	brush._shadow(p,center+bias*.38,Vector2(.36,.033+.013*softness)*width,Color("#080c19"),.39-.19*softness)
+	brush._shadow(p,center-Vector2(0,width*.034),Vector2(width*.49,width*.079),glow,.055*opacity)
+	brush._shadow(p,center+bias,Vector2(.51,.054+.016*softness)*width,Color("#161224"),(.34-.1*softness)*opacity)
+	brush._shadow(p,center+bias*.38,Vector2(.36,.033+.013*softness)*width,Color("#080c19"),(.39-.19*softness)*opacity)
 	if weight<=.015 or feet.is_empty():return
 	anchor=Vector2(center.x,minf(ground,lowest+lift+width*.004))
 	slope=0.

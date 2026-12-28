@@ -1,4 +1,5 @@
 extends RefCounted
+const Tune=preload("res://scripts/tuning.gd")
 ## Stable target slots. Slot zero deliberately reads the original leader
 ## fields, so saves, commissions and every single-enemy rule have one owner.
 const Menagerie=preload("res://scripts/menagerie.gd")
@@ -36,7 +37,7 @@ static func _parts(s:Dictionary):
 	if s.enemy not in range(11,17):return
 	for i in 2:
 		var size=maxi(8,roundi(s.foe_max*(.09 if i==0 else .078)))
-		s.sides.append(_unit(200+2*(s.enemy-11)+i,size))
+		s.sides.append(_unit(200+2*(s.enemy-11)+i,Tune.part(s.enemy,i,size,PARTS[s.enemy-11][i][0])))
 
 static func start(s:Dictionary,run:Dictionary):
 	s.target=0

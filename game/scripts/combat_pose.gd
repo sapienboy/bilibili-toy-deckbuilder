@@ -208,7 +208,6 @@ static func courier_beat(e:Dictionary,t:float)->Vector4:
 			for i in range(1,e.strikes):
 				var release=beat+i*Score.FOLLOW
 				result.y+=.20*_arc(t,release-.03,release,release+.057)
-	if e.action=="mail":result*=.51
 	elif e.get("watch",false) and not e.attack:
 		var lift=_arc(t,0.,e.hit_time*.62,e.hit_time+.207)
 		result=Vector4(.79*lift,.13*lift,.62*_arc(t,.17,.29,.49),0.)

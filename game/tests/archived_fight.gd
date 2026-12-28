@@ -74,9 +74,9 @@ func reply_info(index:int)->Dictionary:
 	elif s.energy<card.cost:why="能量不足"
 	return {"price":PRICE,"enabled":why.is_empty(),"reason":why}
 
-func _apply_card_print(card:Dictionary,color:int):
+func _apply_card_print(card:Dictionary,color:int,prior:Dictionary):
 	if not _alternate:
-		super._apply_card_print(card,color)
+		super._apply_card_print(card,color,prior)
 		return
 	s._test_turn=s.turn
 	_lose_life(PRICE)

@@ -49,7 +49,7 @@ static func collect(s:Dictionary,book)->Array:
 	if s.get("fragile",0)>0:_add(out,FRAGILE,"split","易伤",1,"本轮","敌人每段攻击提高25%，向上取整。招式上的数字已算在内。")
 	if s.get("weakened",0)>0:_add(out,WEAKENED,"sword","虚弱",1,"本轮","你打牌造成的伤害降低25%，每段最低1点。反击和轮末墨伤不变。")
 	var lock=s.get("sealed",-1)
-	if lock in range(s.hand.size()):_add(out,LOCKED,"lock","锁牌",0,"集戳解锁","「"+book.card(s.hand[lock]).name+"」不能打出或寄走，留到轮末也不生效。")
+	if lock in range(s.hand.size()):_add(out,LOCKED,"lock","锁牌",0,"集戳解锁","「"+book.card(s.hand[lock]).name+"」不能打出，留到轮末也不生效。")
 	var fire=s.get("kindled",-1)
 	if fire in range(s.hand.size()):_add(out,KINDLED,"fire","着火",0,"本轮","手中的「"+book.card(s.hand[fire]).name+"」被点燃。"+("现在结束回合会烧毁它。" if s.get("threat",{}).get("pending",false) else "此刻收手能保住它。"))
 	if "wet" in s.hand:_add(out,WET,"drop","湿信",0,"本轮","少抽一张，换来一封湿信。集齐三色可洗去湿信并补抽一张。")
@@ -87,7 +87,7 @@ func paint(p,s:Dictionary,rows:Array):
 	var own=0
 	var foe=0
 	var high=p.book.is_boss(s.enemy)
-	var baseline=(147 if high else 162)+(0 if s.status.is_empty() and s.get("known_top","")=="" else 33)
+	var baseline=(147 if high else 162)+(0 if s.status.is_empty() and s.get("known_top","")=="" and s.get("talent",-1)<0 else 33)
 	for item in rows:
 		var hostile=item.id>=OPEN
 		var i=foe if hostile else own

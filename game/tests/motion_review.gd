@@ -73,7 +73,6 @@ func _act(f,action:String,index:int):
 	match action:
 		"play":done=f.play(index)
 		"art":done=f.ability(index)
-		"mail":done=f.mail(index)
 		"end":done=f.end_turn()
 	check(done,"legal fixture "+action)
 	var now=f.view()
@@ -209,29 +208,17 @@ func _cards():
 			next.time=START+.12
 			var old=Rig.beats([e],next.time,true)
 			check(old.is_equal_approx(Rig.beats([e,next],next.time,true)),"rapid play snapped pose")
-		for branch in 3:
-			var f=_start(h,8)
-			f.s.resource=[2,3,4,1][h]
-			if h==1:
-				f.s.cargo=17
-				f.s.hp-=7
-				f.s.block=10
-			if h==2:f.s.dream=18
-			if h==3:
-				f.s.luck=3
-				if branch<2:
-					for card in book.ids(h):
-						if int(book.card(card).cost>0)==branch:
-							f.s.draw=[card]
-							break
-			var e=_act(f,"art",branch)
-			check(e.art and not e.chain and e.branch==branch,"lost technique choice")
-			check(e.hit_time==Score.ART_HIT and _has(e.hit_time),"skill beat drift")
-			check(Rig.courier_beat(e,e.hit_time).length()>.12,"missing skill pose")
-			if h==0:check(not e.attack and Rig.visitor_beat(e,e.hit_time+.041).w==0,"stance caused a false hit")
-			if h==3 and branch!=2:check(e.won,"known draw not recognized")
-		var mail=_act(_start(h,8),"mail",0)
-		check(mail.hit_time==Score.RECEIPT and _has(.19,"wing") and _has(mail.hit_time,"stamp"),"mail out of sync")
+		var branch=preload("res://scripts/post_arts.gd").FORM[h]
+		var f=_start(h,8)
+		f.s.resource=[2,3,4,1][h]
+		if h==1:f.s.cargo=17
+		if h==3:f.s.draw=["3_05"]
+		var e=_act(f,"art",0)
+		check(e.art and not e.chain and e.branch==branch,"wrong art motion")
+		check(e.hit_time==Score.ART_HIT and _has(e.hit_time),"skill beat drift")
+		check(Rig.courier_beat(e,e.hit_time).length()>.12,"missing skill pose")
+		if h==0:check(not e.attack and Rig.visitor_beat(e,e.hit_time+.041).w==0,"stance caused a false hit")
+		if h==3:check(e.won,"free card not recognized")
 
 func _instruments():
 	# Display deck. Exercise actual play, tool joints, the selected endpoint,
@@ -239,8 +226,8 @@ func _instruments():
 	for row in [
 		["0_00","blade","slash",0],["0_02","blade","blade",2],["0_03+","blade","slash",1],
 		["0_38","blade","blade",2],["1_03","wave","anchor",2],["1_16+","wave","anchor",2],
-		["2_00","ink","ink",2],["2_03+","ink","spirit",1],
-		["3_00","brush","blade",2],["3_02+","brush","bell",1],["3_03","brush","paw",0]]:
+		["2_00","ink","ink",2],["2_03+","ink","ink",1],
+		["3_00","brush","blade",2],["3_02+","brush","blade",1],["3_03","brush","paw",0]]:
 		var h=int(row[0][0])
 		var f=_start(h,8)
 		f.s.hand[0]=row[0]
@@ -284,20 +271,21 @@ func _sword_page():
 			f.s.hand[0]=id
 			var e=_act(f,"play",0)
 			check(e.posture==words[i],"wrong sword posture "+id)
-			check(f.s.impacts==hits[i] and e.attack==(hits[i]>0),"weapon disagrees with card "+id+" "+str(f.s.impacts))
+			var expected=hits[i]+int(plus=="+" and i in [5,11,13])
+			check(f.s.impacts==expected and e.attack==(expected>0),"weapon disagrees with card "+id+" "+str(f.s.impacts))
 			var current=f.view()
 			var slots=board._character_positions(self,0,false,false,current)
 			t=START+e.foe_time+.305
 			var pose=board._cast.placement(self,current,slots[0],slots[1],[e])
 			var cast=board._fx.tracks(self,[e],board._aim,pose)
 			var strikes=cast.filter(func(line):return line.style=="blade")
-			check(strikes.size()==hits[i],"wrong number of sword contacts "+id)
+			check(strikes.size()==expected,"wrong number of sword contacts "+id)
 			for j in strikes.size():
 				var at=e.foe_time+Score.FOLLOW*j
 				check(_has(at) and absf(strikes[j].impact-(t-START-at))<.00001,"missing contact sound "+id)
 			if i==8:check(strikes.all(func(line):return line.form==line.hit%2),"陨星急雨 lost an alternating sweep")
-			if i==11:check(strikes.size()==2 and strikes[0].form==0 and strikes[1].form==1,"分海 lost the return stroke")
-			if i==14:check(f.s.flashes==0 and f.s.weak==1 and f.s.feather==0 and e.strikes==1,"破笼 invented an opening chase")
+			if i==11:check(strikes.size()==expected and strikes[0].form==0 and strikes[1].form==1,"分海 lost the return stroke")
+			if i==14:check(f.s.flashes==0 and f.s.weak==0 and f.s.feather==0 and e.strikes==1,"破笼 invented an opening chase")
 			for step in 28:
 				t=START+.018*step
 				var body=board._cast.placement(self,current,slots[0],slots[1],[e]).player
@@ -308,18 +296,17 @@ func _sword_page():
 			t=START
 	for plus in ["","+"]:
 		var cage=_start(0,11)
-		cage.s.hand[0]="0_49"
-		cage.s.hand[1]="0_46"+plus
-		_act(cage,"play",0)
+		cage.s.feather=2
+		cage.s.hand[0]="0_46"+plus
+		var energy=cage.s.energy
 		var release=_act(cage,"play",0)
-		check(release.posture=="lift" and release.strikes==2 and cage.s.flashes==3,"破笼 lost the chase or blade")
-		check(cage.s.weak==0 and cage.s.feather==2,"破笼 needs a prior chase to earn feathers")
+		check(release.posture=="lift" and release.strikes==1 and cage.s.flashes==0,"破笼 is a single strike")
+		check(cage.s.energy==energy+1-book.card("0_46"+plus).cost and cage.s.feather==2,"破笼 earned energy")
 		var finish=_start(0,8)
 		finish.s.hand[0]="0_46"+plus
-		finish.s.flashes=1
 		finish.s.foe_hp=7
 		var final_cut=_act(finish,"play",0)
-		check(finish.s.outcome=="win" and final_cut.strikes==1 and finish.s.feather==2,"破笼 continued after the chase defeated the target")
+		check(finish.s.outcome=="win" and final_cut.strikes==1,"破笼 continued after knockout")
 		var bridge=_start(0,11)
 		bridge.s.hand[0]="0_00"
 		bridge.s.hand[1]="0_01"
@@ -328,7 +315,7 @@ func _sword_page():
 		_act(bridge,"play",0)
 		var health=bridge.s.hp
 		var leap=_act(bridge,"play",0)
-		check(leap.posture=="step" and not leap.attack and bridge.s.hp==health and (bridge.s.stamps==[0,2] if plus=="" else bridge.s.postmark==[3,1]),"断桥诀 took a hit instead of a stamp")
+		check(leap.posture=="step" and not leap.attack and bridge.s.hp==health-(3 if plus=="" else 0) and bridge.s.postmark==[3,1],"断桥诀 cost and stamp")
 	var short=_start(0,8)
 	short.s.hand[0]="0_40"
 	short.s.foe_hp=7
@@ -351,7 +338,7 @@ func _sword_page():
 			line.s.feather=feather
 			var defense=_act(line,"play",0)
 			check(defense.posture=="parry" and defense.shield>0,"牵红线 lost the guard")
-			check(line.s.impacts==int(hurt)+feather and defense.attack==(hurt or feather>0),"wrong number of counters")
+			check(line.s.impacts==int(hurt) and defense.attack==hurt,"wrong number of counters")
 
 func _reach():
 	# Compare a genuine close-range attack with a ranged one in the same

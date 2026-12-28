@@ -334,33 +334,16 @@ static func strike_number(unit:Dictionary)->String:
 	if count<=0 or damage<=0 or not unit.get("alive",true):return ""
 	return str(damage)+("×%d"%count if count>1 else "")
 
-static func order_word(unit:Dictionary,pattern:String)->String:
+static func order_word(unit:Dictionary,_pattern:String)->String:
 	var order=str(unit.get("intent",""))
-	if "打断" in order or "失效" in order:return "打断"
-	if "线断" in order:return "断线"
+	if "打断" in order or "失效" in order or "线断" in order:return "打断"
 	if "待续线" in order:return "待命"
-	if unit.get("heal",0)>0:return "治愈" if unit.get("recipient",-1)>=0 else "待命"
-	var attacks=unit.get("hits",0)>0 and unit.get("per_hit",0)>0
-	if pattern=="buff" and unit.get("id",-1)==1:return "磨羽"
-	if not attacks:return "整甲" if _guarding(unit) else "蓄力"
-	match pattern:
-		"claw":
-			if unit.id==9:return "连击" if unit.hits>1 else "突刺"
-			return "挥钳"
-		"flap":return "飞羽"
-		"buff":return "磨刃" if unit.get("id",-1)==4 else "蓄势"
-		"hymn":return "鸣钟"
-		"hush":return "禁声"
-		"dragon":return "吐息"
-		"fang":return "连咬" if unit.hits>1 else "缠咬"
-		"sword":return "连斩" if unit.hits>1 else "斩击"
-	if Foes.NAMES.has(pattern):return Foes.NAMES[pattern]
-	if Foes.Orders.NAMES.has(pattern):return Foes.Orders.NAMES[pattern]
-	if order.begins_with("援盾"):return "援盾"
-	if order.begins_with("励+"):return "鼓舞"
-	var name=order.get_slice(" ",0)
-	if name in ["抱甲","复仇","双翼","追风","提线","伴舞","攻位","哀歌","夺光","引焰","接焰"]:return name
-	return "连击" if unit.hits>1 else "出击"
+	if unit.get("heal",0)>0:return "治疗" if unit.get("recipient",-1)>=0 else "待命"
+	if unit.get("hits",0)>0 and unit.get("per_hit",0)>0:
+		return "连击" if unit.hits>1 else "攻击"
+	if order.begins_with("援盾"):return "护盾"
+	if order.begins_with("励+"):return "强化"
+	return "护盾" if _guarding(unit) else "蓄势"
 
 static func _guarding(target:Dictionary)->bool:
 	var order=str(target.get("intent",""))
@@ -429,16 +412,9 @@ func _intent_button(p,node:Dictionary):
 	var size=minf(zone.size.y,zone.size.x*1.07)
 	var art=Rect2(zone.get_center()-Vector2(size*.462,size*.5),Vector2(size*.924,size))
 	if hot:_spark(p,art.get_center(),size*.82,GOLD,.57)
-	# Fight has already advanced a turn while the last hit is still in
-	# flight. Keep its seal just until contact. Inspection always uses the
-	# live order with its live damage, including hovering the actor itself.
+	# 招式与数字、悬停说明始终来自同一份快照。前一次攻击的数字由跳字负责。
 	var unit=node.record
 	var word=node.order_word
-	if p._motion and not hot and hover!=node.i and p.intel.pinned!="intent" and not p.board._events.is_empty():
-		var cast=p.board._events.back().get("in_flight",{}).get(node.i,{})
-		if p.t<cast.get("until",-1.):
-			unit=cast
-			word=cast.threat.label if cast.has("threat") else order_word(cast,cast.pattern)
 	var tex=_intent_mark(_kind(unit))
 	if tex:p.draw_texture_rect(tex,art,false,Color(1.26,1.23,1.14) if hot else Color.WHITE)
 	var number=strike_number(unit)

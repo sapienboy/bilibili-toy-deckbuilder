@@ -1,0 +1,38 @@
+extends RefCounted
+## 档位测试专用：第三章门前。固定的连抽牌组让存、读跨过部位破坏和换幕。
+## 仅组装海图和背包，后续使用真实的开战、出牌与胜负流程。不得用来评估难度。
+const Voyage=preload("res://scripts/voyage.gd")
+const Fight=preload("res://scripts/stage_fight.gd")
+const HAND="abcdefghij"
+
+static func start()->Dictionary:
+	var v=Voyage.new()
+	v.start(3,4,29815)
+	var d=v.d
+	d.chapter=3
+	for i in 6:d.keepers[i]=v.book.boss_pool(i)[0]
+	d.keepers[5]=16
+	d.map_id=5
+	d.history=[0,2,5]
+	d.letters=Voyage.Tide.STAMPS.slice(0,2)
+	d.talent=0
+	d.awakening=1
+	d.relics=[6,10]
+	d.deck=[]
+	for i in 4:d.deck.append_array(["3_40+","3_22+","3_42+","3_22+","3_32+"])
+	d.rows=v._chart()
+	d.path=[]
+	d.floor=d.stations-1
+	for i in d.floor:d.path.append(0)
+	d.queue=[]
+	v._map_page()
+	if not v.act("voy_node",0) or not v.act("voy_challenge",0):return {}
+	var f=Fight.new()
+	f.start(d,16,false,d.page.battle_seed)
+	return {"voyage":v,"fight":f}
+
+static func move(f,key:String)->bool:
+	if key in "0<>":return f.aim("0<>".find(key))
+	if key==".":return f.end_turn()
+	if key=="1":return f.ability(0)
+	return f.play(HAND.find(key))

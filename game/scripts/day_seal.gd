@@ -1,4 +1,5 @@
 extends RefCounted
+const Tune=preload("res://scripts/tuning.gd")
 ## A bronze seal, three impressions. Only use public actions and the hand.
 ## Different strikes in one flurry do not count as two colours of card.
 const ID=112
@@ -19,7 +20,8 @@ static func shifts(s:Dictionary)->bool:
 	return s.foe_hp>0 and s.phase<3 and s.foe_hp*100<=BREAKS[s.phase-1]*s.foe_max
 
 static func plan(phase:int,step:int)->Array:
-	return MOVES[phase-1][(step-1)%2].duplicate()
+	var index=(step-1)%2
+	return Tune.move(ID,phase,index,MOVES[phase-1][index],"招式").duplicate()
 
 static func hits_by_colour(s:Dictionary)->Array:
 	var colors=[]

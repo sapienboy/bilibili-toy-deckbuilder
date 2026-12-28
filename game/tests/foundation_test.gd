@@ -69,10 +69,11 @@ func _init():
 		powers+=passive
 	check(powers==52,"power total")
 	var relics={}
-	for n in Rules.RELICS:
+	for n in preload("res://scripts/reliquary.gd").catalogue():
 		var item=book.relic(n)
 		check(not relics.has(item.name) and not item.text.is_empty(),"duplicate/missing relic "+item.name)
 		relics[item.name]=true
+	check(relics.size()==Rules.VISIBLE_RELICS,"active catalogue")
 	var sound=Score.new()
 	var intros=[]
 	var pairs=[]

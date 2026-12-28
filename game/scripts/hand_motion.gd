@@ -55,7 +55,7 @@ func release_at(index:int,point:Vector2,time:float):
 	_release={"index":index,"point":point,"time":time}
 
 func changed(old:Dictionary,current:Dictionary,action:String,t:float,index:int,reveal:float=-1.,ready:float=-1.):
-	var slot=index if action in ["play","mail"] else -1
+	var slot=index if action=="play" else -1
 	var renew=action=="end" and old.turn!=current.turn
 	var unlock=not renew and old.get("sealed",-1)>=0 and current.get("sealed",-1)<0 and current.get("combo_count",0)>old.get("combo_count",0)
 	if slot<0 and not renew and old.hand==current.hand and not unlock:return
@@ -241,7 +241,6 @@ func outgoing(p,board,s:Dictionary):
 		if kind in ["burn","wash","fade"]:
 			if p.cards.hazards.depart(p,self,a,size):_out.remove_at(i)
 			continue
-		var sent=kind=="mail"
 		var discard=kind=="discard" or kind=="top"
 		var k=(p.t-a.at)/(.235 if discard else .276)
 		if k<0:continue
@@ -252,8 +251,7 @@ func outgoing(p,board,s:Dictionary):
 		var wave=sin(k*PI)
 		var progress=k*k*(3.-2.*k)
 		var end=pile(p,kind=="top")
-		if sent:end=board.mail_zone(p).get_center()
-		elif kind=="stow":end=Vector2(p.w*.31,p.h*.545)
+		if kind=="stow":end=Vector2(p.w*.31,p.h*.545)
 		elif not discard:
 			end=Vector2(lerpf(origin.x,p.w*.5,.26),minf(origin.y-108.,p.h*.555))
 			if kind=="power":
@@ -261,13 +259,13 @@ func outgoing(p,board,s:Dictionary):
 				end=player.get("body",Vector2(p.w*.24,p.h*.37))+Vector2(0,70.)
 		var center=origin.lerp(end,progress)
 		center.y-=wave*(71. if discard else 43.)
-		var tilt=a.angle+(fmod(origin.x,2.)-.45)*wave*.082+(.32 if discard or sent else -.064)*wave
-		var factor=1.-pow(k,1.37) if discard or sent else 1.-smoothstep(.17,1.,k)
+		var tilt=a.angle+(fmod(origin.x,2.)-.45)*wave*.082+(.32 if discard else -.064)*wave
+		var factor=1.-pow(k,1.37) if discard else 1.-smoothstep(.17,1.,k)
 		if factor<.035:continue
 		if kind=="discard" and not p.portrait:center=_inside_tray(center,size,tilt,factor)
 		var r=Rect2(center-size*.5,size)
 		paper(p,center,tilt,factor)
-		if discard and k>.35 or sent and k>.54:back(p,r,s.hero)
+		if discard and k>.35:back(p,r,s.hero)
 		else:
 			p.cards.paint(p,a.id,r,false,false,false)
 			if not discard:

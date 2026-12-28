@@ -1,4 +1,5 @@
 extends RefCounted
+const Tune=preload("res://scripts/tuning.gd")
 const Pace=preload("res://scripts/keeper_pace.gd")
 const Seal=preload("res://scripts/day_seal.gd")
 const Trial=preload("res://scripts/sea_trials.gd")
@@ -112,7 +113,7 @@ static func _patrol_watch(s:Dictionary)->bool:
 	return s.get("hazards",false) and not s.elite and s.base_enemy<11
 
 static func max_health(s: Dictionary) -> int:
-	if s.enemy==Seal.ID:return Seal.HP
+	if s.enemy==Seal.ID:return Tune.foe_hp(Seal.ID,Seal.HP)
 	var chapter_scale = 1.0 if s.base_enemy >= 11 else [1.0,1.62,2.21][s.chapter-1]
 	if s.base_enemy>=13 and s.difficulty>=1:
 		chapter_scale*=1.14
@@ -121,6 +122,7 @@ static func max_health(s: Dictionary) -> int:
 	var hp=HP[s.base_enemy]
 	if s.enemy>=100:hp=Orders.LIEGES[s.enemy-100][0]
 	elif s.enemy>=17:hp=Orders.PATROLS[s.enemy-17][0]
+	hp=Tune.foe_hp(s.enemy,hp)
 	if _patrol_watch(s):chapter_scale*=1.08
 	return roundi(hp*chapter_scale*elite_scale*Trial.health(s))
 
@@ -129,12 +131,23 @@ static func sequence(s: Dictionary, phase: int, step: int) -> Array:
 	var pattern = FINALES[s.base_enemy-11] if phase==2 and s.base_enemy>=11 else PATTERNS[s.base_enemy]
 	if s.enemy>=100:pattern=Orders.LIEGES[s.enemy-100][phase]
 	elif s.enemy>=17:pattern=Orders.PATROLS[s.enemy-17][1]
+	if Tune.enabled and (Tune.scanning or Tune.dirty.has("enemy/%d"%s.enemy)):
+		var originals=pattern
+		pattern=[]
+		for j in originals.size():
+			var raw=originals[j]
+			if s.enemy==101 and phase==2 and Pace.enabled(s):
+				# Only the first printed move is used on even steps here.
+				# On odd steps the keeper takes the special swipe below.
+				pattern.append(Tune.move(101,2,1,raw,Orders.NAMES[raw[3]]) if j==0 else raw)
+				continue
+			pattern.append(Tune.move(s.enemy,phase if s.base_enemy>=11 else 0,j,raw,NAMES.get(raw[3],Orders.NAMES.get(raw[3],"攻击"))))
 	var special=Pace.sequence(s,phase,step,pattern)
 	if not special.is_empty():return special
 	var index=(step-1)%pattern.size()
 	if s.get("patrol",false) and s.enemy in [0,1] and index<2:
 		# 第三站起，盾撞和磨羽提前亮相。预告与出手共用同一套顺序。
-		if index==0:return [8,1,14,"guard"] if s.enemy==0 else [14,1,6,"buff"]
+		if index==0:return Tune.move(s.enemy,-1,0,[8,1,14,"guard"] if s.enemy==0 else [14,1,6,"buff"],"后段巡逻 · 首招")
 		return pattern[0]
 	return pattern[index]
 

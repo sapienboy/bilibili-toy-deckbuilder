@@ -53,7 +53,7 @@ func enter(s:Dictionary,now:float,motion:bool):
 	if not FIGURES.has(_who):return
 	if not motion or s.outcome!="" or int(s.phase)>1:return
 	# A resumed fight that already has a move on record opens on the board.
-	if int(s.turn)>1 or int(s.get("plays",0))!=0 or s.get("art_used",false) or s.get("sent","")!="":return
+	if int(s.turn)>1 or int(s.get("plays",0))!=0 or s.get("art_used",false):return
 	_starts=now
 	_ends=now+ENTRANCE
 

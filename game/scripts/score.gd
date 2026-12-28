@@ -4,7 +4,6 @@ extends RefCounted
 const FIRST=.16
 const COMBO=.24
 const ART_HIT=.22
-const RECEIPT=.42
 const FOE_HIT=.26
 const FOLLOW=.065
 const FORMATION=.09
@@ -193,8 +192,8 @@ func _play_card(notes:Array,p,old:Dictionary,now:Dictionary,index:int,hero:int,c
 		_beat(notes,at+.046,"impact",-9.7,.85,LEFT,Priority.KEY)
 	return last
 
-func _art(notes:Array,old:Dictionary,now:Dictionary,hero:int,index:int) -> float:
-	var branch=clampi(index,0,2)
+func _art(notes:Array,old:Dictionary,now:Dictionary,hero:int,_index:int) -> float:
+	var branch=preload("res://scripts/post_arts.gd").FORM[hero]
 	var tone=ART[hero][branch]
 	var hit=now.foe_hp<old.foe_hp or now.foe_block<old.foe_block
 	var last=ART_HIT
@@ -350,17 +349,6 @@ func _notes(p,old:Dictionary,now:Dictionary,action:String,index:int) -> Array:
 			primary=COMBO if chain else FIRST
 			last=_play_card(notes,p,old,now,index,hero,chain)
 		"end":last=_enemy(notes,old,now,hero,boss)
-		"mail":
-			_beat(notes,.04,"papermix",-9.2,1.06,LEFT)
-			_beat(notes,.19,"wing",-11.8,1.13,-.06,Priority.DETAIL)
-			_beat(notes,RECEIPT,"stamp",-6.4,.97,.09,Priority.KEY)
-			if now.foe_hp<old.foe_hp:
-				# 沉日罗盘的投递附伤不消耗护盾。
-				_beat(notes,RECEIPT+.043,"slash",-8.2,1.05,RIGHT,Priority.CONTACT)
-			else:
-				_beat(notes,RECEIPT+.087,"woodbell",-11.8,1.07,.20)
-			last=RECEIPT
-			primary=RECEIPT
 		"art":
 			last=_art(notes,old,now,hero,index)
 			primary=ART_HIT

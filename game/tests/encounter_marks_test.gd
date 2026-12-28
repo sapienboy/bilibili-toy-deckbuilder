@@ -24,10 +24,8 @@ func _inspect(f,w,key):
 	if w.played==0:
 		for i in w.hand.size():
 			var hint=f.preview(i)
-			var post=f.mail_preview(i)
 			if i==w.sealed or w.hand[i]=="wet":
-				if f.can_use(i) or f.can_mail(i) or "能量不足" in hint:problem("frozen action",id,w,hint)
-			if w.foe_hp==0 and "12点" in post:problem("mail to dead leader",id,w,post)
+				if f.can_use(i) or "能量不足" in hint:problem("frozen action",id,w,hint)
 			if hint.is_empty():problem("missing preview",id,w,i)
 			hands+=1
 		if before!=f.save_data() or w!=f.view():problem("hover side effect",id,w,key)

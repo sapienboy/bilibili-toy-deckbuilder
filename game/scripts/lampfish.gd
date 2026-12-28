@@ -31,11 +31,20 @@ static func margin(d:Dictionary,base:String)->String:
 		return _call(d)+(SIGNED[d.hero] if _familiar(d) else "在信角按了一枚鳍印。")
 	return FIRST[d.hero] if _familiar(d) else "信角贴着一片蓝鳞。"
 
+# 蓝鳞落在玩家真有的牌上。优先使用角色的旧物，其次用最近的一张常规牌。
+static func keepsake(d:Dictionary,book)->String:
+	var familiar="%d_02"%d.hero
+	if familiar in d.deck:return familiar
+	if familiar+"+" in d.deck:return familiar+"+"
+	for n in range(d.deck.size()-1,-1,-1):
+		if not book.is_thread_card(d.deck[n]):return d.deck[n]
+	return ""
+
 static func scene(d:Dictionary,book,event:int,original:String,options:Array,parcel:String)->String:
 	if event==16:
 		if parcel.is_empty():return original
 		var word=book.card(parcel.trim_suffix("+")).name
-		return "咚，咚，咚——邮筒底下，一条灯鱼拿尾巴敲着破碗。碗沿搭着根旧灯绳。你俯下身，它肚里那点豆大的蓝火，倒先照亮了信封上的「"+word+"」。"
+		return "咚，咚，咚——邮筒底下，一条灯鱼拿尾巴敲着破碗。碗沿搭着根旧灯绳。你俯下身，它肚里那点豆大的蓝火，倒先照亮了你牌上的「"+word+"」。"
 	if event==17:
 		var remembered=d.get("fish_letter","")
 		if remembered.is_empty():return original

@@ -66,7 +66,7 @@ func embark(d:Dictionary):
 	long_chain=hero==3 or quick>=2
 	talent=d.talent
 	awakening=d.awakening
-	send_first=letter and (d.mail_count<3 or not d.delivery.is_empty())
+	send_first=false
 
 # Every source is paired with a use for it on an owned or offered card.
 const LINKS=[
@@ -193,7 +193,6 @@ func _gift_value(id:int,d:Dictionary)->float:
 	if "命中" in line or "每段牌击" in line:value+=minf(2.,multi*.6)
 	if "第4张" in line or "第2张牌若比" in line:value+=minf(1.8,cheap*.5)
 	if "没有零费" in line or "未用过零费" in line:value-=minf(2.,cheap*.6)
-	if "寄" in line and (d.chapter>=2 or not d.mail_count):value-=2.
 	if "每轮" in line and ("得" in line or "抽" in line):value+=.55
 	return value
 
@@ -461,15 +460,15 @@ func _reply_score(w,c,color:int,x:Dictionary)->float:
 	var reply=w.get("response",{})
 	if reply.is_empty():return 0.
 	match reply.title:
-		"合钳":return 8. if color==0 else -2.
-		"追风":return 12. if colors and color!=colors.back() else -4.
-		"牵线":
+		"护盾":return 8. if color==0 else -2.
+		"追击":return 12. if colors and color!=colors.back() else -4.
+		"锁牌":
 			if colors and colors.back()==color and w.stamps.size()<2 and x.energy<=0:return -6.
-		"回拨":
+		"少抽":
 			if x.energy==0 and w.played+1==w.last_attack.get("rhythm",0):return -3.
-		"汲潮":
+		"治疗":
 			if x.hand<2 and w.stars>0 and x.attack<12:return -5.
-		"烫鳞":
+		"反击":
 			if (w.enemy==110 and colors and colors.back()==color) or (w.enemy!=110 and w.ban==color):return -5.
 	return 0.
 
@@ -767,67 +766,20 @@ func _value(w,c)->float:
 	return score
 
 func _art(f,w,slot:int)->int:
-	if w.art_used:return -1
-	var opts=f.ability_info().options
-	var lead=order.evaluate(w,book.card(w.hand[slot])) if slot>=0 else {}
-	if plan and w.pattern=="hymn" and w.impacts<w.phase+1:
-		var needed=w.phase+1-w.impacts
-		if needed==1 and hero==1 and opts[1].enabled:return 1
-		if slot>=0:
-			var suit=book.card(w.hand[slot]).suit
-			var hits=_knocks(w,lead,suit)
-			if hits==needed:return -1
-			if hero==0 and suit==0 and hits+1==needed and opts[0].enabled:return 0
-	if comparison!="last_unread" and hero==0 and slot>=0:
-		if cue=="压印" and lead.hits>0 and not w.mechanic_progress.met:
-			for suit in [1,2,0]:
-				if suit not in w.get("ink_colors",[]) and opts[suit].enabled:return suit
-		if cue=="涂日" and not w.pure_stamp:
-			if not lead.tears_stamp and w.stamps.size()==2 and w.stamps[0]==w.stamps[1] and opts[w.stamps[0]].enabled:return w.stamps[0]
-			if colors:
-				for suit in [1,2,0]:
-					if suit!=colors.back() and opts[suit].enabled:return suit
-		if cue=="落款" and opts[2].enabled and w.hand.size()<5:return 2
-	if plan and lead.get("pre_art",false) and (hero!=1 or w.cargo<w.foe_hp+w.foe_block):
-		return -1
+	if w.art_used or not f.ability_info().options[0].enabled:return -1
+	# 单战技。资源留给本轮真正要打出的牌或迫近的重击。
 	match hero:
 		0:
 			if slot<0:return -1
-			var c=book.card(w.hand[slot])
-			# 三色截击是剑式说明里的基本操作。两枚异色已在手，缺色且敌人要打才补。
-			if not lead.tears_stamp and w.stamps.size()==2 and w.stamps[0]!=w.stamps[1]:
-				var missing=3-w.stamps[0]-w.stamps[1]
-				if missing!=c.suit and opts[missing].enabled and ((danger>=4 and lead.energy>0) or awakening==1):return missing
-			if opts[1].enabled and danger>3 and not (resource==3 and c.suit==0) and (plan or c.suit!=0):return 1
-			if opts[0].enabled and (w.foe_hp<=8 or talent==0 and resource==2):return 0
+			if w.stamps.size()==2 and w.stamps[0]==w.stamps[1] and w.stamps[0]!=0 and book.card(w.hand[slot]).suit==w.stamps[0]:return -1
 		1:
-			if opts[1].enabled and w.cargo>=w.foe_hp+w.foe_block and w.target==0:return 1
-			if opts[2].enabled and w.hp<=w.max_hp-4 and (danger>=3 or slot<0):return 2
-			if plan and lead.get("art_first",false) and opts[0].enabled and w.cargo<16 and danger<=0:return 0
-			if opts[1].enabled and (w.cargo>=12 or w.foe_hp<=9):return 1
-			if opts[0].enabled and slot<0 and danger+mini(w.block,10)<=0:return 0
-			if opts[1].enabled and slot<0 and w.cargo>=6 and w.hp>=w.max_hp-3:return 1
+			if w.cargo<5 and slot>=0 and w.foe_hp>w.cargo*2:return -1
 		2:
-			if opts[1].enabled and (w.foe_hp<=w.dream or w.dream_age>=2 or w.dream>=24):return 1
-			if plan and lead.get("art_first",false) and opts[0].enabled and w.dream==0 and resource<w.foe_hp:return 0
-			if opts[0].enabled and slot<0 and w.dream_age<2 and resource<w.foe_hp and (w.dream==0 or talent==0 and danger>0):return 0
+			if w.foe_hp>12 and f.s.resource<8 and danger<5:return -1
 		3:
-			if plan and opts[2].enabled and lead.get("art_first",false):return 2
-			if plan and lead.get("reveals",false) and order.face<0:return -1
-			var best=-1
-			var chance=0
-			for i in 2:
-				if not opts[i].enabled:continue
-				var pct=int(opts[i].desc.split("命中率")[1].get_slice("%",0))
-				if pct>chance:
-					chance=pct
-					best=i
-			if chance>=(70 if plan else 85) or best>=0 and plan and talent==1 and w.art_count==0:return best
-			if opts[2].enabled and (slot<0 or w.luck>=2):return 2
-	return -1
+			if slot>=0 and book.card(w.hand[slot]).cost==0 and f.s.resource>=3:return -1
+	return 0
 
-# When the ink target changes, the other enemies may announce different
-# attacks. Commit to a target until a card, art, mail or end of turn.
 var aimed_for_action=false
 func move(f,w:Dictionary)->String:
 	# 随手出牌不读敌招、牌效和战技。每打完一张从手牌左端重看，能付费就打，
@@ -868,48 +820,22 @@ func move(f,w:Dictionary)->String:
 			best=score
 			chosen=i
 	if not strike and best<0.:chosen=-1
-	var hot=w.get("kindled",-1)
-	if plan and comparison!="prior_hazards" and hot>=0 and f.can_mail(hot):
-		if Hazard.send(self,w,hot,best):return HAND[hot].to_upper()
 	var art=-1 if strike else _art(f,w,chosen)
 	if art>=0:return str(art+1)
-	# Sending still spends one energy. Do not undo a solved balance
-	# simply because the last payable card looks unhelpful.
-	if plan and cue=="裁时" and w.played>0 and w.energy==w.ticks:
-		return "." if chosen<0 else HAND[chosen]
-	if plan and comparison!="prior_hazards" and Hazard.keep_postage(w):
-		return "." if chosen<0 else HAND[chosen]
-	if send_first and w.can_mail and w.energy>0 and (w.played==0 or w.energy==1):
-		var send=-1
-		var worst=INF
-		for i in w.hand.size():
-			if not f.can_mail(i) or _last_beacon(w,i):continue
-			var candidate=book.card(w.hand[i])
-			var value=_value(w,candidate)+2.*order.evaluate(w,candidate).kept
-			if value<worst:
-				worst=value
-				send=i
-		if send>=0:return HAND[send].to_upper()
-	if plan and w.can_mail and w.hand and w.energy==1 and (chosen<0 or danger<=0 and best<7.):
-		var index=chosen if chosen>=0 else 0
-		while index<w.hand.size() and not f.can_mail(index):index+=1
-		if index<w.hand.size() and not _last_beacon(w,index) and order.evaluate(w,book.card(w.hand[index])).kept<=0.:
-			return HAND[index].to_upper()
 	if chosen<0:return "."
 	return HAND[chosen]
 
-# Lowercase plays a hand slot. Uppercase mails it through the player's postage action.
+# Lowercase plays a hand slot.
 static func valid_key(w:Dictionary,key:String)->bool:
 	if key.length()!=1:return false
-	if key in TARGETS or key in ".123":return true
-	return HAND.find(key.to_lower()) in range(w.hand.size())
+	if key in TARGETS or key in ".1":return true
+	return HAND.find(key) in range(w.hand.size())
 
 func apply(f,w:Dictionary,key:String)->bool:
 	if not valid_key(w,key):return false
 	if key in TARGETS:return f.aim(TARGETS.find(key))
 	if key==".":return f.end_turn()
-	if key in "123":return f.ability(int(key)-1)
-	if key in HAND.to_upper():return f.mail(HAND.find(key.to_lower()))
+	if key=="1":return f.ability(0)
 	var i=HAND.find(key)
 	if i not in range(w.hand.size()):return false
 	observe(w,i)

@@ -1,4 +1,5 @@
 extends RefCounted
+const Tune=preload("res://scripts/tuning.gd")
 ## Encounter-only powers. Each rule has one numeric parameter so the face,
 ## upgrade, stacked icon and actual effect use the same total.
 const RANKS=[1,1,1,2,2,2,3,3]
@@ -30,7 +31,7 @@ const CARDS=[
 		["萤灯渡",1,0,"firefly",4,6],
 		["纸人听雨",1,2,"paper_doll",1,2],
 		["冰壶心",1,2,"ice_heart",4,6],
-		["蝶返魂",0,2,"butterfly",5,8],
+		["蝶返魂",0,2,"butterfly",1,2],
 		["一枕星河",1,0,"star_pillow",4,6]
 	],[
 		["猫眼秤",1,1,"cat_scale",1,2],
@@ -48,9 +49,9 @@ const TERMS={
 	"brush_cloak":"每轮首次消耗羽，获得%d点护盾",
 	"river_post":"每轮首次在潮牌后打出刃牌，造成%d点穿盾伤害",
 	"whetstone":"每轮首次追斩后，下次牌击多造成%d点伤害",
-	"twin_plumes":"剑式改变牌的花色时，获得%d点护盾",
+	"twin_plumes":"出剑生效时，得%d盾",
 	"palm_wind":"每轮开始，每点锋获得%d点护盾",
-	"sun_halo":"每轮首次三色截击，得%d锋",
+	"sun_halo":"每轮首次三色集戳，得%d锋",
 	"geese":"每轮首次纯色集戳，下轮多抽%d张",
 	"wave_seal":"每轮首张潮牌增加%d舱量",
 	"hook_vine":"每轮首次消耗舱量，得%d棘",
@@ -60,30 +61,30 @@ const TERMS={
 	"reef_seal":"无伤接下敌方本轮攻击，造成%d点穿盾伤害",
 	"lightship":"每轮首次在不足6舱时集戳，获得%d点护盾",
 	"north_wall":"轮末有至少8舱，棘衰减时少掉%d点",
-	"moon_ink":"每轮首张潮牌施加%d墨",
-	"red_incense":"每轮首次烧墨，额外留%d烬",
-	"sleep_pearl":"每轮开始时有梦，获得%d点护盾",
-	"firefly":"每轮首次消耗烬，造成%d点穿盾伤害",
-	"paper_doll":"封梦或续梦时，抽%d张",
-	"ice_heart":"使用惊醒时，留%d烬",
-	"butterfly":"梦种自然破裂时，施%d墨",
-	"star_pillow":"每轮首次三色截击，得%d梦",
+	"moon_ink":"每轮首张潮牌得%d墨",
+	"red_incense":"每轮首次消耗墨，得%d盾",
+	"sleep_pearl":"轮初有墨，得%d盾",
+	"firefly":"每轮首次耗墨，追加%d穿盾伤",
+	"paper_doll":"落笔后抽%d张",
+	"ice_heart":"落笔后下轮得%d盾",
+	"butterfly":"每轮首张刃牌得%d墨",
+	"star_pillow":"每轮首次三色集戳，得%d墨",
 	"cat_scale":"每轮出过零费牌后，首张付费牌得%d筹",
 	"gold_thread":"每轮首次消耗筹，下次牌击多造成%d点伤害",
 	"night_market":"每轮开始时有至少3筹，获得%d点护盾",
-	"fish_sticks":"猜中，下次牌击多造成%d点伤害",
-	"moon_debt":"猜错后，得%d筹",
-	"mouse_gift":"响铃后手牌至多3张，下轮获得%d点护盾，每轮限一次",
-	"ferry_coin":"收摊后，下轮多抽%d张",
-	"plummet":"每轮首次纯色集戳时，每张手牌造成%d点穿盾伤害"
+	"fish_sticks":"摸鱼抽到零费牌，下次牌击多%d伤",
+	"moon_debt":"摸鱼抽到付费牌，得%d筹",
+	"mouse_gift":"响铃时至多3张手牌，下轮得%d盾，每轮一次",
+	"ferry_coin":"摸鱼后下轮多抽%d张",
+	"plummet":"每轮首次纯色集戳，每张手牌打%d穿盾伤"
 }
 
 # 打出能力时只做一次的动作不写入常驻图标，也不随同名叠放重复。
 const OPENING=[
 	[["feather",1],["slow",4],["next",3],["fuel",1],["draw",1],["feather",2],["fresh",1],["stamp",1]],
 	[["b",4],["ballast",3],["fuel",1],["slow",5],["ballast",4],["b",6],["hold",1],["fuel",2]],
-	[["fire",2],["fuel",2],["bud",4],["fire",3],["fresh",1],["bud",6],["pause",1],["frost",1]],
-	[["show_top",1],["coinbag",2],["coinbag",2],["plan",1],["hedge",1],["draw",1],["fare",1],["fresh",2]]]
+	[["fuel",1],["fuel",2],["b",4],["next",3],["fresh",1],["fuel",3],["draw",1],["frost",1]],
+	[["show_top",1],["coinbag",2],["coinbag",2],["plan",1],["b",4],["draw",1],["fare",1],["fresh",2]]]
 
 static func append_to(collection:Dictionary,effects:Dictionary={},resources:Array=[]):
 	for h in CARDS.size():
@@ -94,23 +95,25 @@ static func append_to(collection:Dictionary,effects:Dictionary={},resources:Arra
 				var n=row[4+int(plus)]
 				var suffix="+" if plus else ""
 				var id="%d_%02d"%[h,OFFSET+i]+suffix
+				n=Tune.effect(id,0,code,n,TERMS[code].replace("%d","#"))
 				var passive=TERMS[code]%n+"。"
 				var clauses=PackedStringArray([passive.trim_suffix("。")])
 				var ops=[[code,n,""]]
 				if plus and not effects.is_empty():
-					var bonus=OPENING[h][i]
+					var bonus=OPENING[h][i].duplicate()
+					bonus[1]=Tune.effect(id,1,bonus[0],bonus[1],"打出时"+effects[bonus[0]].replace("@",resources[h]))
 					ops.append([bonus[0],bonus[1],""])
 					clauses.append("打出时"+effects[bonus[0]].replace("#",str(bonus[1])).replace("@",resources[h]))
 				ops.append(["ex",1,""])
 				assert(not collection.has(id),"能力牌编号重复 "+id)
 				collection[id]={"id":id,"name":row[0]+suffix,"hero":h,"rank":RANKS[i],
-					"kind":"power","cost":row[1],"suit":row[2],"art":OFFSET+i,
+					"kind":"power","cost":Tune.cost(id,row[1]),"suit":row[2],"art":OFFSET+i,
 					"text":"。".join(clauses)+"。","clauses":clauses,"tags":PackedStringArray([code,ops[1][0]] if clauses.size()>1 else [code]),"passive":passive,"grants":{code:n},"fx":ops}
 
 static func setup(s:Dictionary):
 	s.merge({"boons":{},"boon_marks":[]},false)
 
-# Only the exhausted pile minus mail can prove ownership. Reject a copied
+# Only the exhausted pile can prove ownership. Reject a copied
 # or inflated total. Old saves predate all of these powers.
 static func restore(s:Dictionary,slots:Array)->bool:
 	setup(s)
@@ -143,7 +146,7 @@ static func begin(f):
 		0:
 			if s.resource>0:f._shield(s.resource*_once(s,"palm_wind"))
 		2:
-			if s.dream>0:f._shield(_once(s,"sleep_pearl"))
+			if s.resource>0:f._shield(_once(s,"sleep_pearl"))
 		3:
 			if s.chips>=3:f._shield(_once(s,"night_market"))
 
@@ -154,7 +157,7 @@ static func after_text(f,card:Dictionary,color:int):
 		0:
 			if s.last>=0 and color!=s.last:
 				s.feather=mini(6,s.feather+_once(s,"swallow_pin"))
-			if s.stance>=0 and s.stance!=card.suit:
+			if s.stance>=0:
 				f._shield(_once(s,"twin_plumes"))
 			if s.last==1 and color==0:
 				f._damage(_once(s,"river_post"),true)
@@ -163,6 +166,7 @@ static func after_text(f,card:Dictionary,color:int):
 				s.cargo=mini(24,s.cargo+_once(s,"wave_seal"))
 		2:
 			if color==1 and s.suits[1]==0:f._gain(_once(s,"moon_ink"))
+			if color==0 and s.suits[0]==0:f._gain(_once(s,"butterfly"))
 		3:
 			if card.cost>0 and s.free>0:s.chips=mini(8,s.chips+_once(s,"cat_scale"))
 
@@ -185,8 +189,9 @@ static func spent(f,prior:int,resource_before:int=-1):
 			if s.resource<resource_before:f._shield(_once(s,"bronze_coat"))
 			if s.cargo<prior:f._gain(_once(s,"hook_vine"))
 		2:
-			if s.resource<resource_before:s.ash=mini(12,s.ash+_once(s,"red_incense"))
-			if s.ash<prior:f._damage(_once(s,"firefly"),true)
+			if s.resource<resource_before:
+				f._shield(_once(s,"red_incense"))
+				f._damage(_once(s,"firefly"),true)
 		3:
 			if s.chips<prior:s.next+=_once(s,"gold_thread")
 
@@ -209,24 +214,25 @@ static func combo(f,pure:bool,three_colors:bool):
 		1:
 			if s.cargo<6:f._shield(_once(s,"lightship"))
 		2:
-			if three_colors:s.dream=mini(36,s.dream+_once(s,"star_pillow"))
+			if three_colors:f._gain(_once(s,"star_pillow"))
 		3:
 			if pure:f._damage(s.hand.size()*_once(s,"plummet"),true)
 
-static func art(f,index:int):
+static func art(f,_index:int):
 	var s=f.s
 	if s.boons.is_empty() or s.outcome!="":return
 	match s.hero:
 		1:
-			# Only successful cannon and first-aid orders get this far.
-			if index!=0:f._gain(_once(s,"hook_vine"))
-			if index==1:s.next+=_once(s,"keel_spike")
+			f._gain(_once(s,"hook_vine"))
+			s.next+=_once(s,"keel_spike")
 		2:
-			if index==0:f._draw(_once(s,"paper_doll"))
-			if index==1:s.ash=mini(12,s.ash+_once(s,"ice_heart"))
+			f._shield(_once(s,"red_incense"))
+			f._damage(_once(s,"firefly"),true)
+			f._draw(_once(s,"paper_doll"))
+			s.slow+=_once(s,"ice_heart")
 		3:
-			if index==2:s.extra+=_once(s,"ferry_coin")
-			elif s.win_bet:s.next+=_once(s,"fish_sticks")
+			s.extra+=_once(s,"ferry_coin")
+			if s.win_bet:s.next+=_once(s,"fish_sticks")
 			else:s.chips=mini(8,s.chips+_once(s,"moon_debt"))
 
 static func after_attack(f):

@@ -3,27 +3,23 @@ extends RefCounted
 ## left half is the only part guaranteed to show in a hand of ten.
 var _plates={}
 
-func _post(f,index:int)->bool:
-	return f.s.foe_hp>0 and f.can_mail(index)
-
 func fire_state(f,index:int)->int:
 	if index<0 or f.s.get("kindled",-1)!=index:return 0
 	if f.view().get("threat",{}).get("pending",false):return 2
-	return int(_post(f,index))
+	return 0
 
 func notes(f,index:int,id:String,terms)->Array:
 	if id=="wet":
-		terms.TERMS["湿信"]="占一次抽牌，不能打出或寄信。三色截击可洗去它，补抽1张。轮末自行散去。"
+		terms.TERMS["湿信"]="占一次抽牌，不能打出。三色集戳可洗去它，补抽1张。轮末自行散去。"
 		return ["湿信"]
 	var result=[]
 	if f.s.get("sealed",-1)==index:
-		terms.TERMS["上锁"]="集齐一组邮戳就开锁。锁着时不能打出或寄信，留到轮末也无效。"
+		terms.TERMS["上锁"]="集齐一组邮戳就开锁。锁着时不能打出，留到轮末也无效。"
 		result.append("上锁")
 	var fire=fire_state(f,index)
 	if fire:
-		var title="着火" if fire==2 else "余火"
+		var title="着火"
 		var detail="收手前打出或拆招，可免本战烧毁。" if fire==2 else ""
-		if _post(f,index):detail+="花1能寄出，反烧主敌，穿盾12伤。"
 		terms.TERMS[title]=detail
 		result.append(title)
 	return result
@@ -288,46 +284,6 @@ func depart(p,motion,job:Dictionary,size:Vector2)->bool:
 			p.dot(pos,length*.73,Color(shade,.95))
 			p.dot(pos-Vector2(0.,length*.25),length*.37,gold)
 	return false
-
-func _arc(a:Vector2,b:Vector2,k:float,height:float)->Vector2:
-	return a.lerp(b,k)-Vector2(0,4.*height*k*(1.-k))
-
-func _fire_path(t:float,start:Vector2,grip:Vector2,addr:Vector2,target:Vector2,impact:float)->Vector2:
-	if t<=.19:return _arc(start,grip,smoothstep(0.,.157,t),38.)
-	# Follow the winged letter to its crest. Only the cinder breaks away.
-	var leave=.321
-	var crest=_arc(grip,addr,smoothstep(.19,.42,minf(t,leave)),55.)
-	if t<leave:return crest
-	var phase=clampf((t-leave)/maxf(.04,impact-leave),0.,1.)
-	return _arc(crest,target,lerpf(phase*phase,phase,.72),72.)
-
-func postage(p,event:Dictionary,t:float,wrist:Vector2,addr:Vector2,target:Vector2):
-	var impact=event.foe_time
-	var grip=wrist+Vector2(17,-28)
-	var previous=Vector2.ZERO
-	for i in range(12,-1,-1):
-		var when=t-i*.0027
-		if when<0 or when>impact:continue
-		var at=_fire_path(when,event.from,grip,addr,target,impact)
-		var weight=(1.-i*.075)*smoothstep(.0,.05,when)
-		var wind=Vector2(sin(i*.63+t*25.),cos(i*.84+t*27.))
-		at+=wind*i*.47
-		if previous!=Vector2.ZERO and weight>.01:
-			p.line(previous,at,Color("ff6320",.19*weight),26.*weight)
-			p.line(previous,at,Color("f14e0d",.94*weight),12.*weight)
-			p.line(previous,at,Color("ffeb84",weight),5.5*weight)
-			if i%3==1:p.dot(at+wind*(i+7.),weight*2.8,Color("ffb452"))
-		if i==0:
-			p.dot(at,8.*weight,Color("ff8834"))
-			p.dot(at,5.*weight,Color("fff4a8"))
-		previous=at
-	if t<impact:return
-	var phase=clampf((t-impact)/.15,0.,1.)
-	for i in 9:
-		var direction=Vector2.from_angle(i*2.42)
-		var at=target+direction*(13.+i*5.)*sqrt(phase)+Vector2(0,13.*phase*phase)
-		p.line(at,at-direction*(10.-6.*phase),Color("ffb641",1.-phase),3.5)
-		p.dot(at,2.8*(1.-phase),Color("fff2a8"))
 
 const SHEET="""<svg xmlns="http://www.w3.org/2000/svg" width="340" height="192" viewBox="0 0 340 192" stroke-linecap="round" stroke-linejoin="round">
 <defs>

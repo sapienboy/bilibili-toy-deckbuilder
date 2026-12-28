@@ -175,12 +175,12 @@ func append(points:PackedVector2Array,uv:PackedVector2Array,tones:PackedColorArr
 	polygons+=1
 	return true
 
-func flush(p)->bool:
+func flush(p,opacity:float=1.)->bool:
 	if _current.is_empty() or not _current.count:return false
 	var cell=_current.cell
 	var dest=Rect2(_current.offset,cell.size/_scale)
 	p.draw_set_transform(p.offset,0.,Vector2.ONE*p.zoom)
-	p.draw_texture_rect_region(vp.get_texture(),dest,cell,Color.WHITE,false,true)
+	p.draw_texture_rect_region(vp.get_texture(),dest,cell,Color(Color.WHITE,opacity),false,true)
 	_current={}
 	submitted+=1
 	return true

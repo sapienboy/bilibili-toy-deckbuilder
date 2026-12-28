@@ -11,7 +11,7 @@ var errors = 0
 func _init():
 	_catalogue()
 	_every_card()
-	_mail()
+	_no_dispatch()
 	_energy_ring()
 	_relics()
 	_statuses()
@@ -94,55 +94,22 @@ func _every_card():
 				expect(copy.load_data(JSON.parse_string(JSON.stringify(f.save_data()))),"load card "+id)
 				expect(copy.s==f.s,"state roundtrip "+id)
 
-func _mail():
-	var d = config()
-	var f = start()
-	var pile = all_cards(f)
-	var orig = f.save_data()
-	expect(not f.mail(-1) and not f.mail(20) and f.save_data()==orig,"invalid mail")
-	expect(f.view().can_mail and f.mail_preview(0)!="","mail preview")
-	expect(f.s.hand[0]=="0_00","intro starts with red")
-	expect(f.mail(0),"mail first card")
-	expect(f.s.energy==2 and f.s.block==3 and f.s.played==0 and f.s.stamps.is_empty(),"mail costs and timing")
-	expect(f.s.sent=="0_00" and f.s.gone==["0_00"] and all_cards(f)==pile,"mail card set")
-	expect(not f.mail(0) and not f.view().can_mail,"mail once")
-	var copy=Fight.new()
-	expect(copy.load_data(JSON.parse_string(JSON.stringify(f.save_data()))),"mail JSON")
-	expect(not copy.mail(0) and copy.s==f.s,"mailed state survives restore")
-	f.end_turn()
-	expect(not f.view().can_mail and f.s.gone==["0_00"] and all_cards(f)==pile,"mail stays away")
-	d.mail_id=f.s.sent
-	d.mail_stars=0
-	d.wins=1
-	d.relics=[0,15]
-	f.start(d,0,false,15)
-	expect(f.s.delivered=="0_00" and f.s.hand[0]=="0_00" and f.s.hand.size()==6,"delivery before bonus draw")
-	expect(f.s.energy==5 and f.s.sent=="" and f.view().can_mail and all_cards(f)==pile,"delivery with relic and fresh mail")
-	f.end_turn()
-	expect(f.s.energy==3,"delivery bonus once")
-	d.deck[0]="0_00+"
-	f.start(d,0,false,17)
-	expect(f.s.delivered=="0_00+" and f.s.hand[0]=="0_00+" and all_cards(f).count("0_00+")==1,"follow upgrade")
-	d.mail_stars=1
-	f.start(d,0,false,16)
-	expect(f.s.delivered=="0_00" and f.s.hand[0]=="0_00","match exact original despite previous upgrade")
-	d.deck=["0_01","0_03"]
-	d.relics=[]
-	f.start(d,15,false,18)
-	expect(f.s.hand.size()==2 and f.s.delivered=="" and f.s.energy==4,"deleted mail grants energy without copy")
-	expect(not f.mail(0) and not f.view().can_mail,"last boss cannot send")
-	f.start(d,16,false,18)
-	expect(not f.view().can_mail and not f.mail(0),"other final boss")
-	var g = start(3)
-	g.s.energy=0
-	expect(not g.mail(0) and not g.view().can_mail,"energy needed even if mailing a free card")
-	var c = start(1)
-	c.mail(1)
-	expect(c.s.resource==2,"mailed shield counts as first shield")
-	d.deck=[]
-	d.mail_id="other"
-	f.start(d,0,false,19)
-	expect(f.s.hand.is_empty() and not f.view().can_mail and f.s.energy==3,"absent deck and invalid id")
+func _no_dispatch():
+	var f=start()
+	var pile=all_cards(f)
+	var old=f.save_data()
+	old.erase("print_version")
+	old.sent=old.hand.pop_front()
+	old.gone.append(old.sent)
+	old.receipt=1
+	old.delivered=true
+	var recovered=Fight.new()
+	expect(recovered.load_data(JSON.parse_string(JSON.stringify(old))),"legacy outgoing card")
+	expect(recovered.s.discard==[old.sent] and recovered.s.gone.is_empty() and all_cards(recovered)==pile,"stored copy preserved exactly once")
+	expect(not recovered.has_method("mail") and not recovered.has_method("mail_preview") and not recovered.view().has("can_mail"),"dispatch removed")
+	expect(not recovered.s.has("sent") and not recovered.s.has("receipt") and not recovered.s.has("delivered"),"retired flags cleared")
+	var saved=recovered.save_data()
+	expect(recovered.load_data(saved) and recovered.save_data()==saved,"migration does not repeat")
 
 func _energy_ring():
 	var d=config(0,[0,15])
@@ -151,15 +118,15 @@ func _energy_ring():
 	d.wins=1
 	var f=Fight.new()
 	f.start(d,0,false,15)
-	expect(f.view().energy_capacity==5,"three base, relic and letter")
+	expect(f.view().energy_capacity==4,"three base and relic, stale letter ignored")
 	var snapshot=f.save_data()
 	f.preview(0)
 	expect(f.s==snapshot,"energy preview is read-only")
-	expect(f.mail(0) and f.view().energy_capacity==5 and f.s.energy==4,"spending leaves an empty slot")
+	expect(f.play(0) and f.view().energy_capacity==4 and f.s.energy==3,"spending leaves an empty slot")
 	var legacy=f.save_data()
 	legacy.erase("energy_capacity")
 	var restored=Fight.new()
-	expect(restored.load_data(legacy) and restored.view()==f.view(),"recover pre-ring mail and relic opener")
+	expect(restored.load_data(legacy) and restored.view()==f.view(),"recover pre-ring relic opener")
 	var kept=restored.save_data()
 	for bad in [-1,"5",null,[]]:
 		var damaged=kept.duplicate(true)
@@ -232,7 +199,7 @@ func _statuses():
 	f.s.foe_hp=1
 	f.play(0)
 	snapshot=f.save_data()
-	expect(not f.play(0) and not f.end_turn() and not f.mail(0) and snapshot==f.save_data(),"nothing after victory")
+	expect(not f.play(0) and not f.end_turn() and snapshot==f.save_data(),"nothing after victory")
 	f=start()
 	f.s.hp=1
 	f.end_turn()
@@ -250,7 +217,7 @@ func _statuses():
 	expect(f.s.resource==1 and f.s.foe_hp==f.s.foe_max-5-4,"captain reflects each hit, decays")
 	f=start(2)
 	f.play(2)
-	expect(f.s.resource==2,"witch first star")
+	expect(f.s.resource==4,"first star adds two to printed ink")
 	f.s.foe_hp=2
 	f.s.foe_block=9
 	f.end_turn()
@@ -278,9 +245,9 @@ func _postmarks():
 	expect(f.s.stamps==[0,1],"stamps persist")
 	f.s.hand=["0_02","0_01"]
 	f.play(0)
-	expect(f.s.stamps.is_empty() and f.s.cut==0 and f.s.postmark==[3,1] and f.s.combo=="截击","mixed mark waits for the next card")
+	expect(f.s.stamps.is_empty() and f.s.cut==0 and f.s.postmark==[3,1] and f.s.combo=="三色","mixed mark waits for the next card")
 	f.play(0)
-	expect(f.s.combo=="" and f.s.stamps==[1] and f.s.cut==3,"one energy earns three cut")
+	expect(f.s.combo=="" and f.s.stamps==[1] and f.s.cut==0 and f.s.energy==2,"three colours return one energy")
 	f=start()
 	for suit in [1,1,2]:f._stamp(suit)
 	expect(f.s.block==0 and f.s.postmark==[1,1],"two blue")
@@ -300,7 +267,7 @@ func _postmarks():
 	f=start()
 	for i in 3:f._stamp(i)
 	f.end_turn()
-	expect(f.s.hp<f.s.max_hp and f.s.foe_hp==f.s.foe_max and f.s.cut==0 and f.s.postmark==[3,1],"unclaimed interception survives without blocking now")
+	expect(f.s.hp<f.s.max_hp and f.s.foe_hp==f.s.foe_max and f.s.cut==0 and f.s.postmark==[3,1],"pending refund survives without blocking now")
 
 func _bosses():
 	for enemy in range(11,17):
@@ -364,10 +331,7 @@ func _persistence():
 				var other=Fight.new()
 				expect(other.load_data(JSON.parse_string(JSON.stringify(f.save_data()))),"decode checkpoint")
 				var k=f.s.hand.size()-1
-				if move==2 and f.view().can_mail:
-					f.mail(k)
-					other.mail(k)
-				elif f._can_play(k):
+				if f._can_play(k):
 					f.play(k)
 					other.play(k)
 				else:
@@ -458,9 +422,7 @@ func _long_battle():
 			var legal=[]
 			for j in f.s.hand.size():
 				if f._can_play(j): legal.append(j)
-			if k==0 and f.view().can_mail:
-				f.mail(0)
-			elif not legal.is_empty():
+			if not legal.is_empty():
 				var pick=legal[rng.randi_range(0,legal.size()-1)]
 				f.preview(pick)
 				f.play(pick)
@@ -486,5 +448,4 @@ func _effects_panel():
 		expect("能量+1" in " ".join(labels),"energy format")
 		labels.clear()
 		expect(not f.view().buffs.is_empty() and before==f.save_data(),"view labels are read-only")
-		f.mail(0)
-		expect("已寄往下一战" in " ".join(f.view().buffs),"pending mail reminder")
+		expect("已寄往下一战" not in " ".join(f.view().buffs),"no obsolete reminder")

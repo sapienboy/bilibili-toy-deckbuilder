@@ -87,7 +87,7 @@ func _item(id:int,source:String):
 	_row([id,item.name,source,item.rarity,item.text])
 
 func _relics():
-	lines.append("\n## 信物\n\n全册 190 件。普通候选 78 件，另有镇海 108 件、奇遇 4 件。镇海只用于信物。\n")
+	lines.append("\n## 信物\n\n全册 154 件。普通候选 78 件，另有镇海 72 件、奇遇 4 件。镇海只用于信物。\n")
 	lines.append(ITEMS)
 	var users={}
 	for h in Foundation.HEROES.size():
@@ -111,12 +111,12 @@ func _relics():
 		var enemy=Relics.keeper(id)
 		_item(id,book.enemy(enemy).name+"首胜")
 	_close()
-	_fold("108 件镇海信物，按守门人查找")
-	lines.append("有赠礼的那场战斗打完，先挑牌，再从这位守门人的六件旧物里看三件，选一件随船。铺子和普通宝箱里都找不到它们。")
+	_fold("72 件镇海信物，按守门人查找")
+	lines.append("有赠礼的那场战斗打完，先挑牌，再从这位守门人的四件旧物里看三件，选一件随船。铺子和普通宝箱里都找不到它们。")
 	for enemy in Gifts.KEEPERS:
 		var owner=book.enemy(enemy).name
 		var ids=Gifts.pool(enemy)
-		_check(ids.size()==6,"镇海件数 "+owner)
+		_check(ids.size()==4,"镇海件数 "+owner)
 		# Headings inside details can leak names through the Markdown outline.
 		lines.append("\n**"+owner+"**\n")
 		lines.append(ITEMS)
@@ -156,7 +156,7 @@ func _initialize():
 	_check(cards.size()==288 and powers==52,"收藏牌数或能力牌数")
 	_relics()
 	_stories()
-	_check(cards.size()==304 and items.size()==190 and powers==52,"总数")
+	_check(cards.size()==304 and items.size()==Foundation.VISIBLE_RELICS and powers==52,"总数")
 	if not errors.is_empty():
 		printerr("\n".join(errors))
 		quit(1)

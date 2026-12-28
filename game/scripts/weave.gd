@@ -4,11 +4,11 @@ extends RefCounted
 const RULES={
 	"feather":"得#羽", "flock":"耗尽羽，每点造成#点伤害", "wing":"每点羽获得#点护盾", "fletch":"花1羽追斩#次",
 	"dives":"每点羽让下次牌击多#点伤害", "bird":"本战集戳得#羽", "frag":"破绽时追斩#次",
-	"alt":"与上张异色时，获得#羽", "stitch":"花2羽恢复#点能量", "quill":"花1羽延长破绽#轮",
+	"alt":"与上张异色，获得#羽", "stitch":"花2羽恢复#点能量", "quill":"花1羽延长破绽#轮",
 	"ballast":"装#舱", "store":"将至多#点护盾移入舱", "launch":"清空舱，每点造成#点伤害",
 	"double":"每4舱得#棘", "pump":"花4舱获得#点护盾", "drain":"耗尽棘，每点装#舱",
 	"boiler":"每3棘装#舱", "bilge":"本战集戳装#舱", "raft":"每4舱造成#点伤害",
-	"return":"本战每轮开始将至多#舱转为护盾", "surge":"花6舱攻击3次，每次#点伤害",
+	"return":"每轮开始将至多#舱换成盾", "surge":"花6舱攻击3次，每次#点伤害",
 	"soot":"每点烬造成#点伤害", "wash":"将至多#烬换成等量墨", "cinder":"花3烬抽#张牌",
 	"bud":"向梦注入#点", "feed":"消耗至多#烬，每点增加2梦", "lucid":"每6梦获得#点护盾",
 	"wake":"满6梦才碎梦，每6梦换#墨", "thaw":"花4烬使墨保留#轮", "pause":"梦龄减#轮",
@@ -20,8 +20,8 @@ const RULES={
 	"deal":"花1筹抽#张", "roll":"将最贵手牌置顶，获得#铃"
 }
 const CONDITIONS={
-	"stance":"本牌用剑式", "winged":"至少2羽", "follow":"本轮已追斩", "swinging":"本轮已换式",
-	"loaded":"至少4舱", "heavyhold":"至少8舱", "emptyhold":"空舱", "spiked":"至少3棘", "anchored":"本轮用船技后",
+	"stance":"剑式就绪", "winged":"至少2羽", "follow":"本轮已追斩", "swinging":"本轮已换式",
+	"loaded":"至少4舱", "heavyhold":"至少8舱", "emptyhold":"空舱", "spiked":"至少3棘", "anchored":"本轮开炮后",
 	"asleep":"有梦种", "spentash":"至少3烬", "mature":"梦龄至少1", "woke":"本轮用梦术后",
 	"betok":"本轮押中", "betfail":"本轮押错", "freeplay":"本轮出过零费牌", "bigrack":"余牌至少4张", "bellrang":"本轮响铃后"
 }

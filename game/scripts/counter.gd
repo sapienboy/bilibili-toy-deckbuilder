@@ -678,13 +678,7 @@ func _proof(p,info,index:int,chosen:int):
 	p.box(tray.grow(-7),Color.TRANSPARENT,Color("bd8f515c"),11,1)
 	if upgrade:_upgrade(p,opt,index)
 	else:_erase(p,opt,index,after)
-	var before=Fight.parcel_card(d.deck,d.mail_id,d.mail_stars)
-	var arriving=Fight.parcel_card(after,d.mail_id,d.mail_stars)
 	var note="先选一张牌，确认后生效" if chosen<0 else "点右侧卡面或按 I 看详情"
-	if before!=arriving:
-		note="下战收不到牌，首轮仍多 1 能" if arriving.is_empty() else "下一战起手改收「"+p.book.card(arriving).name+"」"
-	elif not arriving.is_empty() and arriving.trim_suffix("+")==opt.card.trim_suffix("+"):
-		note="下一战仍会收到「"+p.book.card(arriving).name+"」"
 	p.line(Vector2(1015,680),Vector2(1532,680),Color("d19d675e"),1.4)
 	p.txt(Rect2(1001,686,544,56),note,22,GOLD)
 	if chosen<0 or chosen!=index:

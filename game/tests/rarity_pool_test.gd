@@ -132,9 +132,9 @@ func claim(v,id:int):
 	restore(choice)
 	claimed[id]=true
 
-func all_six(v,enemy:int):
+func all_four(v,enemy:int):
 	# These two RNG checkpoints immediately before dispatch offer
-	# complementary triples. No gift or option is injected into the page.
+	# two distinct triples. No gift or option is injected into the page.
 	for checkpoint in [4,5]:
 		var other=Voyage.new()
 		if not check(other.load_data(v.save_data()),"领牌前无法恢复"):return
@@ -151,6 +151,26 @@ func _gift_checks(v,enemy:int):
 	var scene=Afterword.page(enemy)
 	check(page.title==scene.title and page.text==scene.text and page.bequest==(v.d.chapter==3),"守门人与留物文字不符")
 	var allowed=Gifts.pool(enemy)
+	# A saved 0.7.2 award could contain both discontinued offsets. Restore
+	# the surviving choice in its slot. Never roll the map RNG to fill a gap.
+	var legacy=v.save_data()
+	legacy.erase("print_version")
+	legacy.mail_id="%d_00"%legacy.hero
+	legacy.mail_count=2
+	legacy.mail_stars=0
+	for i in 3:
+		var id=allowed[0]+[4,0,5][i]
+		legacy.page.options[i].arg=id
+		legacy.page.options[i].relic=id
+		legacy.page.options[i].desc="先前信物"
+	var migrated=Voyage.new()
+	if check(migrated.load_data(legacy),"旧首领结算页"):
+		var chosen=[]
+		for opt in migrated.d.page.options:
+			check(opt.arg in allowed and opt.arg not in chosen and opt.desc==b.relic(opt.arg).text,"旧赠礼重排")
+			chosen.append(opt.arg)
+		check(chosen[1]==allowed[0] and migrated.d.rng==legacy.rng and not migrated.d.has("mail_id"),"旧选择或随机数丢失")
+		restore(migrated)
 	var seen=[]
 	check(page.options.size()==3,"首领应给出三个选项")
 	for option in page.options:
@@ -213,7 +233,7 @@ func keeper(h:int,sea:int,enemy:int,difficulty:int):
 	if not last or fourth:
 		card_ids(v,4)
 		check(v.d.queue==[["relic","boss"],["letter"],[end_task]],"先选传说牌再发信物")
-		all_six(v,enemy)
+		all_four(v,enemy)
 		var skip=restore(v)
 		act(skip,"skip")
 		var before=v.d.deck.size()
@@ -244,16 +264,16 @@ func all_keepers():
 			bosses[enemy]=true
 			var group=Gifts.pool(enemy)
 			var first=78+6*(enemy-11 if enemy<100 else 6+enemy-100)
-			check(group==range(first,first+6),"单个首领的六件实物编号错位")
+			check(group==range(first,first+4),"单个首领的四件实物编号错位")
 			for id in group:
-				check(id not in gifts and Gifts.valid(id) and Gifts.owner(id)==enemy,"六件固定池重叠")
+				check(id not in gifts and Gifts.valid(id) and Gifts.owner(id)==enemy,"四件固定池重叠")
 				var item=b.relic(id)
 				check(item.rank==Gifts.rank(id) and item.rank==5 and item.rarity=="镇海" and not item.name.is_empty() and not item.text.is_empty(),"专属的品级或说明有误")
 				gifts[id]=true
 			keeper(sea%4,sea,enemy,5 if sea>=4 else 1)
 	for rank in range(1,5):
 		keeper(rank-1,4+rank%2,b.boss_pool(4+rank%2)[rank%3],rank)
-	check(bosses.size()==18 and gifts.size()==108 and claimed.size()==108,"守门人和信物覆盖不全")
+	check(bosses.size()==18 and gifts.size()==72 and claimed.size()==72,"守门人和信物覆盖不全")
 
 func source_binding():
 	focus="专属来源"
