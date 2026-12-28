@@ -49,6 +49,7 @@ const CHAPTERS = ["第一章", "第二章", "第三章"]
 const REGIONS = ["回信港", "折帆集", "倒悬戏台", "无昼钟庭", "鲸骨星海", "归墟龙门"]
 
 var _events = []
+var figures=preload("res://scripts/hit_figures.gd").new()
 var sheets=preload("res://scripts/hand_motion.gd").new()
 var _fx = preload("res://scripts/battle_fx.gd").new()
 const Gauges=preload("res://scripts/impact_gauges.gd")
@@ -1182,6 +1183,7 @@ func feedback(old_view: Dictionary, new_view: Dictionary, action: String, now: f
 	_fx.prepare(event,old_view,new_view)
 	if event.phase:_curtain.phase(new_view,now,event.counter_time if action=="end" and event.reply>0 else -1.)
 	Gauges.prepare(event,old_view,new_view,contacts)
+	figures.receive(event)
 	_schedule_turn(old_view,new_view,event)
 	sheets.changed(old_view,new_view,action,now,slot,_handoff.get("at",-1.),turn_ready)
 	# The action rail includes resolved damage. Do not reveal the total
@@ -1243,10 +1245,11 @@ func _impact_text(p,event:Dictionary,k:float,from:Vector2,to:Vector2):
 			amount+=step.delta
 		var hero=index==-1
 		var pos=_change_point(p,index,from if hero else to)
+		if amount.x<0 and not hero:continue
 		if amount.x!=0:
-			var color=(FIRE if hero else SAND) if amount.x<0 else JADE
+			var color=FIRE if amount.x<0 else JADE
 			_gain_text(p,pos,"%+d"%amount.x,color,(k-hp_at)/.62)
-		elif amount.y!=0 and (not hero or (not ending and amount.y>0)):
+		elif amount.y>0 and (not hero or not ending):
 			if not hero and amount.y>0 and not _aim.group:
 				pos.x+=26.
 				pos.y=maxf(236.,pos.y-76.)
@@ -1307,6 +1310,7 @@ func paint(p, fight, selected: int) -> void:
 	if not _mot(p) and not _events.is_empty():_events.clear()
 	if _last_fight != fight.get_instance_id():
 		_last_fight = fight.get_instance_id()
+		figures.clear()
 		sheets.reset()
 		_handoff.clear()
 		_last_ability={}
@@ -1355,6 +1359,7 @@ func paint(p, fight, selected: int) -> void:
 	if _handoff.is_empty():_hand(p,s,pick,top,bottom,hand)
 	sheets.outgoing(p,self,s)
 	_effects(p,s,stage[0],stage[1],y)
+	figures.paint(p,self,_mot(p))
 	if lift_index>=0 and p.cards.has_method("hand_notes"):p.cards.hand_notes(p,lift_index,lift_rect)
 
 # The fixtures are engraved once. Dynamic labels, gauges and hit targets are

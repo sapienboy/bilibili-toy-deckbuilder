@@ -70,7 +70,7 @@ try {
     foreach ($suite in @('foundation_test','voice_test','trial_locks_test','trial_rules_test','tide_rules_test','trial_campaign','combat_test','arts_test','build_paths','character_review',
         'power_set_test','print_only_test','courier_pairs_test','harbour_pairs_test','hand_order_test','next_hand_test','battle_restart_test','enemy_test','formation_test','variants_test','star_reseal_test','hazard_orders_test','encounter_marks_test','hazard_review','master_orders_test','ascension_test',
         'sanctum_test','keeper_review','motion_review','breath_review','score_test','soundstage_test','progression_test',
-        'voyage_test','integration_test','save_slots_test','mail_in_transit_test','shore_secrets_test','shore_priority_test','shore_threads_test','shore_gifts_test','thread_cards_test','lampfish_review','single_face_test','contact_gauge_test','day_seal_test','keeper_gifts_test','keeper_gift_edges_test','rarity_pool_test','level_review','pace_review')) {
+        'voyage_test','integration_test','save_slots_test','mail_in_transit_test','shore_secrets_test','shore_priority_test','shore_threads_test','shore_gifts_test','thread_cards_test','lampfish_review','single_face_test','contact_gauge_test','hit_figures_test','day_seal_test','keeper_gifts_test','keeper_gift_edges_test','rarity_pool_test','level_review','pace_review')) {
         $options = @('--script',("res://tests/" + $suite + ".gd"))
         if ($suite -in @('combat_test','arts_test','voyage_test')) { $options += @('--','--focused') }
         if ($suite -eq 'soundstage_test') { $options += @('--','--strict-audio') }

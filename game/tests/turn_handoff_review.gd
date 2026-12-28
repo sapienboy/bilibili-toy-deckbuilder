@@ -93,6 +93,10 @@ func concealed(turn:int):
 	check(fan.seats.is_empty() and pos("hand").x<0 and p.board.lift_index==-1,"命中前偷发下一轮的牌")
 	check(not p.words.has("手牌已用完"),"轮末夹进一帧空手提示")
 
+func counter_figures()->int:
+	var digits=p.board.figures.active(p.t,true)
+	return digits.filter(func(m):return m.slot==0 and m.loss==5 and not m.guard and m.has("origin") and m.origin.x>800.).size()
+
 func guard_visible(amount:int)->bool:
 	return p.texts.any(func(row):return row[0]==str(amount) and row[1].get_center().x>1510 and row[1].get_center().y<135)
 
@@ -231,13 +235,13 @@ func curtain(early:bool,counter:bool):
 	check(p.words.has("涂日" if counter else "压印") and p.words.has("下轮换幕")!=counter and not p.words.has(following),"当前动作还在收势，题签已跳到下一幕")
 	if counter:
 		await before(.497)
-		check(not p.words.has("-5") and p.words.has("229 / 480"),"跳幕提前扣除了反击血量")
+		check(counter_figures()==0 and not p.words.has("-5") and p.words.has("229 / 480"),"跳幕提前扣除了反击血量")
 		await before(.510,spot+"_hit")
 		concealed(round_no)
-		check(stage.prior_form(p.t) and p.words.count("-5")==1 and p.words.has("224 / 480"),"旧形态未接到实际反击")
+		check(stage.prior_form(p.t) and counter_figures()==1 and p.words.has("224 / 480"),"旧形态未接到实际反击")
 		await before(.530,spot+"_recoil")
 		check(p.words.has("反击") and not p.words.has("反击 5") and p.board._actor_pose.target.phase==first,"反击过早收势或重复报数")
-		check(p.texts.filter(func(a):return a[0].begins_with("-") and a[1].get_center().x<800. and a[1].position.y<580).is_empty() and p.texts.filter(func(a):return a[0]=="-5" and a[1].get_center().x>800.).size()==1 and guard_visible(0),"全挡时误报失血、反击重复或混入起手盾")
+		check(p.texts.filter(func(a):return a[0].begins_with("-") and a[1].get_center().x<800. and a[1].position.y<580).is_empty() and counter_figures()==1 and not p.words.has("-5") and guard_visible(0),"全挡时误报失血、反击重复或混入起手盾")
 	await before(reveal+.014,spot+"_after")
 	check(p.board._curtain.active(p.t)!=early,"跳幕请求没有遵照这次输入")
 	if not early:

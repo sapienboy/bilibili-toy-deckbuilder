@@ -87,12 +87,15 @@ func _ink():
 	await _card(2)
 	await frame(p.t+1.3)
 	var e=_act("end")
-	check(e.ink==2 and e.loss==14,"ink settlement")
+	check(e.ink==2 and e.loss==13,"ink settlement")
 	await _life(e,.03,64)
-	check(visible("70 / 75"),"early ink")
+	check(visible("65 / 70"),"early ink")
+	check(p.board.figures.active(p.t,true).is_empty(),"ink printed before the tick")
 	await _life(e,.079,64)
-	check(visible("68 / 75"),"missing ink")
-	await _life(e,.267,50,"ink_contact")
+	check(visible("63 / 70"),"missing ink")
+	var ink=p.board.figures.active(p.t,true)
+	check(ink.size()==1 and ink[0].loss==2 and ink[0].has("origin"),"missing ink at the struck actor")
+	await _life(e,.267,51,"ink_contact")
 	await frame(e.time+.39)
 	p.act("motion")
 	await frame(e.time+.41)
@@ -100,6 +103,19 @@ func _ink():
 	_act("end")
 	await frame(p.t+.005)
 	check(visible("%d / 64"%p.fight.s.hp) and p.board._events.is_empty(),"motion-off delayed")
+
+func _quiet():
+	await scene(0,0)
+	p.act("motion")
+	await frame(p.t+.2)
+	var before=p.fight.s.foe_hp
+	await _card(0)
+	await frame(p.t+.02,"still_hit")
+	var digits=p.board.figures.active(p.t,false)
+	check(digits.size()==1 and digits[0].loss==before-p.fight.s.foe_hp and digits[0].has("origin"),"damage missing in reduced motion")
+	check(p.board._events.is_empty(),"quiet numbers should not queue motion")
+	await frame(p.t+1.)
+	check(p.board.figures.marks.is_empty(),"quiet numbers did not fade out")
 
 func run():
 	if DisplayServer.get_name()=="headless":
@@ -123,5 +139,6 @@ func run():
 	await _squad()
 	await _part()
 	await _ink()
+	await _quiet()
 	print("Contact gauges ",checks," checks, ",failures," failures")
 	await finish_review()

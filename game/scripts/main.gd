@@ -1015,6 +1015,7 @@ func _play(action,arg=-1):
 	selected=-1
 	_until=t+(.14 if action=="play" else .38)
 	if _motion: board.feedback(before,now,action,t,index,contacts)
+	else:board.figures.still(before,now,t,action)
 	if action=="end":_until=maxf(t,board.turn_ready) if _motion else t
 	if now.outcome!="":
 		_battle_result=now.duplicate(true)
