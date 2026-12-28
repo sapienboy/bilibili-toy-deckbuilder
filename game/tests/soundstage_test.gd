@@ -244,8 +244,8 @@ func _encounter(hero:int,zone:int,enemy:int,elite:bool):
 	app._battle_result={}
 	app.screen="run"
 	app.crew=hero
-	# Three starter-deck fixtures need a different shuffle to survive to the actual change of music.
-	var offset={108:45,16:24,109:2}.get(enemy,0)
+	# New recording tapes from the same player actions and shuffle as the game.
+	var offset={106:1,15:1,108:1,109:2}.get(enemy,0)
 	app.v.start(hero,0,9415+enemy*58+hero+offset)
 	var d=app.v.d
 	d.map_id=zone
@@ -254,6 +254,7 @@ func _encounter(hero:int,zone:int,enemy:int,elite:bool):
 	# 确定性战斗夹具。用升级过的起始牌和现有信物保证能撑到第二幕，不直接指定敌人生命或阶段。
 	d.relics=[1,3,9,10,16,17,19,20]
 	for i in d.deck.size():d.deck[i]+="+"
+	if enemy in [108,16]:d.deck.append_array(["0_20+","0_15+","0_40+","0_24+"])
 	app.v._battle(enemy,elite)
 	app.calls=[]
 	app.trigger=[]
@@ -284,16 +285,16 @@ func _elapsed(milliseconds:int):
 # the transition. Fixed legal plays include defence, arts and targeting.
 # Read the actual encounter and never set monster hp or phase in an audio test.
 const HEAVY_ROUTES={
-	101:"aa1a.b.aaa2.cc1b.3a.be1b.",
-	106:"b.aba.bb1A.a.2aba.d.ba1.cf.2a.",
-	14:">ab.bab.ea.bab.bc.cab.ab.cac.bc.abc.",
-	107:"aab2.ecac3.2aab.eadacd2.3dacab.",
-	15:">aa2.abb3.2fccad.2baac.3bbaaac.2eeccca.bcc3c.2fbadda.ba2cc.2ada.",
-	108:"ba.d2c.b3a.2da.c2c.ba.2bb.a2b.2aa.c2c.",
-	109:"dca1.aba2.baa.caa.dda.bc1b.3ddb.adb.",
-	16:">edeb2d.2baa.2cac.2cbd.2cb.2dda.2dce.a2.aa.",
-	110:"eba1.cba.2acb.bba1.acb.2daa.ab1.bab.",
-	111:"d2abc.b2bbad.3ebdebd.2babaa.cd3dacc.aacd.2caabcd.bbcd3.2cabdb."
+	101:"aae.b.ddb2.aca.",
+	106:"e.cc.dA.db1.ca.2f.a.",
+	14:">ab.bab.eb.ada.ae.a1.bb.",
+	107:"aab2.cd2da.2aaa.3cc.a2caaa.",
+	15:">ab2.cd2dca.2aacb.f2afba.aca2b.3cdcca.adaccc2.2bbcb.2eecad.",
+	108:"c2c.bc.2dd.2cda.2aa.3bf.",
+	109:"dce.ab3a.cad.c3ac.dca.aab2.dac.",
+	16:">c2cc.2aac.2bc.cd.d3da.2ac.2aac.",
+	110:"eba1.cba.2acb.dbb1.fad.2ba.",
+	111:"d2aac.dad2ab.3cbcbb.c2dccc.2abddb.2cccc.a1adcb."
 }
 
 func _go(action:String,index:int=-1):

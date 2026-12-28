@@ -8,12 +8,12 @@ const FIXTURE="res://tests/trial_charts.json"
 const ORDER=[0,1,3,2]
 # Coverage starts only. Mist assigns each sea and the regular game draws
 # keepers and rewards. No profile is carried over from the control.
-const CONTROL=6190867
+const CONTROL=6199058
 const SEEDS=[
-	[6190866,5813365,5814399,5817110,5820251],
-	[5809504,5812215,5815012,5817852,5820520],
-	[5811278,5812914,5815582,5818465,5822638],
-	[5810988,5815935,5816281,5819164,5822821]
+	[6200124,5813365,5945554,5837169,5851111],
+	[5838821,5812215,5933823,5817852,5823606],
+	[5811278,5865376,6247622,5830809,5851955],
+	[5810988,5922402,5936635,5839223,5909229]
 ]
 
 class Post extends "res://scripts/main.gd":

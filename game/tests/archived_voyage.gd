@@ -14,6 +14,14 @@ func load_data(data:Dictionary)->bool:
 	d.bursts=int(data.get("bursts",0))
 	return true
 
+# Preserve health budgets of the historical eight-stop charts only.
+func _win_recovery():
+	pass
+
+func _crossing():
+	var amount=[34,22,20,19,17,15][d.difficulty]
+	d.hp=mini(d.max_hp,d.hp+ceili(d.max_hp*amount/100.))
+
 func finish_battle(result:Dictionary)->bool:
 	if not super.finish_battle(result):return false
 	d.tide=result.get("tide",d.tide)

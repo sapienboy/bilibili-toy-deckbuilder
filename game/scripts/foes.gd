@@ -121,7 +121,7 @@ static func max_health(s: Dictionary) -> int:
 	var hp=HP[s.base_enemy]
 	if s.enemy>=100:hp=Orders.LIEGES[s.enemy-100][0]
 	elif s.enemy>=17:hp=Orders.PATROLS[s.enemy-17][0]
-	if _patrol_watch(s):chapter_scale*=1.15
+	if _patrol_watch(s):chapter_scale*=1.08
 	return roundi(hp*chapter_scale*elite_scale*Trial.health(s))
 
 static func sequence(s: Dictionary, phase: int, step: int) -> Array:
@@ -190,11 +190,11 @@ static func amount(s: Dictionary, raw: int, hits: int, plus: int=0, weakness: in
 	var growth=2.
 	if s.get("hazards",false):
 		if _patrol_watch(s):
-			scale*=1.12
-			calm=1
+			scale*=1.04
+			calm=3
 		elif s.elite:calm=4
 		else:calm=mini(calm,5)
-		growth=3.
+		growth=4. if s.base_enemy>=11 else 3.
 	var tide = maxi(0, s.turn+plus-calm)
 	var impact = roundi(raw*scale) + s.rage + int(ceil(tide*growth/max(1,hits)))
 	var weak_turns = s.weak if weakness<0 else weakness
@@ -310,24 +310,23 @@ static func hint(s: Dictionary, book) -> String:
 	var text=Pace.hint(s,_counter(s,book))
 	var force=elite_force(s)
 	if force>0:
-		text+=("每段" if s.plan[1]>1 else "")+"已加%d伤，首击穿盾上限+%d。"%[force,Trial.ELITE_PRESSURE]
-	elif force==0:text+="已免额外6伤和6点穿盾。"
+		text+=("每段" if s.plan[1]>1 else "")+"已加%d伤。"%force
+	elif force==0:text+="已免额外6伤。"
 	if Trial.current(s) and s.base_enemy>=11:
 		if s.enemy==110:
 			text+="至少出%d张，不连出同色牌，用战技或以%s牌收尾。"%[s.phase,SUITS[Orders.thread(s)]]
 		elif s.base_enemy==16 and not Formation.broken(s,2):
 			if s.phase==2:text+="本轮还需两色。"
 			elif s.enemy==111:text+="至少出一张。"
-		var through=Trial.exposure(s)
-		if through>0 and s.base_enemy!=15:
+		if Trial.exposure(s)>0 and s.base_enemy!=15:
 			var per_hit=floori(Trial.charge(s)/float(maxi(1,s.plan[1])))
-			text+=("每段" if s.plan[1]>1 else "")+"已加%d伤，首击穿盾上限+%d。"%[per_hit,through]
+			text+=("每段" if s.plan[1]>1 else "")+"已加%d伤。"%per_hit
 	var rate=pursuit_rate(s)
 	if rate>0 and s.played>=SAFE_PLAYS-1 and s.foe_hp>0:
 		text+="第%d张起每张至多加%d攻，上限%d。收手不留残戳可免。"%[SAFE_PLAYS+1,rate,MAX_EXCESS*rate]
 	return text+Master.hint(s)
 
-# 星海每颗星的攻、穿盾都已计入当轮意图。只有星骨鲸可破胃骨。
+# 星海每颗星的加攻都已计入当轮意图。只有星骨鲸可破胃骨。
 static func _star_counter(s:Dictionary)->String:
 	var release="每次集戳放出1星。"
 	if s.has("opening_stars"):
@@ -342,7 +341,7 @@ static func _star_counter(s:Dictionary)->String:
 	if Formation.broken(s,2):
 		return text+("胃骨已破，鲸歌每段减3伤，星不加攻。" if song else "每星+2攻，清空打断吞星。")
 	var per_star=floori(float(STAR_FORCE+Trial.STAR_CHARGE)/s.plan[1]) if song else 5+Trial.STAR_CHARGE
-	text+="每星%s+%d攻，首击穿盾+%d。"%["每段" if s.plan[1]>1 else "",per_star,Trial.STAR_PIERCE]
+	text+="每星%s+%d攻。"%["每段" if s.plan[1]>1 else "",per_star]
 	if not song:text+="清空打断"+NAMES.get(s.plan[3],Orders.NAMES.get(s.plan[3],""))+"。"
 	return text
 
@@ -365,7 +364,7 @@ static func _counter(s: Dictionary, book) -> String:
 			"bind": return "封线若使你失血，下轮少抽2张。"
 			"drain": return "麻痹若使你失血，下轮少1能。"
 			"parry": return "出牌攻击时，每段反弹2伤。"
-			"venom": return "毒牙若使你失血，追加3点穿盾毒伤。"
+			"venom": return "毒牙若使你失血，追加3点毒伤，护盾可挡。"
 			"wipe": return "抹印会清空残戳，集齐三戳可避开。"
 		return book.enemy(s.enemy).trait
 	match s.base_enemy:

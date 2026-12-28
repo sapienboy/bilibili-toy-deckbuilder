@@ -122,9 +122,8 @@ func bowls():
 		step(t,"end_turn")
 		step(t,"end_turn")
 		check(t[1].s.hurt and t[1].s.block==0 and t[1].s.hand.size()==5,"second wound after reload")
-	# Ordinary shield alone cannot prevent the opening pierce. The
-	# three-colour interception catches it before the shield.
-	var blocked=pair(187,0,[22,48,2])
+	# The whole opening hit is covered by armor. A new mark stays for the next play.
+	var blocked=pair(187,0,[22,48,2],0,[6])
 	step(blocked)
 	step(blocked)
 	step(blocked)

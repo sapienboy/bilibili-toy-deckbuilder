@@ -1,6 +1,7 @@
 extends RefCounted
 ## 守门人只在实战中亮出后手。旧档没有补摆记录时，照原来排好的招式打完这一轮。
 const Form=preload("res://scripts/formation.gd")
+const Reply=preload("res://scripts/keeper_reply.gd")
 
 static func enabled(s:Dictionary)->bool:
 	return s.get("rules",6)==7 and not s.get("old_course",false) and s.get("enemy",-1) in [12,14,101]
@@ -33,8 +34,9 @@ static func sweep(s:Dictionary)->bool:
 
 static func live(s:Dictionary)->Array:
 	var move=s.plan
-	if not enabled(s):return move
+	if not enabled(s) and s.get("enemy",-1) not in [102,103]:return move
 	var hits=move[1]
+	if s.get("base_enemy",-1)==12 and Reply.active(s):hits+=1
 	if sweep(s) and Form.broken(s,2):hits=1
 	elif s.enemy==101 and s.phase==2 and move[3]=="claw" and s.hand.size()>=3:hits=1
 	elif owed(s) and not Form.broken(s,2) and not Form.clock_met(s):hits=2

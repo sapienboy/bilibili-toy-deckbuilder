@@ -375,7 +375,7 @@ func _statuses():
 	f.aim(1)
 	before=f.s.foe_hp
 	f.play(0)
-	check(f.s.foe_hp==before and f.s.cut==10 and f.s.sides[0].hp==0 and f.s.target==0,"killing hit followed by three suits must not hit the next target")
+	check(f.s.foe_hp==before and f.s.cut==0 and f.s.postmark==[3,1] and f.s.sides[0].hp==0 and f.s.target==0,"killing hit followed by three suits must not hit the next target")
 	f=battle(30,0,[10])
 	f.s.hp=1
 	f.end_turn()

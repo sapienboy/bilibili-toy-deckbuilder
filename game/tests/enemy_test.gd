@@ -75,7 +75,8 @@ func _cost_feedback():
 	# enough armour must not advertise the penalty when it did not trigger.
 	for id in [3,31]:
 		var struck=create_fight(id)
-		var guarded=create_fight(id,0,9173,[6])
+		var guarded=create_fight(id,0,9173,[6,21])
+		check(guarded.s.block>=guarded.view().per_hit*guarded.view().hits,"guard sample requires complete cover")
 		check(struck.end_turn() and guarded.end_turn(),"two resolutions")
 		check(struck.s.energy==2 and "少1能" in struck.s.log,"missing cost for "+str(id))
 		check(guarded.s.energy==3 and "少1能" not in guarded.s.log,"printed unearned penalty")
@@ -299,9 +300,9 @@ func _paired_actions():
 		[2,1,[0,1,2,3,4],[0],[2],"attack",2],
 		[3,1,[1,16,2,3,4],[1,16],[1],"energy",-1],
 		[4,1,[0,1,2,3,4],[3],[0,1],"rage",1],
-		[5,2,[1,1,1,2,4],[1,1,1],[1],"cards",-2],
+		[5,2,[1,7,45,2,4],[7,45,1],[1],"cards",-2],
 		[6,1,[0,1,2,3,4],[0,1,2],[0,1],"erased",1],
-		[7,1,[1,1,1,3,4],[1,1,1],[1],"poison",3],
+		[7,1,[1,1,7,3,4],[1,1,7],[1],"poison",3],
 		[8,2,[0,1,2,3,5],[5],[3],"riposte",4],
 		[9,2,[0,1,2,3,4],[1],[0],"attack",5],
 		[10,1,[0,1,2,3,4],[0],[1],"rage",1],
@@ -318,7 +319,7 @@ func _paired_actions():
 		[27,1,[0,1,2,3,4],[0,1],[1,0],"attack",7],
 		[28,1,[0,1,2,3,5],[5,0],[0,5],"riposte",2],
 		[29,1,[0,1,2,3,4],[3],[0,1],"attack",6],
-		[30,1,[0,1,1,3,6],[1,1,6],[],"attack",7],
+		[30,1,[0,1,7,3,6],[1,7,6],[],"attack",7],
 		[31,1,[0,0,2,3,4],[0,0,2],[0,0],"rage",1],
 		[32,1,[0,1,2,3,4],[3],[3,1],"attack",2],
 		[33,1,[0,1,2,3,4],[0,1],[0,1,2],"attack",3],
@@ -467,7 +468,7 @@ func _hand_limits():
 	check(f.s.block==0 and f.s.draw.is_empty(),"full hand skips reshuffle and shield")
 	check(f.mail(9),"tenth slot mail")
 	f._draw(2)
-	check(f.s.block==8 and f.s.hand.size()==10,"only refill open slot, apply reshuffle relic once")
+	check(f.s.block==6 and f.s.hand.size()==10,"only refill open slot, apply reshuffle relic once")
 	f=create_fight(44)
 	_cast(f,[0,0,0])
 	check(not f.s.combo_strike,"red combo damage alone cannot sever hook")

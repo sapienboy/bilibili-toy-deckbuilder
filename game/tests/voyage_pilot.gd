@@ -38,7 +38,6 @@ var free=0
 var round_no=-1
 var resource=0
 var danger=0
-var through=0
 var strike_count=0
 var cue=""
 var detail=""
@@ -336,7 +335,6 @@ func _inspect(w):
 	var leader=w if w.targets.is_empty() else w.targets[0]
 	cue=leader.intent.get_slice(" ",0)
 	detail=w.mechanic if w.targets.is_empty() else leader.trait
-	through=maxi(0,int(leader.intent.get_slice("首击穿盾",1))-w.cut) if "首击穿盾" in leader.intent else 0
 	# Only the active move at each living target's inspection mark.
 	danger=-w.block-w.cut
 	strike_count=0
@@ -405,23 +403,19 @@ func _clock_fit(w,c,x:Dictionary,color:int)->float:
 			var gap=w.energy-w.ticks
 			if gap<0:return 0.
 			var spare=x.energy
-			if w.stamps.size()==2 and not x.tears_stamp:
-				var stars=w.stamps.count(2)+int(color==2)
-				if stars>=2:spare+=stars-1
 			if spare==w.ticks:return 15.
 			if gap==0 and w.played>0:return -85.
 			if c.cost>gap and _can_spend(w,gap):return -40.
 	return 0.
 
 func _knocks(w,x:Dictionary,color:int)->int:
-	# A blade postmark is a separate hit. The next draw and a wager are
+	# A blade postmark strengthens an existing hit. The next draw and a wager are
 	# unknown. Only printed attacks and our visible suit/stock count here.
 	var hits=maxi(int(x.attack>0),x.hits)
 	if plan and comparison!="prior_hazards":hits=x.get("strikes",hits)
 	if hero==0:
 		hits+=int(w.stance==0)
 		hits+=floori((x.stock+int(color==0))/4.)
-	if not x.tears_stamp and w.stamps.size()==2 and w.stamps.count(0)+int(color==0)>=2:hits+=1
 	return hits
 
 func _opening_order(w,c,x:Dictionary,color:int)->float:
@@ -441,7 +435,7 @@ func _opening_order(w,c,x:Dictionary,color:int)->float:
 			if w.impacts+x.hits>w.phase+1 and w.impacts<w.phase+1:return -9.
 		"hush":
 			var gain=maxi(-8,mini(15,x.guard-w.block))
-			if w.stamps.size()==2 and w.stamps[0]!=w.stamps[1] and color not in w.stamps:gain+=15
+			gain+=x.intercept
 			return gain
 		"sunwing":
 			if w.played+1>=w.phase+1:return 19. if color not in colors else -12.
@@ -452,16 +446,32 @@ func _opening_order(w,c,x:Dictionary,color:int)->float:
 	return 0.
 
 func _seal(w,color:int)->float:
-	if through>0 and w.stamps and color not in w.stamps:
-		if w.stamps.size()==1:return 2.+through*.35
-		if w.stamps[0]!=w.stamps[1]:return 10.+through
-	if w.stamps.size()<2:
-		return 1.3 if color not in w.stamps else 0.
+	# Only value an available follow-up. Unspent sets survive a turn.
+	if w.stamps.size()<2:return .55 if color not in w.stamps else .25
 	var group=w.stamps+[color]
-	if group.count(2)>=2:return 7. if w.energy<=2 else 4.
-	if group.count(1)>=2:return 5. if danger>2 else .5
-	if group.count(0)>=2:return 4. if danger<5 else 2.
-	return (10. if danger>4 else 2.)+float(hero==0 and awakening==1)*4.
+	var value=0.
+	if group.count(2)>=2:value=1.5 if w.draw+w.discard>0 else .5
+	elif group.count(1)>=2:value=1.5 if danger>2 else .8
+	elif group.count(0)>=2:value=1.7
+	else:value=(3. if danger>4 else 1.5)+float(hero==0 and awakening==1)*4.
+	if group.count(color)==3:value*=2.
+	return value
+
+func _reply_score(w,c,color:int,x:Dictionary)->float:
+	var reply=w.get("response",{})
+	if reply.is_empty():return 0.
+	match reply.title:
+		"合钳":return 8. if color==0 else -2.
+		"追风":return 12. if colors and color!=colors.back() else -4.
+		"牵线":
+			if colors and colors.back()==color and w.stamps.size()<2 and x.energy<=0:return -6.
+		"回拨":
+			if x.energy==0 and w.played+1==w.last_attack.get("rhythm",0):return -3.
+		"汲潮":
+			if x.hand<2 and w.stars>0 and x.attack<12:return -5.
+		"烫鳞":
+			if (w.enemy==110 and colors and colors.back()==color) or (w.enemy!=110 and w.ban==color):return -5.
+	return 0.
 
 # Only a visible instruction changes these priorities. Remember our own inputs,
 # not the encounter's internal challenge counters.
@@ -600,7 +610,9 @@ func _rule(w,c,color:int,hits:int,block:int)->float:
 				if w.stamps.count(color)==2 and not order.evaluate(w,c).tears_stamp:return 17.
 				if last>=0 and color!=last:value=10.
 				elif last>=0:value=-23. if progress.get("met",false) else -6.
-			else:value=_signature(w,c,order.evaluate(w,c))
+			else:
+				value=_signature(w,c,order.evaluate(w,c))
+				if color==last and w.hand.count(c.id)>=2:value-=15.
 		"已打断":
 			if plan and "最后2张同色" in detail and last!=color:value=-25.
 		"钟鸣","沉击":value=8. if hits>0 and w.target==0 else 0.
@@ -703,7 +715,7 @@ func _value(w,c)->float:
 	var x=order.evaluate(w,c)
 	var hits=x.hits
 	var attack=x.attack
-	var block=x.guard-w.block
+	var block=x.guard-w.block+x.intercept
 	var extra=x.bonus-x.kept+order.link(w,c,x)
 	var gain=maxi(0,x.stock-resource)
 	if strike:return attack+float(c.cost==0)*4.+c.rank
@@ -732,6 +744,7 @@ func _value(w,c)->float:
 	if not plan and (book.is_boss(w.enemy) or guard_grade>0):
 		score+=_rule(w,c,color,hits,block)
 	if plan:
+		score+=_reply_score(w,c,color,x)
 		score+=_rule(w,c,color,hits,block)
 		if not x.tears_stamp or master_sea!=4:score+=_sea_rule(w,c,color,attack>0,block)
 		var live=w.targets[w.target] if not w.targets.is_empty() else {}
@@ -784,7 +797,7 @@ func _art(f,w,slot:int)->int:
 			# 三色截击是剑式说明里的基本操作。两枚异色已在手，缺色且敌人要打才补。
 			if not lead.tears_stamp and w.stamps.size()==2 and w.stamps[0]!=w.stamps[1]:
 				var missing=3-w.stamps[0]-w.stamps[1]
-				if missing!=c.suit and opts[missing].enabled and (danger>=4 or awakening==1):return missing
+				if missing!=c.suit and opts[missing].enabled and ((danger>=4 and lead.energy>0) or awakening==1):return missing
 			if opts[1].enabled and danger>3 and not (resource==3 and c.suit==0) and (plan or c.suit!=0):return 1
 			if opts[0].enabled and (w.foe_hp<=8 or talent==0 and resource==2):return 0
 		1:

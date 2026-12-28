@@ -98,7 +98,7 @@ func _sword():
 	check(f.s.foe_hp==hp-7 and f.s.flashes==1,"pure star trio adds slash")
 	f=start(0,1,1)
 	for i in 6:f._stamp(i%3)
-	check(f.s.energy==4 and f.s.hand.size()==6 and f.s.cut==20,"one free bridge per round")
+	check(f.s.energy==4 and f.s.hand.size()==6 and f.s.cut==0 and f.s.postmark==[3,1],"one free bridge per round")
 	f=start(0)
 	f.s.resource=2
 	f.ability(0)
@@ -337,7 +337,7 @@ func _living_decks():
 	var hints=f.ability_info().options
 	check("截击" in hints[2].desc and "刃邮" in hints[0].desc and "潮邮" in hints[1].desc,"stance predicts actual stamps")
 	f=_opening(1,[2,18,10,1,0])
-	check(f.play(0) and f.s.cargo==0 and f.s.resource==2 and f.s.block==3 and f.s.hand.size()==5,"watch shields and draws without filling cargo")
+	check(f.play(0) and f.s.cargo==2 and f.s.resource==2 and f.s.block==3 and f.s.hand.size()==5,"watch loads an empty hold while drawing")
 	f=_opening(1,[20,18,10,1,0])
 	var heavy=same(f)
 	check(f.play(0) and f.s.cargo==0 and f.s.resource==2 and f.s.block==7,"hammer gives armor and thorns")
@@ -364,7 +364,7 @@ func _living_decks():
 	check(f.play(0) and f.play(0) and f.s.known_top=="3_00" and f.s.resource==1 and f.s.chips==1,"tide before dart keeps the plan and grants a chip")
 	check(f.ability(0) and f.s.win_bet and f.s.chips==2 and f.s.known_top=="" and f.s.hand==draw.s.hand,"wager pays for the same draw")
 	hp=f.s.foe_hp
-	check(f.play(0) and f.s.chips==0 and hp-f.s.foe_hp==34,"spend two chips and complete stamp pattern")
+	check(f.play(0) and f.s.chips==0 and hp-f.s.foe_hp==28 and f.s.postmark==[0,1],"spend two chips and ready a blade mark")
 
 func _guard():
 	for difficulty in range(1,6):

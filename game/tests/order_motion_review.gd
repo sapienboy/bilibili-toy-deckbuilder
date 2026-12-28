@@ -112,9 +112,7 @@ func inspect(i:int,name:String):
 		var detail="%d点伤害"%unit.per_hit
 		if unit.hits>1:detail="攻击%d次，每次"%unit.hits+detail
 		order=order.left(at+1)+detail+order.substr(at+1+raw.length())
-		if " · 首击穿盾" in order:
-			var through=order.get_slice(" · 首击穿盾",1)
-			order=order.get_slice(" · 首击穿盾",0)+(" · 首击有" if unit.hits>1 else " · 其中")+through+"点无视护盾"
+		check("穿盾" not in order,"敌方预告不应绕过护盾")
 	p.act("intent",i)
 	await frame(p.t+.09,name)
 	check(visible(order),"没有当前招式详值 "+order)

@@ -7,8 +7,6 @@ const Words=preload("res://scripts/foundation.gd")
 const Orders=preload("res://scripts/enemy_orders.gd")
 const NAMES=Words.TRIAL_NAMES
 const GOLD=[62,45,40,37,34,32]
-const PREVIOUS_CROSSING=[34,22,20,19,17,15]
-const CROSSING=[34,14,13,12,11,10]
 const REST=[30,25,24,23,22,20]
 const LAMP=[24,28,29,30,32,33]
 const MERCHANT=[67,81,83,85,87,89]
@@ -22,13 +20,8 @@ const SEAS_STRIKE=[.88,1.16,1.19,1.22,1.25,1.28]
 const SEAS_LATE=[.88,1.3224,1.34,1.36,1.39,1.41]
 const SEAS_PARTNER=[.8,1.,1.04,1.08,1.12,1.16]
 const PURSUIT=[0,4,4,5,5,5]
-# Only the leader's first strike in a round can slip through armour.
-# Cut and block have separate budgets. Multiple attacks only pierce once.
-const PIERCE=[0,2,3,4,5,6]
-const PREVIOUS_PIERCE=[0,0,2,4,6,8]
 const ELITE_PRESSURE=6
 # 星海按剩星逐颗结算。放掉一颗就少一份，不设额外的重击门槛。
-const STAR_PIERCE=4
 const STAR_CHARGE=3
 # 精英首招按 30–47 排列。轮换花色按第一轮算，后续意图随轮次更新。
 const ELITE_OPENINGS=[
@@ -45,11 +38,7 @@ static func elite_opening(id:int)->String:
 static func current(state:Dictionary)->bool:
 	return Orders.current(state)
 
-static func crossing(state:Dictionary)->int:
-	return CROSSING[state.difficulty] if current(state) else PREVIOUS_CROSSING[state.difficulty]
-
-# The opening and every repeat use the same visible counter. Split the six
-# extra damage across hits, but only the leader's first hit can pierce.
+# 精英的额外伤害按攻击次数分摊，和基础伤害一起受护盾抵挡。
 static func elite_force(s:Dictionary)->int:
 	if not s.get("elite",false) or not current(s) or s.foe_hp<=0:return -1
 	var countered=false
@@ -75,13 +64,7 @@ static func elite_force(s:Dictionary)->int:
 		_:return -1
 	return 0 if countered else floori(float(ELITE_PRESSURE)/maxi(1,s.plan[1]))
 
-static func piercing(s:Dictionary)->int:
-	if s.get("enemy",-1)==112:return preload("res://scripts/day_seal.gd").piercing(s)
-	if s.get("old_course",false):return 0
-	if not current(s):return PREVIOUS_PIERCE[s.difficulty]
-	return PIERCE[s.difficulty]+exposure(s)+(ELITE_PRESSURE if elite_force(s)>0 else 0)
-
-# 守门人只在本招没有拆开时追加首段穿盾。仍先截击，连打不重复计。
+# 危招尚未拆解时按招式加攻，敌方没有绕开护盾的通道。
 static func exposure(s:Dictionary)->int:
 	if s.get("base_enemy",-1)<11 or not current(s) or s.foe_hp<=0:return 0
 	const Form=preload("res://scripts/formation.gd")
@@ -94,7 +77,7 @@ static func exposure(s:Dictionary)->int:
 		"twins","stitch","sand","trial":return 0 if Orders.goal_hit(s) else 14
 		"star","swallow","eclipse","lullaby":
 			if Form.broken(s,2):return 0
-			return STAR_PIERCE*s.stars
+			return STAR_CHARGE*s.stars
 		"dragon":
 			if Form.broken(s,2):return 0
 			if s.scales==0 and (s.phase==1 or s.seen.size()>=2):return 0
@@ -133,10 +116,10 @@ static func entries(rank:int,old:bool=false,version:int=7)->Array:
 		return [
 			["旧航程","这趟仍照出海时的规矩走。"],
 			["行装","初始%d邮贝，回血花%d，信物花%d"%[GOLD[rank],LAMP[rank],MERCHANT[rank]]],
-			["调养","休整回生命上限的%d%%，渡海回%d%%"%[REST[rank],PREVIOUS_CROSSING[rank]]]]
+			["调养","休整回复生命上限的%d%%，击败首领回满生命"%REST[rank]]]
 	var rows=[
 		["行装","初始%d邮贝，回血花%d，买信物花%d"%[GOLD[rank],LAMP[rank],MERCHANT[rank]]+("。折帆集回血和商店八折" if version!=7 else "")],
-		["调养","按生命上限回复，休整%d%%，过章%d%%"%[REST[rank],CROSSING[rank] if version==7 else PREVIOUS_CROSSING[rank]]]]
+		["调养","休整回复生命上限的%d%%，击败首领回满生命"%REST[rank]]]
 	if rank>1:
 		var life=SEAS_HP if version==7 else HP
 		var aide=SEAS_PARTNER if version==7 else PARTNER
@@ -144,14 +127,10 @@ static func entries(rank:int,old:bool=false,version:int=7)->Array:
 		var late=SEAS_LATE if version==7 else LATE
 		rows.append(["敌阵","比平潮多%d%%生命，援敌伤害多%d%%"%[roundi(100*(life[rank]-1)),roundi(100*(aide[rank]-1))]])
 		rows.append(["主敌","较平潮，首章伤害多%d%%，往后多%d%%"%[roundi(100*(early[rank]/early[1]-1)),roundi(100*(late[rank]/late[1]-1))]])
-	var through=PIERCE[rank] if version==7 else PREVIOUS_PIERCE[rank]
-	if through>0:
-		rows.append(["穿盾",("首击穿盾%d点，精英、首领可追加，截击可挡" if version==7 else "主敌每轮首击最多穿盾%d点，截击可挡")%through])
-	else:
-		rows.append(["穿盾","主敌首击无穿盾加成"])
+	rows.append(["护盾","敌人的每一击和毒伤都先扣护盾。出牌自付的生命除外。"])
 	rows.append(["潮甲","首章起，每轮出第4张牌后精英和首领获得护盾" if version==7 else "二章起，精英和首领在第4张牌后起盾"])
 	rows.append(["追击","六海有余戳时，第6至10张每张至多加%d攻"%PURSUIT[rank]])
-	if rank==LAST:rows.append(["变招","六海添新招。走完三章，还有一程。" if version==7 else "六海添新招，点招式细看。"])
+	if rank==LAST:rows.append(["变招","六海添新招，点招式细看。"])
 	return rows
 
 static func rules(rank:int,old:bool=false,version:int=7)->Array:

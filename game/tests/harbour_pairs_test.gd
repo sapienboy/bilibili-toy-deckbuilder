@@ -139,7 +139,7 @@ func ship():
 	art(a,0)
 	art(b,0)
 	play(b,0)
-	check([a.s.resource,a.s.cargo]==[2,6] and [b.s.resource,b.s.cargo]==[2,8],"船技前后不分棘和舱")
+	check([a.s.resource,a.s.cargo]==[2,8] and [b.s.resource,b.s.cargo]==[2,6],"船技前后不分棘和舱")
 	focus="先用船技再看引航浮标"
 	a=deal(1,[1,12])
 	play(a,1)
@@ -169,7 +169,7 @@ func ship():
 	finish(a)
 	finish(b)
 	check(a.s.hand.size()==6 and a.s.hand.count("1_07+")==1,"升级牌未额外收回")
-	check(b.s.hand.size()==5 and not b.s.hand.has("1_07+"),"还有能量时也收回")
+	check(b.s.hand.size()==6 and b.s.hand.count("1_07+")==1,"升级后应取消收回的能量限制")
 
 func sleep_and_ash():
 	focus="点梦接刺墨，封梦在先或在后"
@@ -189,7 +189,7 @@ func sleep_and_ash():
 	check(b.s.hand.size()==5 and b.s.ash==0,"新梦未长就得烬或未抽两张")
 	finish(a)
 	play(a,-4)
-	check(a.s.hand.size()==7 and a.s.ash==2 and a.s.dream==8,"绀潮问卜未额外留烬、少抽或消耗梦种")
+	check(a.s.hand.size()==6 and a.s.ash==2 and a.s.dream==8,"绀潮问卜未额外留烬、少抽或消耗梦种")
 	focus="三烬换能与萤灯渡"
 	a=deal(2,[67,14,18])
 	play(a,67)
@@ -317,10 +317,10 @@ func upgrades():
 		check(empty.s.block==0 and empty.s.cargo==(2 if plus else 0) and empty.s.resource==0,"空盾时只得额外舱量")
 		focus="星坠海床，裸打、穿甲与留梦"
 		var star=-60 if plus else 60
-		var lower=13 if plus else 10
+		var lower=12 if plus else 10
 		var bare=deal(2,[star])
 		play(bare,star)
-		check(bare.s.foe_max-bare.s.foe_hp==lower and bare.s.ash==0,"无梦无墨也有基础伤害")
+		check(bare.s.foe_max-bare.s.foe_hp==lower and bare.s.ash==(2 if plus else 0),"无梦无墨也有基础伤害")
 		var armored=deal(2,[6,star],-1,2)
 		play(armored,6)
 		var dream=restore(armored)

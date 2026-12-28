@@ -78,7 +78,14 @@ const TERMS={
 	"plummet":"每轮首次纯色集戳时，每张手牌造成%d点穿盾伤害"
 }
 
-static func append_to(collection:Dictionary):
+# 打出能力时只做一次的动作不写入常驻图标，也不随同名叠放重复。
+const OPENING=[
+	[["feather",1],["slow",4],["next",3],["fuel",1],["draw",1],["feather",2],["fresh",1],["stamp",1]],
+	[["b",4],["ballast",3],["fuel",1],["slow",5],["ballast",4],["b",6],["hold",1],["fuel",2]],
+	[["fire",2],["fuel",2],["bud",4],["fire",3],["fresh",1],["bud",6],["pause",1],["frost",1]],
+	[["show_top",1],["coinbag",2],["coinbag",2],["plan",1],["hedge",1],["draw",1],["fare",1],["fresh",2]]]
+
+static func append_to(collection:Dictionary,effects:Dictionary={},resources:Array=[]):
 	for h in CARDS.size():
 		for i in CARDS[h].size():
 			var row=CARDS[h][i]
@@ -87,11 +94,18 @@ static func append_to(collection:Dictionary):
 				var n=row[4+int(plus)]
 				var suffix="+" if plus else ""
 				var id="%d_%02d"%[h,OFFSET+i]+suffix
-				var text=TERMS[code]%n+"。"
+				var passive=TERMS[code]%n+"。"
+				var clauses=PackedStringArray([passive.trim_suffix("。")])
+				var ops=[[code,n,""]]
+				if plus and not effects.is_empty():
+					var bonus=OPENING[h][i]
+					ops.append([bonus[0],bonus[1],""])
+					clauses.append("打出时"+effects[bonus[0]].replace("#",str(bonus[1])).replace("@",resources[h]))
+				ops.append(["ex",1,""])
 				assert(not collection.has(id),"能力牌编号重复 "+id)
 				collection[id]={"id":id,"name":row[0]+suffix,"hero":h,"rank":RANKS[i],
 					"kind":"power","cost":row[1],"suit":row[2],"art":OFFSET+i,
-					"text":text,"passive":text,"grants":{code:n},"fx":[[code,n,""],["ex",1,""]]}
+					"text":"。".join(clauses)+"。","clauses":clauses,"tags":PackedStringArray([code,ops[1][0]] if clauses.size()>1 else [code]),"passive":passive,"grants":{code:n},"fx":ops}
 
 static func setup(s:Dictionary):
 	s.merge({"boons":{},"boon_marks":[]},false)

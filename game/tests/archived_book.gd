@@ -7,4 +7,4 @@ func _init():
 	_cards=_prior
 	# Historical itinerary only. The 0.6 turns used these pre-trial effects.
 	values={"flash":10,"guard":3,"ink":3,"guess":8,
-		"flag":5,"hook":2,"needle":6,"umbrella":4,"seal":4}
+		"flag":5,"hook":2,"needle":6,"umbrella":4,"seal":4,"sail":5,"shell":12,"tripod":7}

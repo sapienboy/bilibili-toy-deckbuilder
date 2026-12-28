@@ -1,10 +1,13 @@
 extends RefCounted
-## No permanent intent text. A small mark opens a note on deliberate hover,
+## Attack and count stay on the seal. A note opens on deliberate hover,
 ## tap or keyboard. The inspection lives outside combat and never advances it.
 const IVORY=Color("ffe9bc")
 const BRASS=Color("e4b86b")
 const SLATE=Color("091624f6")
 const GREEN=Color("8ce5cb")
+const Post=preload("res://scripts/postmarks.gd")
+const Signs=preload("res://scripts/condition_icons.gd")
+var signs=Signs.new()
 var pinned=""
 var pin_slot=-1
 var hover_key=""
@@ -27,6 +30,17 @@ func toggle(key:String,slot:int):
 		pinned=key
 		pin_slot=slot
 		_pin_changed=true
+
+func next_condition(p):
+	var rows=Signs.collect(p.fight.view(),p.book)
+	if rows.is_empty():
+		toggle("postmark",-1)
+		return
+	var successor=0
+	if pinned=="condition":
+		for i in rows.size():
+			if rows[i].id==pin_slot:successor=(i+1)%rows.size()
+	toggle("condition",rows[successor].id)
 
 func _strip(p,s):
 	var n=s.powers.size()
@@ -90,13 +104,13 @@ func _peek(p)->Array:
 	for i in range(p.hits.size()-1,-1,-1):
 		var h=p.hits[i]
 		if not h[0].has_point(p.mouse):continue
-		if h[1] not in ["power","aim","intent"]:break
+		if h[1] not in ["power","aim","intent","condition","postmark"]:break
 		var token=str(h[1])+str(h[2])
 		if token!=hover_key:
 			hover_key=token
 			hover_at=p.t
 		if p.t-hover_at<(.22 if h[1]=="aim" else .06):return []
-		return ["power" if h[1]=="power" else "intent",h[2]]
+		return ["intent" if h[1]=="aim" else h[1],h[2]]
 	hover_key=""
 	return []
 
@@ -211,7 +225,7 @@ func _intent_spaces(p,cells:Array)->Array:
 		gaps.append(Rect2(20,-margin+8,p.w-40,margin-16))
 	return gaps
 
-# 只展开玩家主动查看的数字。保留原招名、援盾等动作和首击穿盾值。
+# 常驻显示出招面板数值，点开再说明每段次数和伤害。
 static func strike_label(unit:Dictionary)->String:
 	var stamp=str(unit.intent)
 	var count=int(unit.get("hits",0))
@@ -220,12 +234,6 @@ static func strike_label(unit:Dictionary)->String:
 	var raw=str(damage)+("×%d"%count if count>1 else "")
 	var label=("攻击%d次，每次"%count if count>1 else "")+"%d点伤害"%damage
 	var line=stamp.replace(" "+raw," "+label)
-	# Piercing is part of the displayed hit. It never adds another hit.
-	var marker=" · 首击穿盾"
-	if marker in line:
-		var through=line.get_slice(marker,1)
-		if through.is_valid_int():
-			line=line.get_slice(marker,0)+(" · 首击有" if count>1 else " · 其中")+through+"点无视护盾"
 	return line
 
 func _intent_layout(p,cells:Array,heading:String,stamp:String,copy:String)->Dictionary:
@@ -300,6 +308,8 @@ func paint(p,s):
 		_latest=total
 		_since=p.t
 	var cells=_strip(p,s)
+	var rows=Signs.collect(s,p.book)
+	signs.paint(p,s,rows)
 	if p.lifting or p.relics.peek(p,s,cells):return
 	var peek=_peek(p)
 	if peek.is_empty() and not pinned.is_empty():peek=[pinned,pin_slot]
@@ -307,6 +317,22 @@ func paint(p,s):
 	var i=int(peek[1])
 	var tall=p.portrait
 	var area=Rect2()
+	if peek[0]=="condition":
+		for mark in rows:
+			if mark.id!=i:continue
+			var title=("敌方" if i>=Signs.OPEN else p.book.hero(s.hero).name)+" · "+mark.name
+			_bubble(p,_area(p,s,cells,-1,false),title,mark.time,mark.text,mark.color,tall)
+			return
+		if pinned=="condition":clear()
+		return
+	if peek[0]=="postmark":
+		var mark=s.get("postmark",[])
+		var text=Post.explain(mark)
+		var title="集齐三枚邮戳" if mark.is_empty() else Post.NAME[mark[0]]
+		if not mark.is_empty():text=text.get_slice(" · ",1)
+		var area_post=_area(p,s,cells,-1,false)
+		_bubble(p,area_post,title,"可跨轮",text,BRASS,tall)
+		return
 	if peek[0]=="power":
 		if i not in range(s.powers.size()):return
 		var mark=s.powers[i]
@@ -339,5 +365,6 @@ func paint(p,s):
 				var rule=str(danger.counter)
 				if not rule.is_empty() and rule not in text:detail+=rule+"可避免。"
 			text=detail if text.is_empty() else text+"\n"+detail
+		if i==0 and not s.get("response",{}).is_empty():text+="\n"+s.response.title+" · "+s.response.rule
 		if s.get("fragile",0)>0 and unit.get("hits",0)>0 and unit.get("per_hit",0)>0:text+="\n上方伤害已计入易伤。"
 		_intent_note(p,s,cells,i,subject,stamp,text,tint)

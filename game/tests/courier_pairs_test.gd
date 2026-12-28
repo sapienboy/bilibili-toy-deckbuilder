@@ -103,7 +103,8 @@ func _collection():
 				for key in ["id","hero","name","art","cost","suit","kind","rank"]:
 					check(original[id][key]==card[key],id+" changed "+key)
 				# 云间跳板 deliberately retains its printed base edition.
-				check((original[id].fx!=card.fx)==(changed and id!="3_54"),id+" revision mismatch")
+				if not plus:check((original[id].fx!=card.fx)==(changed and id!="3_54"),id+" revision mismatch")
+				else:check(card.fx.map(func(op):return [op[0],op[2]])!=b.card(_id(h,n)).fx.map(func(op):return [op[0],op[2]]),id+" only changes numbers")
 				if id=="3_54":check(original[id].text==card.text,"云间跳板 base text changed")
 				if not changed:continue
 				for word in glossary.words(card):
@@ -126,9 +127,9 @@ func _upgrade_order(plus:bool):
 	var f=_deal(0,[0,letter,24,1,2])
 	_play(f,0)
 	_play(f,letter)
-	check(f.s.resource==3 and f.s.flashes==0 and f.s.hp==f.s.max_hp-2+int(plus),"焚信 leaves three edges for the next stroke")
+	check(f.s.resource==3 and f.s.flashes==0 and f.s.hp==f.s.max_hp-2+2*int(plus),"焚信 leaves three edges for the next stroke")
 	_play(f,24)
-	check(f.s.foe_max-f.s.foe_hp==38 and f.s.future==1 and f.s.resource==1,"梅落一式 keeps its full payment on upgrade")
+	check(f.s.foe_max-f.s.foe_hp==32 and f.s.future==1 and f.s.resource==1,"梅落一式 keeps its full payment on upgrade")
 	var jump=_id(3,54,plus)
 	var g=_deal(3,[0,jump,1,2,3,0,1,2])
 	_play(g,0)
@@ -146,7 +147,7 @@ func _feathers():
 	var wing=_copy(guard)
 	for n in [2,0,1]:_play(guard,n)
 	for n in [1,2,0]:_play(wing,n)
-	check(guard.s.cut==10 and wing.s.cut==10,"starter interception")
+	check(guard.s.postmark==[3,1] and wing.s.postmark==[3,1] and guard.s.cut==0 and wing.s.cut==0,"starter interception")
 	check(guard.s.feather==1 and guard.s.slow==2,"finish with seal")
 	check(wing.s.feather==2 and wing.s.slow==0,"follow star with sword")
 	var gloves=_deal(0,[0,5,9,1,2])
@@ -250,9 +251,9 @@ func _face_up():
 	check(boots.s.known_top=="3_03" and boots.s.extra==1,"boots benefit from a prior reveal")
 
 func _hidden():
-	# Two draws and one star combo leave exactly five for the next round.
+	# Two draws and no extra star payout leave exactly five for the next round.
 	# Looking at an empty pile must not reshuffle the discards.
-	var f=_deal(3,[2,2,1,0,1,0,2,1,3,3,17,4,34])
+	var f=_deal(3,[2,2,1,0,1,0,2,1,3,3,17,4])
 	_play(f,2)
 	_play(f,2)
 	_play(f,1)
@@ -345,16 +346,16 @@ func _bridge(plus:bool):
 		var stamp=_copy(blood)
 		for op in [id,0,1]:_play(blood,op)
 		for op in [0,1,id]:_play(stamp,op)
-		check(blood.s.stamps.is_empty() and blood.s.cut==10 and blood.s.hp==stamp.s.hp-3,"pay to complete three colors")
-		check(stamp.s.stamps==[0,2] and stamp.s.cut==0 and stamp.s.hp==stamp.s.max_hp,"remove only the last stamp before printing")
-		check(stamp.s.energy==2+int(plus) and stamp.s.energy==blood.s.energy and id in stamp.s.gone,"bridge energy and exhaustion")
+		check(blood.s.stamps.is_empty() and blood.s.postmark==[3,1] and blood.s.hp==stamp.s.hp-(0 if plus else 3),"pay to complete three colors")
+		check((stamp.s.postmark==[3,1] if plus else stamp.s.stamps==[0,2]) and stamp.s.cut==0 and stamp.s.hp==stamp.s.max_hp,"remove only the last stamp before printing")
+		check(stamp.s.energy==2+int(plus) and blood.s.energy==2 and id in stamp.s.gone,"bridge energy and exhaustion")
 		_next(blood)
 		_next(stamp)
-		check(blood.s.hp-stamp.s.hp=={11:6,2:0,5:-3}[enemy],"the incoming strike changes the better order")
+		check(blood.s.hp-stamp.s.hp==(0 if plus else -3),"delayed mark cannot pay back life spent before it")
 	var one=_deal(0,[0,id])
 	_play(one,0)
 	_play(one,id)
-	check(one.s.stamps==[0,2] and one.s.max_hp-one.s.hp==3,"a single stamp cannot pay")
+	check(one.s.stamps==[0,2] and one.s.max_hp-one.s.hp==(0 if plus else 3),"a single stamp cannot pay")
 
 func _chases(plus:bool):
 	var cage=_id(0,46,plus)
@@ -363,14 +364,14 @@ func _chases(plus:bool):
 	for op in [cage,49]:_play(opener,op)
 	for op in [49,cage]:_play(follow,op)
 	check(opener.s.flashes==2 and follow.s.flashes==3 and opener.s.foe_hp-follow.s.foe_hp==7,"only a prior chase enables the extra cut")
-	check(opener.s.foe_max-opener.s.foe_hp==(26 if plus else 22) and follow.s.block-opener.s.block==2,"printed strike and chase shield")
+	check(opener.s.foe_max-opener.s.foe_hp==(24 if plus else 22) and follow.s.block-opener.s.block==2,"printed strike and chase shield")
 	check(opener.s.weak==1 and opener.s.feather==0 and follow.s.weak==0 and follow.s.feather==2,"compare chases before the cage opens")
 	_next(opener)
 	_next(follow)
 	check(opener.s.hp>follow.s.hp and follow.s.feather==2,"weaken now or carry two feathers")
-	var natural=_deal(0,[1,"0_05+",cage])
-	for op in [1,"0_05+",cage]:_play(natural,op)
-	check(natural.s.weak==1 and natural.s.flashes==1 and natural.s.feather==0 and natural.s.cut==10,"fourth edge comes after checking the cage")
+	var natural=_deal(0,[1,42,cage])
+	for op in [1,42,cage]:_play(natural,op)
+	check(natural.s.weak==1 and natural.s.flashes==1 and natural.s.feather==0 and natural.s.cut==0 and natural.s.postmark==[3,1],"fourth edge comes after checking the cage")
 	var fish=_id(0,55,plus)
 	var strike=_deal(0,[11,7,fish,1,0])
 	_play(strike,11)
@@ -380,7 +381,7 @@ func _chases(plus:bool):
 	_play(turn,fish)
 	_play(strike,fish)
 	check(turn.s.feather==3 and turn.s.returning==[fish] and turn.s.last==1,"keep feathers and return the same edition")
-	check(strike.s.feather==0 and strike.s.returning.is_empty() and turn.s.foe_hp-strike.s.foe_hp==3*(4 if plus else 3),"trade feathers for immediate damage")
+	check(strike.s.feather==0 and strike.s.returning==([fish] if plus else []) and turn.s.foe_hp-strike.s.foe_hp==3*(4 if plus else 3),"trade feathers for immediate damage")
 	turn=_copy(turn)
 	_next(turn)
 	check(turn.s.hand[0]==fish and turn.s.hand.size()==6 and turn.s.feather==3,"recover the copy before five draws")
@@ -389,7 +390,7 @@ func _chases(plus:bool):
 	check(prior.ability(1),"apply stance to the previous card")
 	_play(prior,7)
 	_play(prior,fish)
-	check(prior.s.returning.is_empty() and prior.s.feather==0,"yesterday's stance does not apply to a second card")
+	check(prior.s.returning==([fish] if plus else []) and prior.s.feather==0,"yesterday's stance does not apply to a second card")
 
 func _silver(plus:bool):
 	var id=_id(3,34,plus)
@@ -398,10 +399,10 @@ func _silver(plus:bool):
 	var seed=hit.s.seed
 	for op in [16,id,1]:_play(guard,op)
 	for op in [id,16,1]:_play(hit,op)
-	var value=12 if plus else 9
+	var value=11 if plus else 9
 	check(guard.s.block-hit.s.block==value and guard.s.foe_hp-hit.s.foe_hp==value,"ring before or after the silver")
 	for f in [guard,hit]:
-		check(f.s.seed==seed and f.s.chips==5 and f.s.swing==0 and f.s.energy==3 and id in f.s.gone,"no coin toss and exactly one refund")
+		check(f.s.seed==seed and f.s.chips==5 and f.s.swing==0 and f.s.energy==2 and id in f.s.gone,"no coin toss and exactly one refund")
 
 func _gold(plus:bool):
 	var id=_id(3,40,plus)
@@ -409,9 +410,9 @@ func _gold(plus:bool):
 	var blind=_copy(known)
 	for op in [17,id]:_play(known,op)
 	for op in [id,17]:_play(blind,op)
-	check(known.s.hand.size()-blind.s.hand.size()==1+int(plus),"revealed start buys only the printed extra draws")
-	check(blind.s.known_top=="3_00" and known.s.known_top=="","preview happens before the ring consumes the card")
-	check(known.s.hand.slice(3)==["3_02","3_00","3_01"].slice(0,2+int(plus)),"draw the revealed card first")
+	check(known.s.hand.size()-blind.s.hand.size()==int(not plus),"revealed start buys only the printed extra draws")
+	check(blind.s.known_top==("3_01" if plus else "3_00") and known.s.known_top=="","preview happens before the ring consumes the card")
+	check(known.s.hand.slice(3)==["3_02","3_00","3_01"].slice(0,2),"draw the revealed card first")
 	for f in [known,blind]:
 		check(f.s.energy==4 and f.s.chimes==1 and f.s.bells==0 and id in f.s.gone,"one explicit ring, including on upgrade")
 
@@ -430,7 +431,7 @@ func _clock(plus:bool):
 	_next(sink)
 	_next(late)
 	check(late.s.energy==sink.s.energy+2 and sink.s.hand[0]=="3_02" and late.s.hand[0]=="3_03","different opening next round")
-	var empty=_deal(3,[2,2,1,0,1,0,2,1,3,3,17,id,34])
+	var empty=_deal(3,[2,2,1,0,1,0,2,1,3,3,17,id])
 	for op in [2,2,1]:_play(empty,op)
 	_next(empty)
 	_play(empty,17)

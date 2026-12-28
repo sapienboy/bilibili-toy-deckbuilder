@@ -43,7 +43,7 @@ static func _costliest(s:Dictionary,book,skip:int=-1)->int:
 static func marked(s:Dictionary,book):
 	if not s.get("hazards",false) or s.outcome!="":return
 	var last=applied(s)
-	if last=="lock" and s.hand.size()>1:
+	if (last=="lock" or s.last_attack.get("silk",false)) and s.hand.size()>1:
 		var item=_costliest(s,book)
 		if item>=0:s.sealed=item
 	var at=Orders.forecast(s,book)
@@ -129,14 +129,15 @@ static func valid(d:Dictionary,book)->bool:
 		if not d.has(key):continue
 		var i=d[key]
 		if not i is int or i<0 or i>=d.hand.size() or d.hand[i]==Wet:return false
-	if d.has("sealed") and source[1]!="lock":return false
+	var silk=d.last_attack.get("silk",false)==true
+	if d.has("sealed") and not silk and source[1]!="lock":return false
 	if d.has("kindled") and source[1]!="burn":return false
 	for key in ["fragile","weakened"]:
 		if d.has(key) and (not d[key] is int or d[key]!=1 or source[1]!=("weak" if key=="weakened" else "open")):return false
 	if Wet in d.hand and (not active or source[1]!="clog" or d.hand.count(Wet)>1):return false
 	if d.outcome=="":
 		var last=applied(d)
-		if d.has("sealed") and (last!="lock" or d.combos!=0):return false
+		if d.has("sealed") and ((last!="lock" and not silk) or d.combos!=0):return false
 		if Wet in d.hand and last!="clog":return false
 		if d.has("fragile")!=(last=="open") or d.has("weakened")!=(last=="weak"):return false
 	return true

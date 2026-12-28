@@ -1,10 +1,10 @@
 extends RefCounted
 ## Four choices made with the cards already in sight. No extra button or meter.
 const ROWS={
-	0:{44:"借一刻 0 星 borrow=1:2 ex"},
-	1:{21:"白鸥号 0 星 stow=2:3 ex"},
-	2:{48:"青蛇泪 1 刃 a=5:8 ripen=4"},
-	3:{59:"偷走一刻 1 潮 b=7:11 swap=1"}
+	0:{44:"借一刻 0 星 borrow=1:2 ex sea.feather=0:2"},
+	1:{21:"白鸥号 0 星 stow=2:3 ex left.slow=0:4"},
+	2:{48:"青蛇泪 1 刃 a=5:8 ripen=4 woke.frost=0:1"},
+	3:{59:"偷走一刻 1 潮 b=7:11 swap=1 shown.fresh=0:1"}
 }
 
 const EFFECTS={
@@ -14,7 +14,7 @@ const EFFECTS={
 	"swap":"最贵手牌与牌顶互换"
 }
 const TERMS={
-	"收回刚出的刃牌":"只看本轮上一张，改了花色也算。已移除或已约好下轮收回的牌，不能再拿。",
+	"收回刚出的刃牌":"仅限本轮上张，改色也算。已移除或下轮收回的不能拿。",
 	"暂存":"手牌移到一旁，下轮抽牌前拿回。不算打出，也不触发留到轮末。",
 	"最贵":"手牌里费用最高的一张。同价取最左边的。",
 	"催长":"梦种照常长一次。满三轮当即破裂，其余轮初效果不动。",

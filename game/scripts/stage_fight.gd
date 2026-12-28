@@ -32,12 +32,12 @@ func _receive_hits(dmg:int,hits:int,index:int)->Dictionary:
 	_striker=-1
 	return report
 
-func _injury(n:int,piercing:bool=false,through:int=0):
+func _injury(n:int):
 	if not _rolling or _striker<0 or _contacts.size()>=MAX_CONTACTS:
-		super._injury(n,piercing,through)
+		super._injury(n)
 		return
 	var before=Vector2i(s.hp,s.block)
-	super._injury(n,piercing,through)
+	super._injury(n)
 	_contacts.append({"slot":-1,"source":_striker,"hit":_number,"delta":Vector2i(s.hp,s.block)-before})
 	_number+=1
 

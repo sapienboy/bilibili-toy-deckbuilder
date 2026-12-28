@@ -78,13 +78,14 @@ func setup(hero:int,enemy:int,team:bool=false,level:int=1,motion:bool=true,legac
 	p._touch_mode=touch
 	p.crew=hero
 	p.difficulty=level
-	var seed_id=3 if hero==2 and enemy==19 else SEED
+	var seed_id=85 if hero==2 and enemy==19 else SEED
 	p.v.start(hero,level,seed_id)
 	var d=p.v.d
 	# 只改开战前展示牌组，保留洗牌、抽牌、三色截击、反伤和轮末留牌结算。
+	if level==4 and enemy==0 and hero==1:d.relics=[21]
 	if enemy==19:
 		if hero==1:d.deck[d.deck.find("1_02")]="1_02+"
-		if hero==2:d.deck.append_array(["2_10","2_10"])
+		if hero==2:d.deck.append_array(["2_10","2_10","2_54"])
 	if legacy:d.erase("rules")
 	d.map_id=1 if enemy==19 else 0
 	d.stage="battle"
@@ -161,7 +162,7 @@ func play(number:int,slot:int):
 	await frame(tick+1.4)
 	silent("出牌余光结束")
 
-func finish(beat:float,hurt:bool,counter:int=-1,late:int=-1,split:bool=false):
+func finish(beat:float,hurt:bool,counter:int=-1,late:int=-1,split:bool=false,second:bool=false):
 	var tick=p.t
 	var before=p.fight.save_data()
 	p.act("end")
@@ -173,12 +174,15 @@ func finish(beat:float,hurt:bool,counter:int=-1,late:int=-1,split:bool=false):
 		check(source.size()==1 and source[0].index==counter,"反击者与预定站位不符")
 		check(Form.hp(s,counter)<Form.hp(before,counter),"反击未落在攻击者身上")
 	if late>=0:
-		check(before.hand.count("2_10")==2 and before.cut==10 and s.last_attack.ink==2,"三色截击或墨伤未实结")
+		check(before.hand.count("2_10")==2 and before.cut==3 and s.last_attack.ink==2,"三色截击或墨伤未实结")
 		await frame(tick+.058)
 		silent("墨伤前")
 		await frame(tick+.073,"ink")
 		pulse(late,"墨伤")
 	var ink=p.hd.impact_point
+	if second:
+		await frame(tick+Score.FOE_HIT+.003)
+		pulse(-1,"护盾")
 	await frame(tick+beat-.012)
 	if late>=0:
 		# 0.07 秒的墨伤尚有微光，只能衰减，不能抢先移到己方受击位。
@@ -186,6 +190,8 @@ func finish(beat:float,hurt:bool,counter:int=-1,late:int=-1,split:bool=false):
 		var strike=p.hd.deck.get_shader_parameter("strike")
 		check(p.hd._strike_slot==late and absf(tail.x-ink.x)<.001 and tail.z<.10 and tail.z<ink.z,"反击前墨伤余光错位")
 		check(strike is Vector3 and is_equal_approx(strike.z,tail.z),"墨伤余光与地面材质不同步")
+	elif second:
+		check(p.hd.impact_tint.b>p.hd.impact_tint.r,"援敌破盾前已报失血")
 	else:silent("敌招命中前")
 	await frame(tick+beat+.003,"blocked" if split else "")
 	if split:
@@ -194,7 +200,7 @@ func finish(beat:float,hurt:bool,counter:int=-1,late:int=-1,split:bool=false):
 		await frame(tick+hurt_at-.012)
 		check(p.hd.impact_tint.b>p.hd.impact_tint.r,"破盾时提前报失血")
 		await frame(tick+hurt_at+.003,"hurt")
-		check(s.last_attack.loss==1,"前一击留两盾，后一击只能失1血")
+		check(s.last_attack.loss==2,"前一击留一盾，后一击只能失2血")
 	if p._motion:pulse(-1,"受伤" if hurt else "护盾")
 	else:silent("低动效受击")
 	if counter>=0:
@@ -227,12 +233,12 @@ func guard(level:int,legacy:bool=false):
 	await setup(1,0,false,level,true,legacy)
 	await play(1,-1)
 	await play(2,-1)
-	check(p.fight.s.block==6+3,"稳舵6盾，值夜3盾")
+	check(p.fight.s.block==6+3+(3 if level==4 else 0),"稳舵6盾，值夜3盾，狂澜装配黄铜哨")
 	var hp=p.fight.s.hp
-	var bypass=0 if legacy else (5 if level==4 else 2)
+	var bypass=0
 	await finish(Score.FOE_HIT,bypass>0,0)
-	check(hp-p.fight.s.hp==bypass,"同档全挡与首击穿盾的失血不符")
-	check(p.fight.s.last_attack.get("pierced",0)==bypass,"穿盾战报与失血不符")
+	check(hp-p.fight.s.hp==bypass,"护盾充足时首击仍失血")
+	check(p.fight.s.last_attack.get("pierced",0)==bypass,"错误的绕盾战报")
 
 func expiry(team:bool):
 	# 螺甲武士的 8 盾随招式自然消失，双敌还有 4 援盾。这次没有反击。
@@ -241,7 +247,7 @@ func expiry(team:bool):
 	await play(1,-1)
 	await play(1,-1)
 	check(p.fight.s.foe_block==8+aid,"敌盾未保留到轮末")
-	await finish(Score.FOE_HIT,true)
+	await finish(Score.FOE_HIT+(Score.FORMATION+.036 if team else 0.),team,-1,-1,false,team)
 	check(p.fight.s.foe_block==aid and p.fight.s.last_attack.reflected==0,"退盾误算反击")
 
 func run():
@@ -284,7 +290,7 @@ func run():
 		await setup(hero,30,true)
 		if hero==0:await cancel()
 		await play(0,1 if hero==0 else 2)
-	# 值夜+得5盾并打断领队，后排连打两段各3，反击须去第二个站位。
+	# 值夜+得4盾并打断领队，后排连打两段各3，反击须去第二个站位。
 	await setup(1,19,true)
 	await play(2,-1)
 	check(p.fight.view().per_hit==0 and p.fight.s.target==0,"未打断领队")
@@ -294,9 +300,9 @@ func run():
 	await play(2,-1)
 	await play(1,-1)
 	await finish(Score.FOE_HIT+Score.FORMATION,false,1)
-	# 砚璃以点梦开场，月纱、刺墨凑三色。反击打后排，留在手里的两张噩梦挥手命中领队。
+	# 砚璃以点梦开场，月纱、穿风针凑三色，刺墨接戳。反击打后排，留在手里的两张噩梦挥手命中领队。
 	await setup(2,19,true)
-	for id in ["2_02","2_01","2_00"]:
+	for id in ["2_02","2_01","2_54","2_00"]:
 		var index=p.fight.s.hand.find(id)
 		if not check(index>=0 and p.fight.can_use(index),"展示牌组未抽到可用的 "+id):break
 		p.act("hand",index)

@@ -171,7 +171,7 @@ func timing(h:int,up:bool):
 		ids.append(id)
 		transfer(id)
 	label="courier %d / upgraded %s"%[h,str(up)]
-	var draw=2 if up else 1
+	var draw=2 if up and h!=3 else 1
 	var f
 	var g
 	match h:
@@ -179,17 +179,17 @@ func timing(h:int,up:bool):
 			f=branch(ids[0],{"stamps":[0,1],"last":1})
 			g=branch(ids[0],{"last":2})
 			check(f.s.hand.size()==4+draw and f.s.feather==1 and f.s.returning==[ids[0]],"kite completes stamp")
-			check(g.s.feather==0 and g.s.returning.is_empty(),"same colour without stamp")
+			check(g.s.feather==0 and g.s.returning==([ids[0]] if up else []),"same colour without stamp")
 			f=deal(ids[1],{"resource":3})
 			check(f.ability(1) and f.play(0),"turn sword inward")
 			g=branch(ids[1],{"resource":3})
-			check(f.s.extra==2 and g.s.extra==0 and g.s.block==f.s.block+2,"stance or shield")
+			check(f.s.extra==2 and g.s.extra==0 and g.s.block==f.s.block+(-2 if up else 2),"stance or shield")
 			f=branch(ids[2])
 			g=branch(ids[2],{"played":2,"flashes":1,"feather":1})
-			check(f.s.open==1 and g.s.open==0 and g.s.flashes==2 and g.s.feather==0,"opening or follow-up")
+			check(f.s.open==1 and g.s.open==int(up) and g.s.flashes==2 and g.s.feather==0,"opening or follow-up")
 			f=branch(ids[3])
 			g=branch(ids[3],{"feather":1})
-			check(f.s.feather==1 and g.s.feather==2 and g.s.returning.is_empty(),"check before feather")
+			check(f.s.feather==1 and g.s.feather==2 and g.s.returning==([ids[3]] if up else []),"check before feather")
 			check(f.end_turn() and f.s.hand[0]==ids[3] and f.s.hand.size()==6,"single return before draw")
 		1:
 			f=branch(ids[0],{"block":7})
@@ -197,10 +197,10 @@ func timing(h:int,up:bool):
 			check(f.s.hand.size()==4+draw and f.s.block==2 and f.s.cargo==5 and g.s.block==7 and g.s.extra==1,"load or follow")
 			f=branch(ids[1])
 			g=branch(ids[1],{"cargo":8})
-			check(f.s.slow==6 and f.s.stay==0 and g.s.slow==0 and g.s.stay==1,"empty or heavy")
+			check(f.s.slow==6 and f.s.stay==0 and g.s.slow==(6 if up else 0) and g.s.stay==1,"empty or heavy")
 			f=branch(ids[2],{"cargo":8})
 			g=branch(ids[2],{"cargo":8,"played":2})
-			check(f.s.cargo==12 and g.s.cargo==8 and f.s.foe_hp-g.s.foe_hp==4,"load or fire")
+			check(f.s.cargo==12 and g.s.cargo==(12 if up else 8) and f.s.foe_hp-g.s.foe_hp==(6 if up else 4),"load or fire")
 			f=branch(ids[3],{"resource":4})
 			g=deal(ids[3])
 			check(f.s.cargo==2 and f.s.future==0,"boiler "+str([f.s.cargo,f.s.resource,f.s.future]))
@@ -210,16 +210,16 @@ func timing(h:int,up:bool):
 		2:
 			f=branch(ids[0])
 			g=branch(ids[0],{"dream":12,"dream_age":2})
-			check(f.s.dream==5 and f.s.hand.size()==4+draw and g.s.dream==12 and g.s.dream_age==1,"seed or extend")
+			check(f.s.dream==5 and f.s.hand.size()==4+draw and g.s.dream==(17 if up else 12) and g.s.dream_age==1,"seed or extend")
 			f=branch(ids[1],{"ash":3})
 			g=branch(ids[1],{"ash":3,"dream":12})
 			check(f.s.resource==3 and f.s.ash==0 and f.s.dream==0 and g.s.resource==0 and g.s.ash==0 and g.s.dream==18,"ash split")
 			f=branch(ids[2],{"dream":12,"dream_age":1})
 			g=branch(ids[2],{"played":2,"dream":12,"dream_age":1})
-			check(f.s.dream==0 and f.s.dream_age==0 and f.s.resource==4,"break mature dream into ink")
+			check(f.s.dream==(6 if up else 0) and f.s.dream_age==0 and f.s.resource==4,"break mature dream into ink")
 			check(g.s.dream==18 and g.s.dream_age==1 and g.s.resource==0,"extend instead of waking")
 			f=branch(ids[2],{"dream":5})
-			check(f.s.dream==5 and f.s.resource==0,"small dream survives the gong")
+			check(f.s.dream==(11 if up else 5) and f.s.resource==0,"small dream survives the gong")
 			f=branch(ids[3],{"art_used":true})
 			g=deal(ids[3])
 			check(f.s.dream==5 and f.s.delay==0 and g.end_turn() and g.s.last_attack.deferred_hit.loss==7,"regrow or wait")
@@ -229,14 +229,14 @@ func timing(h:int,up:bool):
 			g=branch(ids[0],{"draw":pile.duplicate(),"known_top":"3_00"})
 			var after=pile[-1-draw]
 			check(f.s.hand.size()==4+draw and f.s.known_top==after and g.s.known_top==after,"only reveal the new top")
-			check(f.s.extra==0 and g.s.extra==1 and f.s.hand==g.s.hand,"read old top first")
+			check(f.s.extra==int(up) and g.s.extra==1 and f.s.hand==g.s.hand,"read old top first")
 			check(g.end_turn() and g.s.hand.size()==6 and g.s.hand.front()==after,"carry a known opening")
 			f=branch(ids[1],{"wager":0,"win_bet":true,"chips":1})
 			g=branch(ids[1],{"wager":0,"win_bet":false})
 			check(f.s.slow==7 and f.s.chips==0 and g.s.slow==0 and g.s.chips==2,"share or replenish")
 			f=branch(ids[2])
 			g=branch(ids[2],{"played":2,"chips":1})
-			check(f.s.resource==2 and g.s.resource==0 and g.s.chips==0 and g.s.hand.size()==6,"ring or draw")
+			check(f.s.resource==2 and g.s.resource==(2 if up else 0) and g.s.chips==0 and g.s.hand.size()==6,"ring or draw")
 			f=branch(ids[3],{"art_used":true,"wager":-1})
 			g=deal(ids[3])
 			check(f.s.returning==[ids[3]] and f.s.extra==0 and g.end_turn() and g.s.hand.size()==6,"cash out or hold")
@@ -248,10 +248,10 @@ func slam():
 		var card=b.card(key)
 		if card.fx.any(func(fx):return fx[0]=="slam"):
 			for id in [key,key+"+"]:
-				check("出招后至多留40盾" in b.card(id).text and "至多留40盾" in glossary.words(b.card(id)),id)
+				check("至多留40盾" in b.card(id).text and "至多留40盾" in glossary.words(b.card(id)),id)
 				var f=branch(id,{"block":54,"art_used":true})
 				check(f.s.block==40,"cap "+id)
-				if card.fx.has(["slam",1,"anchored"]):
+				if b.card(id).fx.has(["slam",1,"anchored"]):
 					f=branch(id,{"block":54})
 					check(f.s.block==54,"no discharge before ship art "+id)
 		elif card.fx.any(func(fx):return fx[0] in ["bash","ram"]):

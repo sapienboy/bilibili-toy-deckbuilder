@@ -244,8 +244,13 @@ func _update_focus(p,s:Dictionary):
 
 func register(p,s:Dictionary):
 	if not str(s.get("outcome","")).is_empty():return
+	var occupied=preload("res://scripts/condition_icons.gd").enemy_space(p,s)
 	for node in slots:
 		if not node.live:continue
+		if occupied.has_area() and node.i==0:
+			var pieces=[]
+			for r in node.hits:pieces.append_array(_without(r,occupied))
+			node.hits=pieces
 		for rect in node.hits:
 			if rect.has_area():p.hit(rect,"aim",node.i)
 		if node.intent_rect.has_area():p.hit(node.intent_rect,"intent",node.i)
@@ -321,9 +326,14 @@ func halo(p,s:Dictionary,slot:Dictionary,b:Rect2):
 		p.diamond(pos,6,ink)
 		p.diamond(pos,2.9,CREAM)
 
-# The seal has room for two characters. Never abbreviate a damage string by
-# slicing it. A missing patient or a new order must not expose a number
-# or a stale attack on the board.
+# The name and the unmitigated attack share a seal. The values here come
+# from the same order as the tooltip, never the projected loss of life.
+static func strike_number(unit:Dictionary)->String:
+	var count=int(unit.get("hits",0))
+	var damage=int(unit.get("per_hit",0))
+	if count<=0 or damage<=0 or not unit.get("alive",true):return ""
+	return str(damage)+("×%d"%count if count>1 else "")
+
 static func order_word(unit:Dictionary,pattern:String)->String:
 	var order=str(unit.get("intent",""))
 	if "打断" in order or "失效" in order:return "打断"
@@ -386,13 +396,8 @@ func _intent_mark(kind:int)->Texture2D:
 	"""%palette
 	match kind:
 		0,5:
-			var blade="""
-			<path d="M31 63L39 53 31 46 34 42 41 45 63 20 78 17 75 31 50 52 55 61 50 64 43 57 34 67Z" stroke="#6a201b" stroke-width="3.6" fill="#fff7dc"/>
-			<path d="M46 48L74 21 69 30 49 52ZM33 63L41 54 44 56 36 65Z" fill="#f6a351"/>
-			<path d="M33 44L54 62" stroke="#ffdf7b" stroke-width="4.1"/>
-			"""
-			if kind==5:source+='<g transform="translate(112,0) scale(-1,1)">'+blade+'</g>'
-			source+=blade
+			# A lacquer vent for the number. The blade forms a fine divider.
+			source+='<path d="M18 26L28 17H84L94 26V58H18Z" fill="#681a21" opacity=".85"/><path d="M24 62L75 59 92 61 75 64 24 64ZM16 62L29 61 29 65Z" fill="#ffdf8e"/><path d="M34 57V68" stroke="#ffd477" stroke-width="3"/>'
 		1:
 			source+="""
 			<path d="M56 15L82 22V36Q82 55 56 68Q30 55 30 36V22Z" fill="#b9f5ff" stroke="#152940" stroke-width="4"/>
@@ -436,6 +441,10 @@ func _intent_button(p,node:Dictionary):
 			word=cast.threat.label if cast.has("threat") else order_word(cast,cast.pattern)
 	var tex=_intent_mark(_kind(unit))
 	if tex:p.draw_texture_rect(tex,art,false,Color(1.26,1.23,1.14) if hot else Color.WHITE)
+	var number=strike_number(unit)
+	if not number.is_empty():
+		var stripe=Rect2(art.position+art.size*Vector2(.13,.11),art.size*Vector2(.74,.395))
+		p.txt(stripe,number,size*.355,Color("fff3d5"),1,true)
 	var name=Rect2(art.position+art.size*Vector2(.12,.523),art.size*Vector2(.76,.32))
 	p.txt(name,word,size*.30,CREAM,1,true)
 	var danger=unit.get("threat",{})
@@ -445,7 +454,7 @@ func _intent_button(p,node:Dictionary):
 # a check when this hand can end without suffering the extra effect.
 func _warning(p,art:Rect2,danger:Dictionary):
 	var r=clampf(art.size.x*.193,8.,14.)
-	var c=art.position+art.size*Vector2(.825,.177)
+	var c=art.position+art.size*Vector2(.932,.116)
 	var safe=danger.answered
 	var rim=Color("81ebbd") if safe else Color("ffcb7c")
 	p.dot(c+Vector2(.7,1.8),r+1.4,Color("110e1ab7"))

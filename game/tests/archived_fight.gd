@@ -22,6 +22,16 @@ func _pay_postmark(major:int,amount:int,pure:bool):
 	Prior.marked(self)
 	super._pay_postmark(major,amount,pure)
 
+# Published 0.6 action tapes depend on the old immediate stamp payout.
+func _bind_mark(major:int,amount:int):
+	match major:
+		0:_damage(6*amount)
+		1:_shield(6*amount)
+		2:
+			s.energy+=amount
+			_draw(amount)
+		_:s.cut+=10*amount
+
 func _used()->bool:
 	return s.get("_test_turn",-1)==s.turn
 
@@ -69,7 +79,7 @@ func _apply_card_print(card:Dictionary,color:int):
 		super._apply_card_print(card,color)
 		return
 	s._test_turn=s.turn
-	_injury(PRICE,true)
+	_lose_life(PRICE)
 	var plus=int(str(card.id).ends_with("+"))
 	match s.hero:
 		0:

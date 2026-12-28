@@ -31,7 +31,7 @@ func deal(id:int,h:int,order:Array,enemy:int=11,options:Dictionary={})->Array:
 	label="%d %s %s"%[id,book.relic(id).name,str(order)]
 	var final=enemy==Seal.ID
 	var d={"hero":h,"rules":7,"chapter":4 if final else 3,"difficulty":5 if final else 1,
-		"path":[1],"wins":11,"talent":0,"awakening":0,"relics":[],"hp":book.hero(h).hp,"max_hp":book.hero(h).hp}
+		"path":[2,1,0],"wins":11,"talent":0,"awakening":0,"relics":[],"hp":book.hero(h).hp,"max_hp":book.hero(h).hp}
 	d.merge(options,true)
 	var ids=[]
 	for i in maxi(order.size(),18):
@@ -203,33 +203,33 @@ func before_art():
 func final_seal():
 	# These three gifts only have one possible opponent. The boss has no
 	# alternative targets, so break its armour with real zero-cost attacks.
-	for n in [0,2,3]:
-		var t=deal(111,3,[-30,-30,-30,3,1,1,1],112)
+	for n in [0,2,4]:
+		var t=deal(111,3,[-30,-30,-30,-30,3,1,1],112)
 		label+=" prior blades "+str(n)
 		play(t,n)
-		check((t[0].s.foe_block>0)==(n<3),"shield before heavy card")
-		step(t,"play",3-n)
-		# With two opening blades, the heavy card completes a blade
-		# combo. The combo itself takes off the last four armour.
-		if n==2:check(t[0].s.foe_block==0 and t[0].s.combos==1,"shield broke during the card")
-		delta(t,"foe_hp",-12 if n==0 else -7)
+		check((t[0].s.foe_block>0)==(n<4),"shield before heavy card")
+		step(t,"play",4-n)
+		# Completing the blade set does not strike again. With two blades
+		# spent, the trident still sees armor on the heavy card.
+		if n==2:check(t[0].s.foe_block>0 and t[0].s.combos==1,"delayed mark hit early")
+		delta(t,"foe_hp",-12 if n<4 else -7)
 		delta(t,"foe_block",0)
 	for cracked in [false,true]:
-		var t=deal(165,3,[-30,-30,-30,1,1,1,1],112,{"talent":1})
+		var t=deal(165,3,[-30,-30,-30,-30,1,1,1],112,{"talent":1})
 		label+=" "+("cracked" if cracked else "intact")
-		if cracked:play(t,3)
+		if cracked:play(t,4)
 		check((t[0].s.foe_block==0)==cracked,"shield before art")
 		step(t,"ability",1)
 		check(t[1].s.win_bet,"paid top, no art damage")
 		delta(t,"cut",0 if cracked else 9)
 		delta(t,"foe_hp",-9 if cracked else 0)
 		delta(t,"foe_block",0)
-	# The armoured street and the opening shield give Black Tide 26
-	# shield damage after its 15-point shot. The cannon breaks the last
-	# point; only the post-art target state determines the steering gift.
+	# The armoured street and the opening shield give Black Tide 24
+	# shield damage after its 13-point shot. The cannon breaks the last
+	# five points. Only the post-art target state determines the steering gift.
 	var cannon=deal(165,1,[-27],112,{"path":[0],"relics":[6]})
 	step(cannon)
-	check(cannon[0].s.foe_block==1,"one point left on the seal")
+	check(cannon[0].s.foe_block==5,"five points left on the seal")
 	step(cannon,"ability",1)
 	check(cannon[1].s.foe_block==0,"cannon removed the shield")
 	delta(cannon,"cut",0)

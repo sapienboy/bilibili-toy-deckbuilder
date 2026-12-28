@@ -1,6 +1,8 @@
 extends SceneTree
 ## Main-scene test. Exercise real application actions with JSON snapshots isolated from user://.
 class TestPost extends "res://scripts/main.gd":
+	var serial=1
+	func _voyage_seed()->int:return serial
 	var sandbox={}
 	func _read(path):
 		return JSON.parse_string(sandbox[path]) if path in sandbox else {}
@@ -82,6 +84,9 @@ func _run():
 
 func one_run(hero,k):
 	seed(9713+hero*17+k)
+	# Three published progression routes per courier. The growing collection still changes the draws.
+	var planned=preload("res://tests/trial_campaign.gd").SEEDS
+	app.serial=planned[hero][k]
 	var pilot=preload("res://tests/voyage_pilot.gd").new(hero,"","plan")
 	go("new")
 	go("crew",hero)

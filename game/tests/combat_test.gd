@@ -169,7 +169,7 @@ func _energy_ring():
 
 func _relics():
 	var f = start(0,0,[0,6,15,16])
-	expect(f.s.energy==4 and f.s.block==12 and f.s.hand.size()==6 and f.s.open==1,"opener relics 0/6/15/16")
+	expect(f.s.energy==4 and f.s.block==10 and f.s.hand.size()==6 and f.s.open==1,"opener relics 0/6/15/16")
 	f = start(0,0,[1,2,9,17])
 	f.play(0)
 	expect(f.s.foe_hp==f.s.foe_max-6-3-3,"red + first hit")
@@ -182,7 +182,7 @@ func _relics():
 	f.play(0)
 	f.play(0)
 	f.play(0)
-	expect(f.s.cut==20 and f.s.hp==f.s.max_hp-11 and f.s.hand.size()==4,"mirror, pearl, hourglass")
+	expect(f.s.cut==0 and f.s.postmark==[3,2] and f.s.hp==f.s.max_hp-11 and f.s.hand.size()==4,"mirror, pearl, hourglass")
 	f=start(0,0,[4,7,21,23])
 	expect(f.s.block==3,"whistle first round")
 	f.s.block=100
@@ -190,7 +190,7 @@ func _relics():
 	expect(f.s.energy==4 and f.s.block==9,"carry armor and energy, clean hit")
 	f.s.block=100
 	f.end_turn()
-	expect(f.s.block==14,"shuffle plus carry")
+	expect(f.s.block==12,"shuffle plus carry")
 	f=start(0,0,[5,14])
 	f.s.hp=20
 	f.s.foe_hp=1
@@ -214,7 +214,7 @@ func _relics():
 	expect(f.s.foe_hp==f.s.foe_max-2-4,"first zero")
 	f.s.hand=["3_00","3_00","3_00"]
 	for i in 3: f.play(0)
-	expect(f.s.foe_hp==f.s.foe_max-2*4-4-12-7,"four cards and pure red")
+	expect(f.s.foe_hp==f.s.foe_max-2*4-4-8-7,"four cards and pure red")
 	f=start(0,2,[19,22])
 	expect(f.s.foe_hp==f.s.foe_max-4 and f.s.foe_block>0,"opening needle pierces")
 	f.s.hand=["0_03"]
@@ -245,7 +245,7 @@ func _statuses():
 	f.s.hand=["1_00","1_01"]
 	f.play(1)
 	f.play(0)
-	expect(f.s.resource==2 and f.s.cargo==0,"captain gains passive once")
+	expect(f.s.resource==2 and f.s.cargo==2,"helm grants first thorns and empty anchor loads two")
 	f.end_turn()
 	expect(f.s.resource==1 and f.s.foe_hp==f.s.foe_max-5-4,"captain reflects each hit, decays")
 	f=start(2)
@@ -278,32 +278,29 @@ func _postmarks():
 	expect(f.s.stamps==[0,1],"stamps persist")
 	f.s.hand=["0_02","0_01"]
 	f.play(0)
-	expect(f.s.stamps.is_empty() and f.s.cut==10 and f.s.combo=="截击","three-color intercept")
+	expect(f.s.stamps.is_empty() and f.s.cut==0 and f.s.postmark==[3,1] and f.s.combo=="截击","mixed mark waits for the next card")
 	f.play(0)
-	expect(f.s.combo=="" and f.s.stamps==[1],"combo animation resets")
+	expect(f.s.combo=="" and f.s.stamps==[1] and f.s.cut==3,"one energy earns three cut")
 	f=start()
-	f._stamp(1)
-	f._stamp(1)
-	f._stamp(2)
-	expect(f.s.block==6,"two blue")
-	f._stamp(2)
-	f._stamp(2)
-	f._stamp(2)
-	expect(f.s.energy==5 and f.s.hand.size()==7,"three stars")
-	expect(f.view().combo_count==2 and not f.view().has("tide"),"only groups remain")
-	f._stamp(0)
-	f._stamp(1)
-	f._stamp(0)
-	expect(f.s.foe_hp==f.s.foe_max-6 and not f.s.has("tide_bursts") and f.s.flashes==0,"no third-group bonus")
+	for suit in [1,1,2]:f._stamp(suit)
+	expect(f.s.block==0 and f.s.postmark==[1,1],"two blue")
+	f.s.hand=["0_01","0_00","0_00"]
+	f.play(0)
+	expect(f.s.block==9,"first printed shield carries the mark")
+	f=start()
+	for i in 3:f._stamp(2)
+	expect(f.s.energy==3 and f.s.hand.size()==5 and f.s.postmark==[2,2],"three stars")
+	f.play(0)
+	expect(f.s.hand.size()==6 and f.s.energy==2 and f.view().combo_count==1 and not f.view().has("tide"),"pure star, two draws without energy")
 	f=start()
 	for suit in [0,1,0]:f._stamp(suit)
-	expect(f.s.foe_hp==f.s.foe_max-6,"blade set is independent of prior groups")
+	expect(f.s.foe_hp==f.s.foe_max and f.s.postmark==[0,1],"blade waits")
+	f.play(0)
+	expect(f.s.foe_hp==f.s.foe_max-10 and not f.s.has("tide_bursts") and f.s.flashes==0,"only first printed hit")
 	f=start()
-	f._stamp(0)
-	f._stamp(1)
-	f._stamp(2)
+	for i in 3:f._stamp(i)
 	f.end_turn()
-	expect(f.s.hp==f.s.max_hp and f.s.foe_hp==f.s.foe_max-5 and f.s.cut==0,"intercept resolves and expires")
+	expect(f.s.hp<f.s.max_hp and f.s.foe_hp==f.s.foe_max and f.s.cut==0 and f.s.postmark==[3,1],"unclaimed interception survives without blocking now")
 
 func _bosses():
 	for enemy in range(11,17):

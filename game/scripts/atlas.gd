@@ -387,9 +387,11 @@ func _header(p,title:String,sub:String=""):
 	if not tall:
 		var mid=p.w*.5+(45 if d.relics.size()>2 else 0)
 		_brush(p,Rect2(mid-177,9,354,60),title.replace(" · ","  "),39,CREAM)
-		p.txt(Rect2(width-530,15,207,46),sub,20,Color("e6cb93"),1)
+		p.txt(Rect2(width-530,15,128,46),sub,20,Color("e6cb93"),1)
 	else:
 		p.txt(Rect2(coin.x+22,3,106,37),CHAPTERS[d.chapter-1],23,GILT,0)
+	if p.v.d.stage!="map" and p.v.d.stage!="ending":
+		_small_button(p,Rect2(width-388,12,104,56),"海图","chart")
 	_small_button(p,Rect2(width-275,12 if not tall else 16,141,56 if not tall else 61),"牌组 "+str(d.deck.size()),"deck")
 	_small_button(p,Rect2(width-126,12 if not tall else 16,103,56 if not tall else 61),"菜单","pause")
 
@@ -646,10 +648,11 @@ func _pin(p,c:Vector2,node:Dictionary,focus:bool,done:bool,future:bool,row:int,i
 		p.dot(pos,14.,SEAL)
 		p.txt(Rect2(pos-Vector2(13,15),Vector2(26,30)),str(idx+1),21,CREAM,1,true)
 		p.hit(hitrect,"choose",index)
-	elif future:
+	elif future and p.modal!="chart":
 		p.hit(hitrect,"port",row*10+idx)
 
 func chart(p,info):
+	var overlay=p.modal=="chart"
 	var tall=p.portrait
 	var d=p.v.d
 	var bottom=1168 if tall else 716
@@ -669,27 +672,25 @@ func chart(p,info):
 		var len=11 if j%4==0 else 5
 		p.line(Vector2(x,sea.end.y-10),Vector2(x,sea.end.y-10-len),SEPIA,1.4)
 		p.line(Vector2(x,sea.position.y+10),Vector2(x,sea.position.y+10+len),SEPIA,1.4)
-	var desk=Vector2(775,170) if tall else Vector2(1440,177)
-	_medal(p,desk,51 if tall else 68)
-	_badge(p,desk,45 if tall else 60)
+	var desk=Vector2(775,170) if tall else Vector2(1493,150)
+	_medal(p,desk,43)
+	_badge(p,desk,37)
 	_badge(p,sea.get_center(),184 if tall else 214,.15)
 	_border(p,sea.grow(-16),true)
 	var hmeta=Rect2(59,116 if tall else 102,250,62)
 	_ribbon(p,hmeta,LACQUER[d.hero],METAL[d.hero])
 	_brush(p,hmeta.grow(-7),info.title,40,CREAM)
-	var details=Rect2(321,hmeta.position.y,373 if tall else 944,62)
-	var hint="点击首领查看战前选项" if d.floor+1==info.rows.size() else "点击亮起的图标直接前往"
-	if not tall:hint+="，数字键预览"
+	var hint="第 %d / %d 站"%[mini(d.floor+1,info.rows.size()),info.rows.size()]
+	if overlay:hint+="   ·   本章航线"
+	else:hint+="   ·   点击亮起的图标前往"
+	p.txt(Rect2(321,104,422,52),hint,23,INK,0,true)
 	if not d.mail_id.is_empty():
 		var next=Fight.parcel_card(d.deck,d.mail_id,d.mail_stars)
-		var parcel_name="回执在途" if next.is_empty() else "在途 · "+p.book.card(next).name
-		if tall:hint=parcel_name
-		else:
-			p.icon_mail(Vector2(967,133),25,SEAL)
-			p.txt(Rect2(1000,107,273,53),parcel_name,25,SEAL,0,true)
-	elif not tall:
-		p.txt(Rect2(939,107,308,53),"点击远处图标预览",23,SEPIA,2)
-	p.txt(details,"第 %d / %d 站    ·    %s"%[d.floor+1,info.rows.size(),hint],24,INK,0,true)
+		var note="回执在途" if next.is_empty() else "在途 · "+p.book.card(next).name
+		p.icon_mail(Vector2(779,132),22,SEAL)
+		p.txt(Rect2(811,104,255,52),note,24,SEAL,0,true)
+	elif overlay:p.txt(Rect2(780,104,611,52),"按住右键画线，画错了按 Ctrl+Z 撤销",24,SEPIA,2)
+	if not overlay:p.itinerary.tools(p,self,false)
 	var rows=info.rows
 	var route=info.path
 	var locs=[]
@@ -717,11 +718,24 @@ func chart(p,info):
 					if is_prev and i+1<route.size() and c==route[i+1]: mode=2
 					if int(mode>0)!=pass_id:continue
 					_trail(p,locs[i][j],locs[i+1][c],tall,mode)
+	p.itinerary.render(p)
 	for i in rows.size():
 		for j in rows[i].size():
 			var active=i==d.floor and legal.has(j)
 			var done=i<route.size() and route[i]==j
-			_pin(p,locs[i][j],rows[i][j],active,done,i>d.floor,i,j,legal.get(j,-1))
+			_pin(p,locs[i][j],rows[i][j],active,done,i>=d.floor if overlay else i>d.floor,i,j,legal.get(j,-1))
+			if overlay and done and i==route.size()-1:
+				var r=75. if rows[i][j].kind=="boss" else 49.
+				p.draw_arc(locs[i][j],r,0,TAU,54,COAST,4.,true)
+				p.diamond(locs[i][j]-Vector2(0,r+4),9,COAST)
+	if overlay:
+		p.hits.clear()
+		_headline(p,p.w,84)
+		_brush(p,Rect2(545,10,510,58),"航 海 图",39,CREAM)
+		_small_button(p,Rect2(1410,12,155,56),"返回","back")
+		p.shade(Rect2(0,bottom,p.w,p.h-bottom),LACQUER[d.hero].darkened(.30),CABIN[d.hero])
+		p.itinerary.tools(p,self,true)
+		return
 	_header(p,"航 海 图",CHAPTERS[d.chapter-1])
 	if slip>0:
 		# The ink dries beneath the chart, leaving every landing target available.

@@ -39,6 +39,7 @@ var board
 var intel=preload("res://scripts/intel.gd").new()
 var relics=preload("res://scripts/relic_rack.gd").new()
 var relic_terms=preload("res://scripts/relic_terms.gd").new()
+var itinerary=preload("res://scripts/route_ink.gd").new()
 var panels
 var library
 var notices
@@ -140,8 +141,9 @@ func make_fight():
 func _ready():
 	init_canvas()
 	get_window().focus_entered.connect(func(): _foreground=true)
-	get_window().focus_exited.connect(func(): _foreground=false;release_pointer())
+	get_window().focus_exited.connect(func(): _foreground=false;release_pointer();itinerary.cancel())
 	resized.connect(release_pointer)
+	resized.connect(itinerary.cancel)
 	if get_parent()==get_tree().root:
 		Engine.max_fps=60
 		_attach_display()
@@ -483,7 +485,8 @@ func _draw():
 		relic_terms.clear_layer()
 		hits.clear()
 		box(Rect2(0,0,w,h),Color("020c19da"),Color.TRANSPARENT,0)
-		if modal in SaveSlots.PAGES:slots.paint(self)
+		if modal=="chart":panels.atlas.chart(self,itinerary.preview)
+		elif modal in SaveSlots.PAGES:slots.paint(self)
 		elif modal=="trial_rules":preload("res://scripts/couriers.gd").at_sea(self)
 		elif modal=="listening":album_room.paint(self)
 		elif modal in ["office","receipt","puzzle","reel"]:office.paint(self)
@@ -582,7 +585,7 @@ func _pointer_down(id:int,location:Vector2):
 		_activated=true
 		update_music()
 	var target=at(location)
-	if not target or target[1] not in ["power","intent","aim"]:intel.clear()
+	if not target or target[1] not in ["power","intent","aim","condition","postmark"]:intel.clear()
 	if not target:
 		if screen=="run" and modal in ["owned","relic_detail"] and not library.folio_bounds(self).has_point((location-offset)/zoom):
 			act("back")
@@ -721,7 +724,18 @@ func _input(event):
 	if not _init_ok:return
 	if rotated_for_touch and (event is InputEventScreenTouch or event is InputEventScreenDrag or event is InputEventMouse):
 		event=make_input_local(event)
+	if itinerary.input(self,event):
+		get_viewport().set_input_as_handled()
+		queue_redraw()
+		return
 	if event is InputEventKey and event.pressed and not event.echo and pointer_id==-2:
+		if event.keycode==KEY_G and itinerary.available(self) and modal not in ["reel","licenses"] and not itinerary.drawing:
+			act("back" if modal=="chart" else "chart")
+			get_viewport().set_input_as_handled()
+			return
+		if modal=="chart":
+			if event.keycode==KEY_ESCAPE:act("back")
+			return
 		if screen=="crew" and modal=="":
 			match event.keycode:
 				KEY_LEFT,KEY_RIGHT:act("crew",posmod(crew+(-1 if event.keycode==KEY_LEFT else 1),4))
@@ -824,6 +838,8 @@ func _input(event):
 				else:act("back")
 			KEY_I:
 				if _on_board():act("intent",fight.view().target)
+			KEY_B:
+				if _on_board():intel.next_condition(self)
 			KEY_P:
 				if _on_board() and not fight.view().powers.is_empty():
 					act("power",(intel.pin_slot+1)%fight.view().powers.size() if intel.pinned=="power" else 0)
@@ -898,6 +914,7 @@ func _restart_encounter():
 
 func _resume_world(world:Dictionary)->bool:
 	if world.is_empty():return false
+	itinerary.reset()
 	new_rank=0
 	preview_level=0
 	release_pointer()
@@ -923,6 +940,7 @@ func _resume_world(world:Dictionary)->bool:
 	return true
 
 func enter_stage():
+	itinerary.reset()
 	intel.clear()
 	selected=-1
 	overlay_page=0
@@ -1009,6 +1027,7 @@ func _modal(name:String):
 	overlay_page=0
 	overlay_index=-1
 func close_overlay():
+	if modal=="chart":itinerary.reset()
 	var last=_modal_stack.pop_back() if not _modal_stack.is_empty() else ["",0,-1]
 	modal=last[0]
 	overlay_page=last[1]
@@ -1037,7 +1056,7 @@ func act(action:String,arg:int=-1):
 	if t<_until or not _battle_result.is_empty():return
 	var prev=screen
 	var old_modal=modal
-	if action not in ["power","intent","aim"]:intel.clear()
+	if action not in ["power","intent","aim","condition","postmark"]:intel.clear()
 	if not action in ["play","hand","end","sound","crew","aim","intent","power","art","confirm_mail","album_call"]: sound("click",-10)
 	match action:
 		"quit":
@@ -1049,7 +1068,7 @@ func act(action:String,arg:int=-1):
 		"quick_save":
 			if not slots.store(self,1) and not slots.can_save(self):note("出海后才可快速存档")
 		"quick_load":slots.quick_load(self)
-		"power","intent":
+		"power","intent","condition","postmark":
 			if _on_board():
 				relics.dismiss(self)
 				intel.toggle(action,arg)
@@ -1059,6 +1078,9 @@ func act(action:String,arg:int=-1):
 					intel.clear()
 					_aim(arg)
 				else:intel.toggle("intent",0)
+		"chart":
+			if itinerary.available(self) and modal!="chart" and pointer_id==-2:itinerary.open(self)
+		"pen","undo_ink","clear_ink":itinerary.tool(self,action)
 		"video":
 			if modal in ["pause","options"] and video.host:_modal("video")
 		"res_pick":

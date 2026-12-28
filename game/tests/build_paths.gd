@@ -111,7 +111,7 @@ func _sword():
 	check(a.flashes==1 and a.block==2 and a.speed==3,"drum before flash")
 	check(_damage(a)-_damage(other)==3,"drum adds damage only after play")
 	check(t[0][0].feather==1 and t[0][1].feather==0 and t[0][1].open==1,"spend the drum's first feather to expose the target")
-	check(a.feather==1 and a.energy==1 and other.open==0,"star combo replenishes the feather")
+	check(a.feather==1 and a.energy==0 and a.postmark==[2,1] and other.open==0,"star set waits for a later paid card")
 	t=_pair(0,1,[15,19,28],[[2,15,19],[2,15,28]])
 	if t.is_empty():return
 	check(t[0][1].block==5 and t[0][1].feather==0,"scissors after a star defend without feathers")
@@ -129,15 +129,15 @@ func _sword():
 	t=_pair(0,3,[],[[0,1,0,"end"],[0,1,"2",0,"end"]])
 	if t.is_empty():return
 	check(t[0][2].combo=="刃邮" and t[1][3].combo=="截击","turn red into star")
-	check(t[0][3].hp<t[1][4].hp and t[1][4].hp==68,"intercept protects")
+	check(t[0][3].hp==t[1][4].hp and t[1][4].postmark==[3,1] and t[0][3].postmark==[0,1],"same hit, different next-turn marks")
 	check(t[1][3].resource==1 and t[0][2].resource==3,"retint costs stored edge")
 
 func _diver():
-	# 玉背龟的12盾中先压10舱，两路均达到撞角的8舱门槛。
+	# 玉背龟的10盾可全数压入舱，两路均达到撞角的4舱门槛。
 	var t=_pair(1,0,[7],[["0",7,3],["0",3,7]],11,[6])
 	if t.is_empty():return
 	check(_damage(t[0].back())-_damage(t[1].back())==6,"shield before ram")
-	check(t[0].back().block==14 and t[1].back().block==14 and t[0].back().cargo==10 and t[1].back().cargo==10,"ram keeps shield and hold")
+	check(t[0].back().block==12 and t[1].back().block==12 and t[0].back().cargo==10 and t[1].back().cargo==10,"ram keeps shield and hold")
 	t=_pair(1,1,[29,36,30],[[29,36,"end"],[29,36,30,"end"]],12)
 	if t.is_empty():return
 	var retained=t[0][1].resource
@@ -146,12 +146,12 @@ func _diver():
 	check(t[1][2].resource==0 and t[1].back().cargo==9,"cash thorns into cargo")
 	t=_pair(1,2,[18],[[2,"0",18],[18,2,"0"]],11,[6])
 	if t.is_empty():return
-	check(t[0][1].cargo==10 and t[0][1].block==5,"crew deposits real shield")
-	check(t[0].back().cargo==4 and t[1].back().cargo==10,"spend six to arm cannon")
+	check(t[0][1].cargo==12 and t[0][1].block==3,"crew deposits real shield")
+	check(t[0].back().cargo==6 and t[1].back().cargo==12,"spend six to arm cannon")
 	check(_damage(t[0].back())-_damage(t[1].back())==9,"extra three hits")
 	t=_pair(1,3,[26],[[26,1,1,"end"],[26,1,"0",1,"end","1"]])
 	if t.is_empty():return
-	check(t[0].back().block-t[1][4].block==10,"hold shield or store")
+	check(t[0][2].block-t[1][3].block==10 and t[0].back().block>t[1][4].block,"hold shield or store")
 	check(t[1][4].cargo==10 and t[1].back().cargo==0,"only deposited armor persists as cargo")
 	check(t[1].back().foe_block==0 and t[1].back().plan[3]=="bell","cannon breaks bell")
 
@@ -165,10 +165,10 @@ func _ink():
 	check(t[0][1].resource==4 and t[0][2].dream==8 and t[0][2].ash==0,"all ink to dream")
 	check(t[1][2].ash==2 and t[1][3].ash==0 and t[1][3].resource==6,"half ink, wash, first star")
 	check(t[0].back().resource==2,"no ashes left after whale")
-	t=_pair(2,2,[6],[[6,"0","end","1"],[6,"0","end","end","1"],[6,"0","end","end","end"],[6,"0","end","end","2"]])
+	t=_pair(2,2,[6],[[6,"0","end","1"],[6,"0","end","end","1"],[6,"0","end","end","end"],[6,"0","end","end","2"]],0)
 	if t.is_empty():return
 	check(t[0][2].dream==18 and _damage(t[0].back())==18,"dream one night")
-	check(_damage(t[1].back())==22 and _damage(t[2].back())==13,"waking versus timeout")
+	check(_damage(t[1].back())==22 and _damage(t[2].back())==13,"waking versus timeout "+str([_damage(t[1].back()),_damage(t[2].back())]))
 	check(t[3].back().resource==7 and t[3].back().block-t[3][3].block==7,"return sleep on top of retained veil")
 	t=_pair(2,3,[6,19,31],[[6,"0","end",19,31],[6,"0","end",31,19],[6,"end","0",19,31]])
 	if t.is_empty():return

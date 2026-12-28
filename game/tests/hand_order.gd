@@ -2,6 +2,7 @@ extends RefCounted
 ## The decision maker only sees the public hand, current orders and ability text.
 ## Weigh a second printed action, never run an action on a clone or consult a draw pile.
 const HAND_LIMIT=preload("res://scripts/foundation.gd").HAND_LIMIT
+const Post=preload("res://scripts/postmarks.gd")
 const CardLinks=preload("res://scripts/card_links.gd")
 var card_book
 var hero=0
@@ -113,6 +114,7 @@ func _ok(test:String,w,x:Dictionary)->bool:
 		"swinging":return w.stance>=0 or active
 		"winged":return x.wing>=2
 		"follow":return follow
+		"loaded":return x.cargo>=4
 		"heavyhold":return x.cargo>=8
 		"emptyhold":return x.cargo==0
 		"spiked":return x.stock>=3
@@ -163,6 +165,9 @@ func evaluate(w,c:Dictionary)->Dictionary:
 		"face":face,"crack":"破绽" in w.foe_status,"attack":0,"hits":0,"strikes":0,"bonus":0.,"kept":0.,
 		"art_first":false,"pre_art":false,"reveals":false,"tears_stamp":false,"stamp_count":1,"next_hit":0,"removed":-1}
 	var weakened=plan and w.get("weakened",0)>0
+	var stamp=w.get("postmark",[])
+	var ready=not stamp.is_empty()
+	x.intercept=0
 	if c.cost>0:x.energy+=refund
 	for fx in c.fx:
 		var code=fx[0]
@@ -175,6 +180,7 @@ func evaluate(w,c:Dictionary)->Dictionary:
 		if gate=="before_art":x.pre_art=true
 		if not _ok(gate,w,x):continue
 		var before=x.attack
+		var held=x.guard
 		var contacts=x.hits
 		match code:
 			"a","pierce","hit","multi","rain":
@@ -408,6 +414,12 @@ func evaluate(w,c:Dictionary)->Dictionary:
 				else:x.guard+=n
 			"chain":x.attack+=w.luck*n
 			"worth":x.guard+=w.luck*n
+		if ready and stamp[0]==Post.TIDE and x.guard>held:
+			x.guard+=Post.value(stamp)
+			ready=false
+		if ready and stamp[0]==Post.BLADE and x.attack>before and code not in ["flash","uncage","frag","fletch"]:
+			x.attack+=Post.value(stamp)
+			ready=false
 		# Apply the visible penalty per hit of this play, never to
 		# deferred damage, thorns or the next turn's printed promise.
 		if x.attack>before:
@@ -415,6 +427,9 @@ func evaluate(w,c:Dictionary)->Dictionary:
 			# One "a" followed by a live "lit" or "run" is two impacts.
 			x.strikes+=hits
 			if weakened:x.attack=before+maxi(1,floori(.75*(x.attack-before)/hits))*hits
+	if ready and c.cost>0:
+		if stamp[0]==Post.STAR:_draw_value(x,Post.value(stamp))
+		if stamp[0]==Post.THREE:x.intercept=Post.cut(stamp,c.cost)
 	# One unit of stock can be saved for an art. Paying that unit is a real
 	# choice even if the printed action refunds energy or converts it to damage.
 	x.bonus+=(x.wing-wing)*.67+(x.cargo-w.cargo)*.43+(x.ash-ash)*.54+(x.dream-w.dream)*.41+(x.chips-chips)*.95
@@ -443,6 +458,7 @@ func link(w,first,x:Dictionary)->float:
 			if gate in ["edge","sea","sky"] and color==["edge","sea","sky"].find(gate):value+=2.6
 			elif gate=="shown" and x.reveals:value+=2.5
 			elif gate=="freeplay" and first.cost==0 and not free:value+=2.
+			elif gate=="loaded" and x.cargo>=4 and w.cargo<4:value+=2.5
 			elif gate=="heavyhold" and x.cargo>=8 and w.cargo<8:value+=2.
 			elif gate=="winged" and x.wing>=2 and wing<2:value+=2.
 			elif gate=="spentash" and x.ash>=3 and ash<3:value+=2.

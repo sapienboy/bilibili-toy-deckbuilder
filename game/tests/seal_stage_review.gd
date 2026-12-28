@@ -1,5 +1,5 @@
 extends SceneTree
-## 平潮 6190866 的真实首胜记录接覆海 5820556。只有覆海档位预先放行。
+## 平潮 6200124 的真实首胜记录接覆海 6121441。只有覆海档位预先放行。
 ## 先按固定指令重走两趟航程至旧邮局，再经正式界面进粥铺、小睡、叩门。
 ## 同档对照第二幕反击换幕、第三幕的一色之差。不改背包、手牌、生命或判定，存取仅限内存。
 ## godot --path game --audio-driver Dummy --script res://tests/seal_stage_review.gd -- <绝对目录>
@@ -10,7 +10,7 @@ const Slots=preload("res://scripts/save_slots.gd")
 const Last=preload("res://scripts/last_letter.gd")
 const SIZES=[Vector2i(1920,1080),Vector2i(2560,1440)]
 const Route=preload("res://tests/seal_stage_route.gd")
-const DRAW=["0_00","0_50","0_01","0_72","0_63+"]
+const DRAW=["0_00","0_00","0_45+","0_46+","0_00","0_50","0_51+"]
 # 字母为打牌时的手牌位置，数字为战技分支。每行末收手，最后一行击倒。
 const MOVES=Route.MOVES
 const ACTIONS=["压印","涂日","落款"]
@@ -18,14 +18,15 @@ const SKINS=["dayseal","dayseal2","dayseal3"]
 const ORIGINS=[Vector2(50,194),Vector2(40,124),Vector2(35,35)]
 const TAGS=["impress","rubout","sign"]
 const KIND=["smash","slash","volley"]
-const PHASE=[1,1,1,1,1,1,2,2,3,3,3,3]
-const KEY_TURNS=[5,6,8] # 每幕各抽一招做连续帧校样，其他回合同样验证落点与伤害。
-const END_HP=[480,466,418,401,378,319,295,234,140,97,40,0]
-const AFTER_HP=[71,60,59,59,58,47,47,47,46,29,28]
-# 三幕均拆招。前两幕的基础值各扣 32 和 19，再计入虚弱。第三幕留三色只落一笔。
-const PER_HIT=[14,20,14,20,14,20,9,11,22,24,22]
-const HITS=[1,1,1,1,1,1,2,2,1,1,1]
-const MATERIALS=[37,17,38,41,24,80,67,142,12,107]
+const PHASE=[1,1,1,1,1,1,2,2,2,3,3,3,3,3,3,3]
+const KEY_TURNS=[5,8,9] # 每幕各抽一招做连续帧校样，其他回合同样验证落点与伤害。
+const END_HP=[458,414,414,414,390,343,309,247,229,193,147,142,78,61,20]
+const AFTER_HP=[68,68,68,68,68,68,68,68,68,68,64,64,62,59,44]
+# 第八轮靠护盾硬接，最后一幕额外核对留色不足的两击。
+const PROGRESS=[2,2,2,2,2,2,2,0,2,3,2,3,3,3,2]
+const PER_HIT=[10,20,10,20,10,20,9,30,6,22,18,22,24,23,19]
+const HITS=[1,1,1,1,1,1,2,2,2,1,2,1,1,1,2]
+const MATERIALS=[40,2,24,84,36,37,138,11,187,5,176]
 
 class Desk extends "res://scripts/main.gd":
 	var memory={}
@@ -277,8 +278,8 @@ func start(res:int):
 	p.fight=p.make_fight()
 	if not check(p.v.load_data(entry.voyage),"两次实航未能接入旧邮局"):return false
 	var d=p.v.d
-	if not check(d.rules==7 and d.page.step==0 and d.hp==40 and d.turns==56 and d.plays==146,"前三章进度异常"):return false
-	check(d.relics==MATERIALS and "0_72" in d.deck and d.deck.size()==16,"先前领取的信物和支线牌已改变")
+	if not check(d.rules==7 and d.page.step==0 and d.hp==68 and d.turns==59 and d.plays==134,"前三章进度异常"):return false
+	check(d.relics==MATERIALS and "0_46+" in d.deck and d.deck.size()==16,"先前领取的信物和升级牌已改变")
 	p.enter_stage()
 	await frame(p.t+.45)
 	for i in [1,0]:
@@ -288,14 +289,14 @@ func start(res:int):
 			check(p.overlay_index==i,"进门或小睡不能预选")
 			key(KEY_ENTER)
 		await frame(p.t+.4)
-		if not check(d.path.back()==i and d.hp==(58 if i==1 else 73),"粥铺应回18血，小睡回至上限73"):return false
+		if not check(d.path.back()==i and d.hp==68 and d.hp==d.max_hp,"上一战已回满，进门与小睡不叠加生命"):return false
 	if not await return_to_counter(res==0):return false
 	d=p.v.d
 	if res==0:click("choose",0)
 	else:key(KEY_ENTER)
-	if not check(d.stage=="battle" and d.page.get("battle_seed")==1043683958,"叩门种子"):return false
+	if not check(d.stage=="battle" and d.page.get("battle_seed")==171958216,"叩门种子"):return false
 	opening=p.fight.save_data()
-	check(opening.hand==DRAW and opening.hp==73 and opening.foe_hp==480,"原局开场失配")
+	check(opening.hand==DRAW and opening.hp==68 and opening.foe_hp==480,"原局开场失配")
 	check(not Slots.decode(p,Slots.snapshot(p)).is_empty(),"入场存档无法恢复")
 	await frame(p.t+.03)
 	var curtain=p.board._curtain
@@ -337,7 +338,7 @@ func inspect(i:int):
 		check(aligned,"血条刻度缺失 "+str(ratio))
 	check(target.order_word==name and seen(name),"未显示本幕招式 "+name+" "+str(target.order_word))
 	var strike=p.intel.strike_label(target.record)
-	check(not seen(target.record.intent) and not seen(strike),"未查看便露出攻击预告")
+	check(seen(preload("res://scripts/targeting.gd").strike_number(target.record)) and not seen(strike),"常驻攻击数值与详细说明混淆")
 	check(seen("末战不可寄信") and s.last_battle and not s.can_mail,"终战未封邮")
 	check(not p.hits.any(func(h):return h[1]=="mail"),"封邮仍可点")
 	var before=p.fight.save_data()
@@ -414,56 +415,60 @@ func ink_frame(now:float,turn:int,ms:int,lost_colour:bool=false):
 			bottom=maxf(bottom,y)
 		check(top>138. and bottom<586.,"出招碰到血条或手牌 "+str([ms,top,bottom]))
 
-func contact(now:float,turn:int,beat:int,blocked:Array,notes:Array,branch:String):
+func contact(now:float,turn:int,beat:int,blocked:Array,cracks:Array,notes:Array,branch:String):
 	var at=Score.FOE_HIT+beat*Score.FOLLOW
 	var caption="hit_%d"%(turn+1)+branch+("_second" if beat>0 else "")
-	await frame(now+at+.015,caption)
+	if cracks[beat]:
+		await frame(now+at+.005)
+		check(notes.any(func(n):return is_equal_approx(n.at,at) and n.key=="guardbreak"),"没有先响起破盾声 "+caption)
+	await frame(now+at+(.036 if cracks[beat] else 0.)+.015,caption)
 	var matches=p.hd.duel.hits.filter(func(a):return a.enemy_side and a.enemy==112 and a.hit==beat)
 	if not check(matches.size()==1,"逐击轨迹缺失或重叠 "+caption):return
 	var line=matches[0]
 	var hero=p.board._actor_pose.player
 	check(absf(line.impact-.015)<.001 and line.strokes==blocked.size(),"落笔时间或连击数不符 "+caption)
 	check(line.phase==PHASE[turn] and line.tip.is_equal_approx(p.board._actor_pose.target.fire),"命中时起笔脱离原画")
-	check(line.guarded==blocked[beat] and line.target.is_equal_approx(hero.guard if blocked[beat] else hero.heart),"实际受力点错误 "+caption)
-	var sounds=["shield","parry"] if blocked[beat] else ["heavy","impact"]
+	check(line.broken==cracks[beat] and line.guarded==blocked[beat] and line.target.is_equal_approx(hero.guard if blocked[beat] else hero.heart),"实际受力点错误 "+caption)
+	var sounds=["shield","parry"] if blocked[beat] else (["guardbreak"] if cracks[beat] else ["heavy","impact"])
 	check(notes.any(func(n):return is_equal_approx(n.at,at) and n.key in sounds),"命中声与实际格挡不同步 "+caption)
 
 func finish(turn:int,branch:String="")->bool:
 	var lost_colour=branch=="_two_colours"
-	var counter=branch=="_counter"
+	var direct=branch=="_direct"
 	var old=p.fight.view()
 	var count=2 if lost_colour else HITS[turn]
-	var damage=22 if lost_colour else PER_HIT[turn]
+	var damage=9 if direct else PER_HIT[turn]
 	var next_phase=PHASE[turn+1]
-	var foe=319 if counter else (220 if lost_colour else END_HP[turn])
+	var foe=222 if direct else (224 if lost_colour else END_HP[turn])
 	check(old.foe_hp==foe and old.hits==count and old.per_hit==damage,"回合末实测 "+str([old.foe_hp,old.hits,old.per_hit]))
-	# 第六轮牌击过线。第八轮剩 234 生命，截击拆成 11+8，反弹 6+4 才过线。
-	check(old.phase_warning==(turn==5),"换幕预告与出手前血线不符")
+	# 第六轮牌击过线。第九轮剩 229 生命，截击拆成 6+4，反弹 3+2 才过线。
+	check(old.phase_warning==(turn==5 or direct),"换幕预告与出手前血线不符")
 	var cut=old.cut
 	var shield=old.block
 	var reflected=0
 	var bypass=0
 	var injury=0
 	var blocked=[]
+	var cracks=[]
 	for i in count:
 		var caught=mini(damage,cut)
 		cut-=caught
 		reflected+=ceili(caught*.5)
-		if i==0:bypass=clampi((19 if lost_colour else 11)-caught,0,damage-caught)
 		var absorbed=mini(shield,damage-caught-(bypass if i==0 else 0))
 		shield-=absorbed
 		blocked.append(damage==caught+absorbed)
+		cracks.append(absorbed>0 and damage>caught+absorbed)
 		injury+=damage-caught-absorbed
 	var now=p.t
 	key(KEY_E)
 	if not check(p.fight.s.turn==turn+2,"无法结束回合"):return false
 	var report=p.fight.s.last_attack
 
-	var hp=58 if counter else (28 if lost_colour else AFTER_HP[turn])
-	check(p.fight.s.hp==hp and old.hp-p.fight.s.hp==injury,"实际格挡或穿盾结算不符")
+	var hp=66 if direct else (65 if lost_colour else AFTER_HP[turn])
+	check(p.fight.s.hp==hp and old.hp-p.fight.s.hp==injury,"实际格挡或失血不符")
 	check(report.hits==count and report.per_hit==damage and report.get("pierced",0)==bypass and report.reflected==reflected and report.loss==injury,"预告与逐击战报不符")
 	check(p.fight.s.phase==next_phase,"出招后进入了错误的幕")
-	if turn==7:check(p.fight.s.foe_hp==224 and reflected==10,"第二幕未由两次截击推过血线")
+	if turn==8 and not direct:check(p.fight.s.foe_hp==224 and reflected==5,"第二幕未由两次截击推过血线")
 	if p._motion:
 		if not check(not p.board._events.is_empty(),"末招无事件"):return false
 		var e=p.board._events.back()
@@ -480,12 +485,12 @@ func finish(turn:int,branch:String="")->bool:
 		check(p.hd.duel.hits.any(func(track):return track.enemy_side and track.pattern==e.pattern),"没有对应敌招轨迹")
 		if detailed and turn in KEY_TURNS:
 			for ms in [212,244]:await ink_frame(now,turn,ms,lost_colour)
-		await contact(now,turn,0,blocked,notes,branch)
+		await contact(now,turn,0,blocked,cracks,notes,branch)
 		check(e.loss==injury,"击中时伤害与盾不符")
 		skin(old.phase)
 		if detailed and turn in KEY_TURNS:
 			for ms in [300,330]:await ink_frame(now,turn,ms,lost_colour)
-		for beat in range(1,count):await contact(now,turn,beat,blocked,notes,branch)
+		for beat in range(1,count):await contact(now,turn,beat,blocked,cracks,notes,branch)
 		if detailed and turn in KEY_TURNS:
 			for ms in [360,400,455]:await ink_frame(now,turn,ms,lost_colour)
 		if e.phase:
@@ -585,29 +590,29 @@ func reduced_and_retry():
 		for ch in MOVES[turn]:
 			if not await act_card(ch,false):return false
 		if not await finish(turn):return false
-	if not check(p.fight.s.phase==2 and p.fight.s.hp==47,"低动效丢失换幕或守住的伤害"):return false
+	if not check(p.fight.s.phase==2 and p.fight.s.hp==68,"低动效丢失换幕或守住的伤害"):return false
 	return await restart(true)
 
 func alternative(turn:int)->bool:
 	# 两次都从快速档真实复盘，再回到同一手牌走原路。
-	var counter=turn==5
+	var direct=turn==8
 	var before=p.fight.save_data()
 	key(KEY_F5)
 	await frame(maxf(p.t+.45,p._flash_until+.03))
 	if not check(Slots.FILES[1] in p.memory,"无法留下快速档"):return false
-	var branch="_counter" if counter else "_two_colours"
-	for ch in ("bc" if counter else "e2ad"):
+	var branch="_direct" if direct else "_two_colours"
+	for ch in ("cfa" if direct else "fd"):
 		if not await act_card(ch,false):return false
 	var now=p.fight.view()
-	if counter:
-		if not check(now.cut==19 and now.foe_hp==319 and now.foe_block==0 and now.phase_warning,"未重现截击前的血线"):return false
+	if direct:
+		if not check(now.cut==0 and now.foe_hp==222 and now.foe_block==0 and now.phase_warning,"未重现直接过线的血线"):return false
 	else:
-		# 第九轮改留两色，落款改为两击，134 盾下净失 19 血。
-		if not check(now.block==134 and now.mechanic_progress.value==2 and not now.mechanic_progress.met,"未重现两色收手"):return false
+		# 第十轮改留两色，落款改为两击，41 盾下净失 3 血。
+		if not check(now.block==41 and now.mechanic_progress.value==2 and not now.mechanic_progress.met,"未重现两色收手"):return false
 	key(KEY_I)
 	await frame(p.t+.25,"ready_%d"%(turn+1)+branch)
-	var intent="压印 20 · 首击穿盾11" if counter else "落款 22×2 · 首击穿盾19"
-	var shown="压印 20点伤害 · 其中11点无视护盾" if counter else "落款 攻击2次，每次22点伤害 · 首击有19点无视护盾"
+	var intent="涂日 9×2" if direct else "落款 22×2"
+	var shown="涂日 攻击2次，每次9点伤害" if direct else "落款 攻击2次，每次22点伤害"
 	check(seen(shown) and now.intent==intent,"另一路的敌招预告有误")
 	key(KEY_I)
 	await frame(p.t+.25)
@@ -633,17 +638,17 @@ func duel(res:int):
 			await frame(p.t+.1,"%d0_plate"%phase)
 			await phase_music(phase)
 			await inspect(phase-1)
-		if turn in [5,8] and res==0:
+		if turn in [8,9] and res==0:
 			if not await alternative(turn):return
 		# 三幕连续采音后再退回主菜单，菜单切曲和战中换幕要分开核验。
-		if turn==8 and res==1:
+		if turn==9 and res==1:
 			if not await resume_fight():return
 		for i in MOVES[turn].length():
-			if not await act_card(MOVES[turn][i],turn==1 and i in [0,1]):return
+			if not await act_card(MOVES[turn][i],turn==2 and i in [0,1]):return
 		if turn<MOVES.size()-1:
 			var state=p.fight.view()
 			var progress=state.mechanic_progress
-			check(progress.value==(3 if phase==3 else 2) and progress.met,"反制进度不符")
+			check(progress.value==PROGRESS[turn] and progress.met==(progress.value==progress.target),"反制进度不符")
 			if turn in [5,7,8,9]:
 				key(KEY_I)
 				await frame(p.t+.18,"ready_%d"%(turn+1))
@@ -653,9 +658,10 @@ func duel(res:int):
 				await frame(p.t+.2)
 			if not await finish(turn):return
 	var last=p.fight.view()
-	if not check(last.outcome=="win" and last.hp==28 and last.turn==12 and last.plays==37 and last.art_count==10,"十二轮终局错误 "+str([last.hp,last.turn,last.plays])):return
+	if not check(last.outcome=="win" and last.hp==48 and last.turn==16 and last.plays==35 and last.art_count==11,"十六轮终局错误 "+str([last.hp,last.turn,last.plays])):return
 	p._settle_battle()
 	await frame(p.t+1.1,"40_receipt")
+	check(p.v.d.hp==p.v.d.max_hp,"终战胜利后未立即回满")
 	check(p.v.info().kind=="fourth" and p.v.info().step==3,"胜后收据未到")
 	check(p._music_name=="letter" and p._music.playing and not p._old_music.playing,"揭开收据后未换曲")
 

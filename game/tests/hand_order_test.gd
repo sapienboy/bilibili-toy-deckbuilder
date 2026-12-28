@@ -182,7 +182,7 @@ func shield_strikes():
 				f.s.block=guard
 				f.s.repeat=repeat
 				f.s.hold=1
-				var total=guard+(20 if key.ends_with("+") else 14)
+				var total=guard+(16 if key.ends_with("+") else 14)
 				var before=f.s.foe_hp
 				var hand=f.view()
 				var pilot=Pilot.new(1,"","plan")
@@ -192,7 +192,7 @@ func shield_strikes():
 				check(estimate.guard==mini(40,total) and estimate.attack==total,"shield estimate "+key)
 				check(f.play(f.s.hand.find(key)),"shield strike "+key)
 				check(before-f.s.foe_hp==total*(repeat+1),"repeat lost full shield strike")
-				check(f.s.block==mini(total,40) and f.s.hold==1,"guard carried above cap or hold lost")
+				check(f.s.block==mini(total,40) and f.s.hold==(2 if key.ends_with("+") else 1),"guard carried above cap or hold lost")
 				f.s.plan=[0,0,0,"buff"]
 				check(f.end_turn() and f.s.block==mini(total,40),"hold restored spent guard")
 				before=f.s.foe_hp+f.s.foe_block
@@ -256,7 +256,7 @@ func _init():
 	validate_counts()
 	pair(0,["0_00","0_01","0_02","0_00","0_01"])
 	for id in ["0_00","0_01","0_02"]:submit(id)
-	check(watched.view().cut==10 and watched.view().stamps.is_empty(),"three suits did not protect")
+	check(watched.view().cut==0 and watched.view().postmark==[3,1] and watched.view().stamps.is_empty(),"mixed set should be ready without protection")
 	check(watched.totals.get("mixed_sets",0)==1 and watched.totals.get("mailed",0)==0,"mixed set counted as delivery")
 	validate_counts()
 	var ids=["0_12","0_13","0_16","0_20","0_00"]

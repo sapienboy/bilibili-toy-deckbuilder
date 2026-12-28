@@ -55,7 +55,7 @@ class ChangedFaces extends "res://scripts/canvas.gd":
 		if probe:
 			for sheet in PAPERS:
 				# One short and one long real card exercise both body sizes.
-				for id in ["1_01","0_01"]:
+				for id in ["3_68","0_01"]:
 					cards.paint(self,id,Rect2(Vector2(16,16),sheet))
 			return
 		if paired:
@@ -424,7 +424,7 @@ func all_prints():
 			for word in upgraded:
 				if word not in keys_both:keys_both.append(word)
 			var combined=terms._heights(p,keys_both,435.).reduce(func(a,b):return a+b,18.)
-			check(combined<=522.,"both editions exceed the comparison column "+base)
+			check(combined<=522.,"both editions exceed the comparison column "+base+" "+str([keys_both,combined]))
 			for suffix in ["","+"]:
 				var card=p.book.card(base+suffix)
 				var keys=terms.words(card)
@@ -505,7 +505,7 @@ func all_bodies():
 	var sample_min=100
 	var stray=[]
 	for h in 4:
-		for base in p.book.collection_ids(h):
+		for base in p.book.collection_ids(h)+[p.book.thread_card(h,0),p.book.thread_card(h,1),p.book.thread_card(h,2),p.book.thread_card(h,3)]:
 			for suffix in ["","+"]:
 				var card=p.book.card(base+suffix)
 				var raw=card.text
@@ -533,7 +533,7 @@ func all_bodies():
 							if span[0]<offset and offset<span[1]:cuts.append([card.id,span[2],rows])
 		await process_frame
 	print("Body layouts ",measured,", min ",minimum,", hand min ",sample_min,", overflow ",over.size()," ",over.slice(0,3),", units ",stray.size()," ",stray.slice(0,4),", split terms ",cuts.size()," ",cuts.slice(0,3))
-	check(measured==576*PAPERS.size() and over.is_empty() and stray.is_empty() and cuts.is_empty(),"body audit")
+	check(measured==608*PAPERS.size() and over.is_empty() and stray.is_empty() and cuts.is_empty(),"body audit")
 	check(minimum>=13 and sample_min>=14,"paper type size regressed")
 
 func _headings(terms):

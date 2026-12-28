@@ -41,16 +41,14 @@ func compare_foes(rank:int,version:int):
 					check(s.get("rules",6)==version,"进战规则版本不一致")
 					var pre=f.save_data()
 					var v=f.view()
-					var row=[s.foe_max,s.foe_block,s.plan,s.sides,Foes.surge_guard(s),Foes.pursuit_rate(s),Trial.piercing(s),v.intent,v.mechanic,v.targets]
+					var row=[s.foe_max,s.foe_block,s.plan,s.sides,Foes.surge_guard(s),Foes.pursuit_rate(s),Trial.exposure(s),v.intent,v.mechanic,v.targets]
 					if hero==0:reference=row
 					else:check(reference==row,"同档敌方规则不同 "+str([hero,zone,id,rank]))
-					var pierces=rank>1 or version==7
-					check("首击穿盾" in v.intent if pierces and v.per_hit>0 and v.hits>0 else "首击穿盾" not in v.intent,"穿盾意图与行动不符 "+str(id))
+					check("首击穿盾" not in v.intent,"穿盾意图与行动不符 "+str(id))
 					check(s==pre,"读意图修改战局")
 					check((s.has("master"))==(rank==5),"变招开关不符")
 
 func impact(rank:int,version:int):
-	var amount=([0,2,3,4,5,6] if version==7 else [0,0,2,4,6,8])[rank]
 	for hero in 4:
 		for intercepted in [0,3,10,20]:
 			var f=rig(hero,rank,0,0,true,version)
@@ -59,22 +57,21 @@ func impact(rank:int,version:int):
 			s.block=40
 			s.cut=intercepted
 			var hit=f._receive_hits(10,2,0)
-			var through=maxi(0,amount-intercepted)
-			check(hit.count==2 and original-s.hp==through,"仅领队首段穿盾 "+str([hero,rank,intercepted]))
-			check(s.block==40-(20-intercepted-through) and s.cut==0,"截击、护盾重复扣减")
+			check(hit.count==2 and s.hp==original,"领队首段未被挡下 "+str([hero,rank,intercepted]))
+			check(s.block==40-(20-intercepted) and s.cut==0,"截击、护盾重复扣减")
 			f._receive_hits(10,1,1)
-			check(original-s.hp==through and s.block==40-(30-intercepted-through),"同伴另算了穿盾")
+			check(s.hp==original and s.block==40-(30-intercepted),"同伴另算了穿盾")
 		var f=rig(hero,rank,0,0,false,version)
 		f.s.block=20
 		f._receive_hits(2,1,0)
-		check(f.s.taken==mini(2,amount),"穿盾超过招式伤害")
+		check(f.s.taken==0 and f.s.block==18,"护盾没有按实际伤害抵扣")
 		var v=Voyage.new()
 		if version==7:v.start(hero,rank,111)
 		else:v._start_chart(hero,rank,111)
 		check(v.d.rules==version,"起航规则版本")
 		check(v.d.difficulty==rank and v.d.gold==Trial.GOLD[rank] and v.d.max_hp==book.hero(hero).hp,"起航条件不一致")
-		var crossing=([34,14,13,12,11,10] if version==7 else [34,22,20,19,17,15])[rank]
-		check(v._crossing_heal()==ceili(v.d.max_hp*crossing/100.),"渡海未按上限折算")
+		v._battle(11,false)
+		check(v.finish_battle({"outcome":"win","hp":1,"enemy":11}) and v.d.hp==v.d.max_hp,"首领奖励前未回满生命")
 		v.d.map_id=1
 		for price in [Trial.MERCHANT[rank],Trial.LAMP[rank]]:
 			check(v._price(price)==(price if version==7 else ceili(price*.8)),"选海旧档保留折扣，分海新档按原价")
@@ -121,13 +118,13 @@ func elite_moves():
 				check(added==(6 if mode==0 else 0),"精英反制 "+str([id,team,mode,added]))
 				check(Foes.elite_force(s)*s.plan[1]==added,"精英意图与伤害不符")
 				check(not Trial.elite_opening(id).is_empty() and "伤" in Foes.hint(s,book),"精英预告不全")
-				check(Trial.piercing(previous)==0,"旧版平潮精英穿盾")
+				check("穿盾" not in Foes.hint(previous,book),"旧版平潮精英穿盾")
 				for level in range(1,6):
 					s.difficulty=level
 					var extra=6 if mode==0 else 0
-					check(Trial.piercing(s)==Trial.PIERCE[level]+extra,"精英首段穿盾与拆招不符")
+					check(Foes.elite_force(s)*s.plan[1]==extra,"精英额外伤害与拆招不符")
 				s.difficulty=1
-				check(("穿盾上限+6" in Foes.hint(s,book))==(mode==0),"精英首击描述错位")
+				check(("已加" in Foes.hint(s,book))==(mode==0),"精英首击描述错位")
 
 func postage():
 	# 同档只改变这轮送往台面的戳。用纯星排除盾、截击和击杀对追邮的干扰。
@@ -140,7 +137,7 @@ func postage():
 			check(Orders.paid_postage(f.s)==paid,"邮戳结算条件")
 			check(("加攻" in now.next_intent)!=paid,"追邮预告与怒气不一致")
 			check(("余戳" in now.mechanic)==(version==7),"旧追邮说明混入新规则")
-			check(Trial.piercing(f.s)==(0 if version==6 else (2 if paid else 8)),"追邮穿盾档位")
+			check("穿盾" not in now.intent and "穿盾" not in now.mechanic,"追邮不许穿盾")
 			check(f.end_turn() and f.s.rage==int(not paid),"追邮未按预告加攻")
 			check(f.s.energy==(3 if paid else 2),"伤到生命时才锁能")
 	var guarded=rig(0,1,0,31)
@@ -212,7 +209,8 @@ func fourth_supply():
 		var d=v.d
 		d.hp=2
 		FinalRoute.enter(v)
-		check(d.hp==2+ceili(d.max_hp*.10),"末章渡海未用本档调养")
+		check(d.hp==d.max_hp and "多抽2张牌" in d.page.options[1].desc,"满血后仍卖治疗")
+		d.hp=2 # 旧存档仍须能兑现已标明的治疗。
 		d.path=[0]
 		d.floor=1
 		FinalRoute.show(v,1)
@@ -229,7 +227,7 @@ func fourth_supply():
 		check(d.page.options[0].amount==1,"末章休整超过上限")
 
 func keeper_moves():
-	# 用同一招检验额外首击穿盾。挑战未拆开、正常拆开、破部位、截击分别观察。
+	# 用同一招检验额外攻击。挑战未拆开、正常拆开、破部位、截击分别观察。
 	for id in [11,12,13,14,15,16,100,101,102,103,104,105,106,107,108,109,110,111]:
 		var zone=preload("res://scripts/menagerie.gd").base(id)-11
 		var f=rig(0,1,zone,id)
@@ -243,8 +241,8 @@ func keeper_moves():
 		old.erase("rules")
 		if id==16:s.scales=1
 		var extra=Trial.exposure(s)
-		check(extra>0 and Trial.exposure(old)==0 and Trial.piercing(old)==0,"守门人旧版误用穿盾 "+str(id))
-		check(Foes.attack(s)>0 and "穿盾" in Foes.hint(s,book),"额外伤害预告缺失 "+str(id))
+		check(extra>0 and Trial.exposure(old)==0,"守门人旧版误用加攻 "+str(id))
+		check(Foes.attack(s)>0 and ("已加" in Foes.hint(s,book) or "星" in Foes.hint(s,book)),"额外伤害预告缺失 "+str(id))
 		match id:
 			11:s.foe_block=0
 			12:s.seen=[1,2]
@@ -274,7 +272,7 @@ func keeper_moves():
 				s.played=1
 				s.last=2
 				s.seen=[2]
-		check(Trial.exposure(s)==0 and Trial.piercing(s)==2,"守门人应对后仍然追加穿盾 "+str(id))
+		check(Trial.exposure(s)==0,"守门人应对后仍然追加伤害 "+str(id))
 		if zone<2:check(Foes.attack(s)==0,"打断后仍有攻击 "+str(id))
 	for version in [6,7]:
 		var whale=rig(1,1,4,15,false,version).s
@@ -282,7 +280,7 @@ func keeper_moves():
 		whale.sides[0].hp=0
 		check(Foes._new_stars(whale,2,1,0)==1,"星核破损后仍有多星")
 		whale.sides[1].hp=0
-		check(Trial.exposure(whale)==0,"胃骨已破仍追加穿盾")
+		check(Trial.exposure(whale)==0,"胃骨已破仍然追加伤害")
 		var dial=rig(0,1,3,14,false,version).s
 		check(dial.ticks==(2 if version==7 else 3),"首轮刻度跨版")
 
@@ -299,8 +297,8 @@ func opening_breaks():
 			old.erase("rules")
 			var charge=14 if phase==1 else 18
 			check(Foes.attack(s)==Foes.attack(old)+charge,"first keeper charge "+str([id,phase]))
-			check(Trial.exposure(s)==14 and Trial.piercing(s)==16 and Trial.exposure(old)==0,"opening bypass")
-			check("首击穿盾16" in f.view().intent and "上限+14" in f.view().mechanic,"opening preview")
+			check(Trial.exposure(s)==14 and Trial.exposure(old)==0,"opening charge")
+			check("穿盾" not in f.view().intent and "已加%d伤"%charge in f.view().mechanic,"opening preview")
 			for state in [s,old]:
 				match id:
 					100:
@@ -341,7 +339,7 @@ func opening_breaks():
 
 func star_orders():
 	# 同一阶段、同一招，单改胃中星数。多段鲸歌只穿一次，
-	# 三种吞星招清空后都能打断。旧航程保持原伤害和穿盾。
+	# 三种吞星招清空后都能打断。旧航程保持原伤害。
 	for rank in [1,5]:
 		for version in [6,7]:
 			for id in [15,108,109]:
@@ -361,9 +359,9 @@ func star_orders():
 							s.stars=held
 							var expected=base*hits+force*held if song or held>0 else 0
 							check(Foes.attack(s)*hits==expected,"星伤按段重复或吞星未打断 "+str([rank,version,id,phase,step,held]))
-							check(Trial.exposure(s)==(4*held if version==7 else 0),"余星穿盾错位")
+							check(Trial.exposure(s)==(3*held if version==7 else 0),"余星加攻错位")
 						var hint=Foes.hint(s,book)
-						check(("穿盾+4" in hint)==(version==7),"逐星穿盾说明跨版")
+						check("穿盾" not in hint,"逐星穿盾说明跨版")
 						if version==7:
 							check(("+%d攻"%floori(float(force)/hits)) in hint,"星伤与意图不符")
 							check(("清空打断" in hint)==(not song),"鲸歌误写成能清空打断")
@@ -388,7 +386,7 @@ func star_orders():
 		check(f.view().stars==(0 if id==109 else 2),"未按起手花色放星")
 		for card in ["0_00","0_01"]:check(f.play(f.view().hand.find(card)),"起手放星出牌失败")
 		var safe=f.view()
-		check(safe.stars==0 and Trial.piercing(f.s)==2 and "首击穿盾2" in safe.intent,"放星没有更新首击")
+		check(safe.stars==0 and Trial.exposure(f.s)==0 and "穿盾" not in safe.intent,"放星没有更新首击")
 		if id!=15:check(safe.mechanic_progress.met and safe.mechanic_progress.value==0,"剩星进度错位")
 		var saved=f.save_data()
 		var third=f.view().hand.find("0_02")
@@ -398,8 +396,8 @@ func star_orders():
 		check(copy.load_data(JSON.parse_string(JSON.stringify(saved))) and copy.view()==safe,"读档未保留放星")
 		check(f.play(third) and copy.play(third) and f.save_data()==copy.save_data(),"追加一张后放星不同")
 		var exposed=f.view()
-		check(exposed.stars==2 and exposed.per_hit-safe.per_hit==18 and Trial.piercing(f.s)==10,"继续出牌未恢复两颗星的威胁")
-		check("首击穿盾10" in exposed.intent,"追加一张后未更新穿盾意图")
+		check(exposed.stars==2 and exposed.per_hit-safe.per_hit==18 and Trial.exposure(f.s)==6,"继续出牌未恢复两颗星的威胁")
+		check("穿盾" not in exposed.intent and str(exposed.per_hit) in exposed.intent,"追加一张后未更新攻击")
 		if id!=15:check(not exposed.mechanic_progress.met and exposed.mechanic_progress.value==2,"进度未恢复")
 		for bad in [0,6,1.5,"2"]:
 			var invalid=saved.duplicate(true)
@@ -619,15 +617,14 @@ func _init():
 			impact(rank,version)
 		var copy=" ".join(Trial.rules(rank))
 		check("首章起" in copy and "二章起" in " ".join(Trial.rules(rank,false,6)),"潮甲说明跨版")
-		check(("穿盾%d点"%Trial.PIERCE[rank]) in copy,"穿盾说明错档")
-		for n in [Trial.GOLD[rank],Trial.LAMP[rank],Trial.MERCHANT[rank],Trial.REST[rank],Trial.CROSSING[rank]]:
+		check("穿盾" not in copy and "回满生命" in copy and "先扣护盾" in copy,"护盾与战后恢复说明不全")
+		for n in [Trial.GOLD[rank],Trial.LAMP[rank],Trial.MERCHANT[rank],Trial.REST[rank]]:
 			check(str(n) in copy,"介绍遗漏数值 "+str([rank,n]))
 		if rank>=2:
-			for arr in [Trial.STRIKE,Trial.LATE,Trial.PARTNER,Trial.HP,Trial.PIERCE,Trial.SEAS_STRIKE,Trial.SEAS_LATE,Trial.SEAS_PARTNER,Trial.SEAS_HP]:
+			for arr in [Trial.STRIKE,Trial.LATE,Trial.PARTNER,Trial.HP,Trial.SEAS_STRIKE,Trial.SEAS_LATE,Trial.SEAS_PARTNER,Trial.SEAS_HP]:
 				check(arr[rank]>arr[rank-1],"档位次序")
-			for arr in [Trial.GOLD,Trial.CROSSING,Trial.REST]:check(arr[rank]<arr[rank-1],"补给次序")
+			for arr in [Trial.GOLD,Trial.REST]:check(arr[rank]<arr[rank-1],"补给次序")
 	for rank in [0,1,4]:
-		check(Trial.piercing({"difficulty":rank,"old_course":true})==0,"旧航程多算穿盾")
 		check(not "穿盾" in " ".join(Trial.rules(rank,true)),"旧航程误报新限制")
 	check(Trial.strike(4,1,true)==1.46 and Trial.strike(4,3,true)==1.46,"旧档倍率")
 	print("五档海况同档对照  ",checks," 项  ",errors," 项失败")

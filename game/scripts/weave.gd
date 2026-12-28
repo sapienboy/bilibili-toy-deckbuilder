@@ -21,7 +21,7 @@ const RULES={
 }
 const CONDITIONS={
 	"stance":"本牌用剑式", "winged":"至少2羽", "follow":"本轮已追斩", "swinging":"本轮已换式",
-	"heavyhold":"至少8舱", "emptyhold":"空舱", "spiked":"至少3棘", "anchored":"本轮用船技后",
+	"loaded":"至少4舱", "heavyhold":"至少8舱", "emptyhold":"空舱", "spiked":"至少3棘", "anchored":"本轮用船技后",
 	"asleep":"有梦种", "spentash":"至少3烬", "mature":"梦龄至少1", "woke":"本轮用梦术后",
 	"betok":"本轮押中", "betfail":"本轮押错", "freeplay":"本轮出过零费牌", "bigrack":"余牌至少4张", "bellrang":"本轮响铃后"
 }
@@ -57,6 +57,7 @@ static func when(s:Dictionary,test:String) -> bool:
 		"swinging":return s.stanced
 		"winged":return s.feather>=2
 		"follow":return s.flashes>0
+		"loaded":return s.cargo>=4
 		"heavyhold":return s.cargo>=8
 		"emptyhold":return s.cargo==0
 		"spiked":return s.resource>=3
@@ -82,7 +83,7 @@ static func apply(f,code:String,n:int,suit:int) -> bool:
 			var value=s.feather
 			s.feather=0
 			f._strike(value*n)
-		"wing":f._shield(s.feather*n)
+		"wing":f._print_shield(s.feather*n)
 		"dives":s.next+=s.feather*n
 		"bird","bilge","credit":s.engine+=n
 		"fletch":
@@ -117,7 +118,7 @@ static func apply(f,code:String,n:int,suit:int) -> bool:
 		"pump":
 			if s.cargo>=4:
 				s.cargo-=4
-				f._shield(n)
+				f._print_shield(n)
 		"raft":f._strike(floori(s.cargo/4.0)*n)
 		"surge":
 			if s.cargo>=6:
@@ -139,7 +140,7 @@ static func apply(f,code:String,n:int,suit:int) -> bool:
 			var amount=mini(floori((36-s.dream)*.5),mini(n,s.ash))
 			s.ash-=amount
 			s.dream+=amount*2
-		"lucid":f._shield(floori(s.dream/6.0)*n)
+		"lucid":f._print_shield(floori(s.dream/6.0)*n)
 		"mirror":f._strike(floori(s.dream/6.0)*n,1,true)
 		"wake":
 			var value=floori(s.dream/6.0)
@@ -160,7 +161,7 @@ static func apply(f,code:String,n:int,suit:int) -> bool:
 					s.known_top=wanted
 					break
 		"coinbag":s.chips=mini(8,s.chips+n)
-		"raise":f._shield(s.chips*n)
+		"raise":f._print_shield(s.chips*n)
 		"ante":
 			var amount=s.chips
 			s.chips=0
@@ -171,7 +172,7 @@ static func apply(f,code:String,n:int,suit:int) -> bool:
 				for i in n:f._bell()
 		"hedge":s.hedge+=n
 		"pocket":s.chips=mini(8,s.chips+floori(s.hand.size()/2.0)*n)
-		"worth":f._shield(s.luck*n)
+		"worth":f._print_shield(s.luck*n)
 		"chain":f._strike(s.luck*n)
 		"deal":
 			if s.chips:

@@ -9,16 +9,16 @@ const Formation=preload("res://scripts/formation.gd")
 const SEED=1575
 # Lower case plays the named card. Upper case reserves a card in hand.
 # m sends a starter blade. y uses the second art. t aims. A dot ends a turn.
-const CARDS={"a":0,"b":1,"c":2,"d":3,"u":0,"q":1,"w":33,"j":47,"z":6,"e":12,"r":22,
+const CARDS={"a":0,"b":1,"c":2,"d":3,"u":4,"q":7,"w":33,"s":29,"j":47,"z":6,"e":12,"r":22,
 	"m":0,"R":0,"B":1,"G":2,"L":20,"H":3,"Z":6}
 # Gift, actions, observed field, exact change from the same hand without
 # the gift, optional enemy (default 11). Negative HP means enemy damage.
 const CASES=[
-	[78,"u","next",5,2],
+	[78,"s","next",5,2],
 	[79,"bd","cut",7],
 	[80,"a","foe_block",-2,2],
-	[81,"bba","foe_hp",-12],
-	[82,"bbb.","block",20,0],
+	[81,"bba","foe_hp",-10],
+	[82,"bbb.","block",6,0],
 	[83,"","block",8],
 	[84,"aba","block",6],
 	[85,"a.","hand",1],
@@ -40,7 +40,7 @@ const CASES=[
 	[101,"a.a","hand",2],
 	[102,"abc","energy",1],
 	[103,"aab","hand",3],
-	[104,"cca","foe_hp",-6],
+	[104,"cca","foe_hp",-3],
 	[105,"ay","extra",2],
 	[106,"ca","foe_hp",-6],
 	[107,"RBG","cut",9],
@@ -58,7 +58,7 @@ const CASES=[
 	[119,"uuu.a","bonus_gold",3,0],
 	[120,"","block",12,1],
 	[121,"bd","next",8],
-	[122,"bq.","energy",1,0],
+	[122,"qq.","energy",1,0],
 	[123,"m","cut",10],
 	[124,"b","hand",1],
 	[125,"bb","weak",2],
@@ -291,8 +291,8 @@ func boundaries():
 	check(f.s.extra_once.count(182)==1 and f.s.cut==0 and f.s.energy==0,"once-per-battle was claimed twice")
 	# Two different keepers can reward the same damage. Neither listener
 	# may enter a free play loop, consume another's mark, or skip a save.
-	f.start(data(0,fixed_deck("u"),[78,115]),2,false,SEED)
-	check(act(f,"u"),"breaking a shield")
+	f.start(data(0,fixed_deck("s"),[78,115]),2,false,SEED)
+	check(act(f,"s"),"breaking a shield")
 	check(f.s.next==5 and f.s.future==1 and f.s.extra==1 and f.s.total_played==1,"stacked break")
 	check(restored.load_data(JSON.parse_string(JSON.stringify(f.save_data()))) and restored.save_data()==f.save_data(),"stacked save")
 	# Final-chapter gifts must function before the next fight or shop.

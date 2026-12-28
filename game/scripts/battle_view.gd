@@ -182,11 +182,11 @@ func _header(p, s: Dictionary, map_id: int, boss: bool) -> void:
 	var region = REGIONS[map_id] if map_id >= 0 and map_id < REGIONS.size() else "鲸落邮局"
 	if int(s.enemy)==112:region="水下邮局"
 	var chapter = "第四章" if int(s.enemy)==112 else CHAPTERS[clampi(int(p.v.d.get("chapter", 1)) - 1, 0, 2)]
-	var menu_w = 104.0 if tall else 98.0
-	var right = p.w - menu_w * 4.0 - (14.0 if tall else 28.0)
-	var labels = ["牌组", "玩法", "有声" if p.muted else "静音", "暂停"]
-	var actions = ["deck","help","sound","pause"]
-	for i in 4:
+	var menu_w = 104.0 if tall else 91.0
+	var right = p.w - menu_w * 5.0 - (14.0 if tall else 28.0)
+	var labels = ["牌组", "海图", "玩法", "有声" if p.muted else "静音", "暂停"]
+	var actions = ["deck","chart","help","sound","pause"]
+	for i in actions.size():
 		var r = Rect2(right + i * menu_w, 0, menu_w, bar)
 		if i > 0:
 			p.line(r.position + Vector2(0,bar*0.33),r.position+Vector2(0,bar*0.67),Color(RIM,0.6),1)
@@ -274,7 +274,7 @@ func _vitals(p, s: Dictionary, r: Rect2, hero: int, enemy: bool, boss: bool, pen
 	var name = str(p.book.enemy(int(s.enemy)).name if enemy else p.book.hero(hero).name)
 	var aux = str(s.resource) if not enemy else ("精英" if "精英" in str(s.foe_status) else "")
 	var status = str(s.foe_status if enemy else s.status).replace("精英","").strip_edges()
-	if enemy:status=status.get_slice("再出",0).strip_edges()
+	if enemy:status="" # Condition icons carry the duration and belong to the correct side.
 	if boss and enemy:
 		aux = "首领 · "+("觉醒" if int(s.phase)>=2 else "初相")
 		if s.get("phase_warning",false):aux="下轮进入二阶段"
@@ -301,12 +301,6 @@ func _vitals(p, s: Dictionary, r: Rect2, hero: int, enemy: bool, boss: bool, pen
 	var title_width = minf(name.length()*32.5+8,content_width*.54)
 	p.txt(Rect2(left,y,title_width,top_h),name,30 if tall else 27,PARCHMENT,0,true)
 	p.txt(Rect2(left+title_width,y,content_width-title_width,top_h),aux,24,color,2,true)
-	if not enemy and (s.get("fragile",0)>0 or s.get("weakened",0)>0):
-		var exposed=s.get("fragile",0)>0
-		var tag=Rect2(left+title_width+5.,y+(top_h-25.)*.5,57.,25.)
-		var rim=Color("ffa072" if exposed else "d3acff")
-		_scroll(p,tag,Color("46181a" if exposed else "231632"),rim,5.)
-		p.txt(tag,"易伤" if exposed else "虚弱",19,rim,1,true)
 	var hp_text="%d / %d"%[health,cap]
 	var hp_w = clampf(hp_text.length()*16.2,112,155) if p.get("pocket")==true else clampf(hp_text.length()*14.5,92,126)
 	var bar_x = left if enemy else left+hp_w+3
@@ -914,13 +908,23 @@ func _tray(p,s:Dictionary,fight,pick:int,selected:Dictionary,top:float,info:Dict
 		_ability(p,s,info,Rect2(p.w-300,top+3,283,89))
 	else:
 		p.txt(Rect2(22,top+4,70,41),"邮戳",22,PARCHMENT,0,true)
-		_stamps(p,s,selected,Vector2(115,top+25),16.8)
+		_stamps(p,s,selected,Vector2(102,top+25),16.8)
+		var pending=s.get("postmark",[])
+		if not pending.is_empty() and not lift_rect.intersects(Rect2(347,top+5,139,34)):
+			const Post=preload("res://scripts/postmarks.gd")
+			var stamp_band=Rect2(347,top+5,139,34)
+			var ink=Color(Post.INK[pending[0]])
+			p.box(stamp_band,Color("171319d0"),Color(ink,.47),8,1.2)
+			p.txt(stamp_band,"下张"+Post.label(pending),19,ink,1,true)
+			p.hit(stamp_band,"postmark")
+		if not lift_rect.intersects(Rect2(78,top+4,128,40)):p.hit(Rect2(78,top+4,128,40),"postmark")
 		var line=_message(s,fight,pick,selected) if _handoff.is_empty() else ""
 		if pick<0 and _events and p.t<_events.back().get("summary_at",0.):line=""
 		if p.t>=turn_ready and p.hover(_end_zone(p)):
 			line=preload("res://scripts/next_hand.gd").hint(p.book,s)
 		if not line.is_empty() and (lift_index<0 or pick>=0):
-			var interval=Rect2(347,top+3,p.w-694,37)
+			var cap=491. if not pending.is_empty() else 347.
+			var interval=Rect2(cap,top+3,p.w-2*cap,37)
 			if lift_rect.has_area():
 				if lift_rect.get_center().x<p.w*.5:
 					interval=interval.grow_individual(minf(0.,interval.position.x-lift_rect.end.x-23.),0,0,0)
@@ -1271,7 +1275,7 @@ func _effects(p,s:Dictionary,a:Rect2,b:Rect2,tray_y:float) -> void:
 			if not ending and event.has("played") and k<0.29:
 				var stamp = int(p.book.card(event.played).suit)
 				if event.stance>=0: stamp=event.stance
-				var dest = Vector2(355+72.5*event.stamp_index,tray_y+48) if p.portrait else Vector2(115+42.*event.stamp_index,tray_y+25)
+				var dest = Vector2(355+72.5*event.stamp_index,tray_y+48) if p.portrait else Vector2(102+42.*event.stamp_index,tray_y+25)
 				var origin = Vector2(event.from)
 				if event.from.x<=p.w and event.from.y<=p.h:
 					var f = k/0.29

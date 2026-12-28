@@ -61,7 +61,7 @@ func first():
 	play(b,"3_00")
 	play(b,"3_02")
 	check(b.view().ink_colors==[0,2] and b.view().per_hit==14,"different hit hues lift paw")
-	check(Seal.piercing(a.s)==24 and Seal.piercing(b.s)==11,"claw bypass tracks real counter")
+	check(not Seal.solved(a.s) and Seal.solved(b.s),"claw tracks real counter")
 	check(resolve(a).loss>resolve(b).loss,"first impression changes the cost of the hand")
 	var c=begin(1)
 	c.s.foe_block=2
@@ -80,7 +80,7 @@ func second():
 	check(c.view().per_hit==9,"third change keeps the thread")
 	play(c,"3_01")
 	check(c.view().per_hit==9,"non-repeating tail")
-	check(Seal.piercing(b.s)==20 and Seal.piercing(a.s)==11,"ink bypass tracks card order")
+	check(not Seal.solved(b.s) and Seal.solved(a.s),"ink tracks card order")
 	check(resolve(a).loss<resolve(b).loss,"a good close reduces both strokes")
 	var pure=begin(2,["3_00","3_00","3_00","3_01","3_01"])
 	for i in 3:play(pure,"3_00")
@@ -105,7 +105,7 @@ func third():
 	play(f,"3_00")
 	check(f.view().hits==3,"last blade spent")
 	check(f.view().intent.contains("×3"),"remaining suits exposed on demand")
-	check(f.view().per_hit==22 and Seal.piercing(f.s)==19 and Seal.piercing(other.s)==11,"signature tracks the hand")
+	check(f.view().per_hit==22 and not Seal.solved(f.s) and Seal.solved(other.s),"signature tracks the hand")
 	var old=f.save_data()
 	old.kept_suits=[0,1,2]
 	check(not Fight.new().load_data(old),"forged kept suits")

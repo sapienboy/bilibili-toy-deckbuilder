@@ -74,8 +74,8 @@ func aling():
 	check(up.run.gold==152 and gone.run.gold==152 and up.run.hp==68 and gone.run.hp==63,"发条井升级回血与移除分支不符")
 	check("0_45" not in gone.run.deck and "0_45+" not in gone.run.deck,"最后一张仍在")
 	# 同档改走修表摊。购买朱批后，只改变重写对象，随后按同一顺序寄牌出招。
-	# 破笼不再自发追斩。两条路都只触发一次自然追斩，护盾仍相差4。
-	for variant in [["k13","0_45+",19],["k0","0_45",15]]:
+	# 破笼不再自发追斩。两条路都只触发一次自然追斩，护盾相差2。
+	for variant in [["k13","0_45+",17],["k0","0_45",15]]:
 		var path="n0 $1 $2 "+variant[0]+" x n0"
 		var branch=next_battle(raw,path,980467594,variant[1],variant[1])
 		if branch.is_empty():return
@@ -86,7 +86,7 @@ func aling():
 		check(f.view().block==variant[2] and f.view().energy==1 and f.s.flashes==1,"升级对象没有正确影响护盾")
 		for action in "aa.c":
 			if not check(Bookmark.move(f,action),"报丧剑鱼收尾失效"):return
-		check(f.s.foe_hp==12 and f.s.energy==2,"改版后还差两剑")
+		check(f.s.foe_hp==10 and f.s.energy==2,"改版后还差两剑 "+str([f.s.foe_hp,f.s.energy]))
 		if not check(Bookmark.move(f,"d"),"穿云破补足最后两剑"):return
 		check(f.view().outcome=="win" and f.view().turn==2 and f.view().hp==68,"报丧剑鱼战果改变")
 

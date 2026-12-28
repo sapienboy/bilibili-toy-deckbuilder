@@ -44,11 +44,14 @@ static func changes(s:Dictionary)->int:
 		if n>=2:break
 	return n
 
+static func overwritten(s:Dictionary)->bool:
+	return s.phase==3 and s.played_colors.size()>=2 and s.played_colors[-1]==s.played_colors[-2] and s.last in s.kept_suits
+
 static func count(s:Dictionary)->int:
 	match s.phase:
 		1:return 2 if s.foe_block==0 else mini(hits_by_colour(s).size(),2)
 		2:return 2 if s.get("stamp_in_ink",false) else changes(s)
-		_:return s.kept_suits.size()
+		_:return s.kept_suits.size()-int(overwritten(s))
 
 static func solved(s:Dictionary)->bool:
 	return count(s)>=(3 if s.phase==3 else 2)
@@ -68,9 +71,6 @@ static func per_hit(s:Dictionary)->int:
 	if s.weak>0:strength=floori(strength*.75)
 	return strength
 
-static func piercing(s:Dictionary)->int:
-	return 11 if solved(s) else [24,20,19][s.phase-1]
-
 static func progress(s:Dictionary)->Dictionary:
 	return {"label":["用色","换色","留色"][s.phase-1],"value":count(s),"target":3 if s.phase==3 else 2,"met":solved(s)}
 
@@ -80,7 +80,7 @@ static func hint(s:Dictionary)->String:
 		2:
 			if s.get("stamp_in_ink",false):return "三枚同色戳已洗去旧墨。"
 			return "旧墨已褪。同色连打会让它洇回来。" if solved(s) else "末三张连续换色，或集齐三枚同色戳，每段少19伤。"
-		_:return "手里每留一种花色，就少挨一击。至少留一击。"
+		_:return "手里每留一种花色少挨一击，至少一击。末两张同色时，该色不算。"
 
 static func forecast(s:Dictionary)->String:
 	var next=s.phase+int(shifts(s))

@@ -78,7 +78,7 @@ func blade(up:bool):
 	play(turn,"0_01")
 	check(turn.view().recent_blade=="0_01","new colour determines return")
 	play(turn,a)
-	check(turn.s.hand[2]=="0_01" and turn.s.energy==4 and turn.s.combo=="星邮","stance transfer and star refund")
+	check(turn.s.hand[2]=="0_01" and turn.s.energy==3 and turn.s.combo=="星邮" and turn.s.postmark==[2,1],"stance transfer and star readiness")
 	var wash=deal(0,[0,slot,1,1,1,1,1,1,1,1])
 	play(wash,"0_00")
 	check(wash.end_turn() and wash.view().recent_blade=="","no cross-turn retake")
@@ -118,12 +118,12 @@ func vigil(up:bool):
 	var f=deal(1,[-51 if up else 51,1,0,2,3,4])
 	var stocked=restore(f)
 	play(f,id)
-	check(f.s.hold==1 and f.s.plate==(5 if up else 3),"unguarded night, single interval")
+	check(f.s.hold==1 and f.s.plate==(4 if up else 3) and f.s.stay==(2 if up else 0),"unguarded night, single interval")
 	play(stocked,"1_01")
 	check(stocked.ability(0),"stow the guard before the night watch")
 	play(stocked,id)
-	check(stocked.s.hold==(12 if up else 8) and stocked.s.plate==f.s.plate,"art before lantern extends the watch")
-	check(f.end_turn() and f.s.hold==0 and stocked.end_turn() and stocked.s.hold==(11 if up else 7),"count only real nights")
+	check(stocked.s.hold==8 and stocked.s.plate==f.s.plate,"art before lantern extends the watch")
+	check(f.end_turn() and f.s.hold==0 and stocked.end_turn() and stocked.s.hold==7,"count only real nights")
 
 func dream(up:bool):
 	var a="2_48"+("+" if up else "")
@@ -140,7 +140,7 @@ func dream(up:bool):
 		check(ripe.s.dream==[10,14,0][i],"one growth per tear")
 		if i==2:
 			var strike=(8 if up else 5)
-			check(before-ripe.s.foe_hp==maxi(0,strike-armor)+9+12,"natural rupture and pure red stamp pay once")
+			check(before-ripe.s.foe_hp==maxi(0,strike-armor)+9 and ripe.s.postmark==[0,2],"natural rupture leaves the stamp ready")
 	check(ripe.s.energy==0,"growth does not pay energy")
 
 func swap_sheet(up:bool):
@@ -169,7 +169,7 @@ func basics():
 	check(back.s.hp==f.s.hp and back.s.energy==f.s.energy and back.s.hand==f.s.hand,"no replay on migration")
 	check(back.mail(0) and back.s.sent=="0_00","ordinary forwarding retained")
 	for id in ["0_00","0_01","0_02"]:play(f,id)
-	check(f.s.total_3colors==1 and f.view().three_this_turn and f.s.cut==10,"three suits still intercept automatically")
+	check(f.s.total_3colors==1 and f.view().three_this_turn and f.s.cut==0 and f.s.postmark==[3,1],"three suits wait for a paid follow-up")
 	var capped=deal(0,[0,-44,0,0,1,2,1,2,3,0,1,1,1])
 	capped._draw(5)
 	play(capped,"0_44+")

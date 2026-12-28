@@ -20,12 +20,10 @@ static func _counter(p,w,slot:int,c,x,color:int,ends:Array,set_made:bool,mixed:b
 	var n=w.played+1
 	var same=color==last
 	if t.wound:
-		# 不读预扣血。首击穿盾还在，单独加盾不能保护这次伤口。
+		# 按已公开的攻击次数、现有盾值与本张牌能兑现的截击计算。
 		if not t.pending:return 0.
-		if mixed:return 1.
-		if p.through>0:return 0.
 		var leader=w if w.targets.is_empty() else w.targets[0]
-		return float(x.guard>w.block and x.guard+w.cut>=leader.hits*leader.per_hit)
+		return float(x.guard+x.intercept>w.block and x.guard+w.cut+x.intercept>=leader.hits*leader.per_hit)
 	if goal.begins_with("不留残戳") or goal=="最多留一枚残戳":
 		if ends.is_empty() or goal=="最多留一枚残戳" and ends.size()==1:return 1. if not t.met else 0.
 		if "留两枚同色戳" in goal and ends.size()==2 and ends[0]==ends[1]:return 1.

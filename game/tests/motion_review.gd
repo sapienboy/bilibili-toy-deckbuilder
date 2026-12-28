@@ -328,7 +328,7 @@ func _sword_page():
 		_act(bridge,"play",0)
 		var health=bridge.s.hp
 		var leap=_act(bridge,"play",0)
-		check(leap.posture=="step" and not leap.attack and bridge.s.hp==health and bridge.s.stamps==[0,2],"断桥诀 took a hit instead of a stamp")
+		check(leap.posture=="step" and not leap.attack and bridge.s.hp==health and (bridge.s.stamps==[0,2] if plus=="" else bridge.s.postmark==[3,1]),"断桥诀 took a hit instead of a stamp")
 	var short=_start(0,8)
 	short.s.hand[0]="0_40"
 	short.s.foe_hp=7
@@ -389,15 +389,12 @@ func _reach():
 	t=START
 
 func _guards(legacy:bool):
-	# A missing revision plays the original split/full block. Current
-	# The reef elite adds six to rank one's two unless our shield meets
-	# its armour. No extra bypass applies to the two supporting actors.
+	# Each source spends the same shared shield in contact order.
 	for guard in [0,3,90]:
 		var f=_start(1,30,true,legacy)
 		check(f.s.rules==(6 if legacy else 7),"wrong rules for cover check")
 		f.s.block=guard
 		f.s.resource=1
-		var initial=0 if legacy else (8 if guard<f.s.foe_block else 2)
 		var e=_act(f,"end",-1)
 		check(e.voices.size()==3,"missing member")
 		var left=guard
@@ -410,7 +407,7 @@ func _guards(legacy:bool):
 			check(_has(Score.FOE_HIT+offset),"missing actor's contact")
 			check(board._fx.cue_for(e,voice.target_idx)==voice,"misassigned member")
 			check(voice.guard==left,"double-counted cover")
-			var through=initial if i==0 else 0
+			var through=0
 			check(voice.pierced==through,"piercing applied to the wrong actor")
 			left=maxi(0,left-voice.hits*voice.power+through)
 			loss+=voice.loss
@@ -421,12 +418,14 @@ func _guards(legacy:bool):
 					check(is_equal_approx(voice.counter_time+offset,Score.REFLECT),"counter staggered incorrectly")
 					check(_has(Score.REFLECT),"missing counter")
 				if guard==90:check(voice.loss==through,"failed guard")
-				if i==0 and not legacy:
-					check(not Rig.stopped(voice,0) and not Rig.cracked(voice,0),"piercing reported as shield impact")
-					check(not _has(Score.FOE_HIT,"shield") and not _has(Score.FOE_HIT,"guardbreak"),"piercing played a block")
+				if i==0 and guard==0:
+					check(not Rig.stopped(voice,0) and not Rig.cracked(voice,0),"zero shield reported as shield impact")
+					check(not _has(Score.FOE_HIT,"shield") and not _has(Score.FOE_HIT,"guardbreak"),"uncovered hit played a block")
 					check(_has(Score.FOE_HIT,"impact") or _has(Score.FOE_HIT,"heavy"),"missing direct hit cue")
-					check(is_equal_approx(e.hero_impact,Score.FOE_HIT),"piercing injury delayed")
-				if i==0 and guard==3 and legacy:
+					check(is_equal_approx(e.hero_impact,Score.FOE_HIT),"injury delayed")
+				if i==0 and guard==90:
+					check(Rig.stopped(voice,0) and _has(Score.FOE_HIT,"shield"),"fully shielded hit not heard")
+				if i==0 and guard==3:
 					check(Rig.cracked(voice,0) and _has(Score.FOE_HIT,"guardbreak"),"split did not crack")
 					check(is_equal_approx(e.hero_impact,Score.FOE_HIT+.036),"wound before broken armor")
 		check(active>=2,"not a mixed formation")

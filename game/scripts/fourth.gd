@@ -9,7 +9,7 @@ const STOPS=3
 const ROUTES=["沿灯绳下街","进粥铺歇脚","趟水到柜台"]
 const PREP=["倚墙小睡","理一回信袋","卸下旧信"]
 const STAGES=["潮落","楼梯口","收信处","印底"]
-const WAY_HELP=["开战得14盾","回复18点生命","首轮多1能"]
+const WAY_HELP=["开战得14盾","首轮多抽2张牌","首轮多1能"]
 
 static func zone()->Dictionary:
 	return {"name":"水下邮局","subtitle":Story.TITLE,"text":Story.ARRIVAL,"boon":"","boss":ENEMY,
@@ -20,6 +20,7 @@ static func open_to(d:Dictionary)->bool:
 
 static func enter(v):
 	var d=v.d
+	d.erase("route_ink")
 	d.chapter=4
 	d.map_id=MAP
 	d.stations=STOPS
@@ -34,7 +35,7 @@ static func enter(v):
 	d.topology=-1
 	d.report=""
 	d.reward=""
-	d.hp=mini(d.max_hp,d.hp+v._crossing_heal())
+	d.hp=d.max_hp
 	v._log_entry("第四章",Story.TITLE)
 	show(v,0)
 
@@ -51,7 +52,7 @@ static func show(v,step:int):
 		1:
 			line=Story.WAY[d.path[0]]+"\n"+Story.REST
 			var gain=rest_gain(d)
-			opts.append(v._opt(PREP[0],"回复%d点生命"%gain if gain>0 else "歇到钟响","last_rest",0,true,{"amount":gain}))
+			opts.append(v._opt(PREP[0],("回复%d点生命，"%gain if gain>0 else "")+"第2轮获得10点护盾","last_rest",0,true,{"amount":gain}))
 			opts.append(v._opt(PREP[1],"升级一张牌","last_rest",1,v._usable("upgrade")))
 			opts.append(v._opt(PREP[2],"移除一张牌","last_rest",2,v._usable("erase")))
 		2:
@@ -68,7 +69,7 @@ static func act(v,operation:String,i:int):
 	match operation:
 		"voy_last_path":
 			d.path.append(i)
-			if i==1:d.hp=mini(d.max_hp,d.hp+18)
+			if i==1 and d.page.options[i].desc=="回复18点生命":d.hp=mini(d.max_hp,d.hp+18)
 			v._log_entry(ROUTES[i],Story.WAY[i])
 			show(v,1)
 		"voy_last_rest":

@@ -145,6 +145,7 @@ func load_data(data:Dictionary) -> bool:
 	if not Trial.whole_number(data.get("rules",6)) or int(data.get("rules",6)) not in [6,7]:return false
 	if int(data.get("rules",6))==7 and not Return.raw_shape(data):return false
 	var state = _integers(data)
+	if state.has("route_ink") and not preload("res://scripts/route_ink.gd").valid(state.route_ink):state.erase("route_ink")
 	if state.get("version")==2:
 		if state.get("difficulty") not in [0,1,2]:return false
 		state.version=SAVE_VERSION
@@ -939,7 +940,8 @@ func _advance():
 		"freight":
 			_receipt(task[1],task[2])
 		"next":
-			d.hp = mini(d.max_hp,d.hp+_crossing_heal())
+			_crossing()
+			d.erase("route_ink")
 			d.chapter += 1
 			d.stations = STATIONS if Trial.current(d) else 8
 			d.map_id = -1
@@ -955,11 +957,14 @@ func _advance():
 		"ending":
 			_ending(true)
 
+func _crossing():
+	d.hp=d.max_hp
+
+func _win_recovery():
+	d.hp=d.max_hp
+
 func _fourth():
 	Fourth.enter(self)
-
-func _crossing_heal() -> int:
-	return ceili(d.max_hp*(Trial.crossing(d)/100.))
 
 func _quest(zone:int, keeper:int, source:Dictionary={}) -> Dictionary:
 	var current=Trial.current(d if source.is_empty() else source)
@@ -1086,11 +1091,12 @@ func finish_battle(view:Dictionary) -> bool:
 			d.delivery={}
 		_ending(false)
 		return true
+	var boss = book.is_boss(enemy) or enemy==Fourth.ENEMY
+	if boss:_win_recovery()
 	if enemy==Fourth.ENEMY:
 		d.wins+=1
 		Fourth.won(self)
 		return true
-	var boss = book.is_boss(enemy)
 	var elite = d.page.elite
 	var crossing = d.page.get("crossing",false)
 	d.wins += 1
@@ -1101,6 +1107,7 @@ func finish_battle(view:Dictionary) -> bool:
 	coins += int(view.get("bonus_gold",0)) + (6 if legacy_perk(1) else 0)
 	d.gold += coins
 	d.reward = "获得%d邮贝" % coins
+	if boss and d.hp==d.max_hp:d.reward+=" · 生命已回满"
 	if legacy_perk(0):
 		var heal = mini(d.max_hp-d.hp,3)
 		d.hp += heal
@@ -1710,7 +1717,7 @@ func _letter_page():
 		opts.append(_opt(Tide.STAMPS[i]+" · "+line[0], desc,"stamp",i))
 	var subtitle = "选一枚戳，定下这封信的去处"
 	if d.chapter<3:
-		subtitle += " · 启航前回复%d生命"%_crossing_heal()
+		subtitle += " · 生命已回满"
 	else:
 		subtitle += " · 前两封 "+" / ".join(d.letters)
 		if not d.report.is_empty():

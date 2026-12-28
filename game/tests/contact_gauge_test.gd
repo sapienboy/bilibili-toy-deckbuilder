@@ -88,9 +88,8 @@ func _pierce():
 	var after=f.view()
 	board.feedback(before,after,"end",0.,-1,f.take_contacts())
 	_check(before.block==5 and before.per_hit==5 and after.hp==before.hp-5,"shield fixture")
-	# First hit slips two past the guard. The second breaks what remains
-	# before its last three points reach the courier.
-	for sample in [[.256,0,5],[.263,2,2],[.328,2,0],[.365,5,0]]:
+	# Full cover for the first hit, the second lands after the shield breaks.
+	for sample in [[.256,0,5],[.263,0,0],[.328,5,0],[.365,5,0]]:
 		var due=Gauges.pending(board._events,sample[0]).get(-1,Vector2i.ZERO)
 		_check(Vector2i(after.hp,after.block)-due==Vector2i(before.hp-sample[1],sample[2]),"guard at "+str(sample[0]))
 

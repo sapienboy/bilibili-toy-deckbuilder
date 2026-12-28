@@ -1,6 +1,8 @@
 extends RefCounted
 ## One handwritten row per collectible card. Effects run left to right.
-## Numeric A:B values change on upgrade. Conditions apply to one operation.
+## A:B changes a value. 0:B adds a clause. >> replaces the printed sequence
+## on upgrade (for example when an old condition is no longer necessary).
+const Refinements=preload("res://scripts/upgrade_prints.gd")
 const Couriers=preload("res://scripts/courier_prints.gd")
 const Links=preload("res://scripts/card_links.gd")
 const Harbour=preload("res://scripts/harbour_prints.gd")
@@ -16,7 +18,7 @@ const INTRO = {
 	"late":"本轮已出至少2张牌", "hurt":"上轮失血", "att":"领队进攻",
 	"idle":"领队不攻", "crack":"敌有破绽", "foil":"目标有盾",
 	"rich":"至少有2@", "heavy":"至少有5@", "bare":"自身无盾", "safe":"已有护盾",
-	"left":"留到轮末", "cross":"本轮已截击", "dry":"能量为零", "tiny":"余牌不足3张"
+	"left":"留到轮末", "cross":"本轮已集齐三色", "dry":"能量为零", "tiny":"余牌不足3张"
 }
 const EFFECTS = {
 	"a":"造成#点伤害", "b":"获得#点护盾", "hit":"攻击2次，每次#点伤害",
@@ -65,12 +67,15 @@ static func build(current:bool=true) -> Dictionary:
 		if current:
 			for slot in Links.ROWS[h]:assert(not revisions.has(slot),"同一张牌有两种印法")
 			revisions.merge(Links.ROWS[h])
+			for slot in Refinements.ROWS[h]:assert(not revisions.has(slot),"重复的升级牌")
+			revisions.merge(Refinements.ROWS[h])
 			assert(Threads.ROWS[h].size()==Threads.COUNT)
 			for print_row in Threads.ROWS[h]:rows.append(print_row)
 		for position in rows.size():
 			# Slots 64–71 still belong exclusively to PowerSet.
 			var i=position if position<64 else Threads.START+position-64
-			var row = str(revisions.get(i,rows[position])).strip_edges().split(" ", false)
+			var line = str(revisions.get(i,rows[position])).strip_edges()
+			var row = line.get_slice(" >> ",0).split(" ", false)
 			assert(row[0]==rows[position].get_slice(" ",0),"重写后卡名与原画索引不符 %d_%02d"%[h,i])
 			var rank = int(i>=4)+int(i>=24)+int(i>=40)+int(i>=49)
 			if i>=Threads.START:rank=3
@@ -80,21 +85,25 @@ static func build(current:bool=true) -> Dictionary:
 				var id = "%d_%02d" % [h,i]+suffix
 				var fx = []
 				var desc = PackedStringArray()
-				for j in range(3, row.size()):
-					var pair = row[j].split(".")
+				var tags=PackedStringArray()
+				var print_ops=row.slice(3)
+				if plus and " >> " in line:print_ops=line.get_slice(" >> ",1).split(" ",false)
+				for op in print_ops:
+					var pair = op.split(".")
 					var condition = pair[0] if pair.size()==2 else ""
 					var effect = pair[-1].split("=")
 					var code = effect[0]
 					var amount = _value(effect[1], plus) if effect.size()==2 else 1
 					if amount==0 and effect.size()==2 and effect[1].begins_with("0:"):continue
-					assert(effects.has(code) and (condition=="" or conditions.has(condition)), "未知效果"+row[j])
+					assert(effects.has(code) and (condition=="" or conditions.has(condition)), "未知效果"+op+" · "+id)
 					var prefix = conditions[condition]+"则" if condition else ""
 					if condition=="first" and code=="wake":prefix="先手且"
 					if condition=="left":
 						assert(code in ["future","fresh","slow","wait"])
 						prefix="留到轮末，"
-					if code=="returnhand":assert(amount==1 and condition!="left" and not row.has("ex"))
+					if code=="returnhand":assert(amount==1 and condition!="left" and not print_ops.has("ex"))
 					var text = prefix+effects[code].replace("#",str(amount))
+					tags.append(code)
 					desc.append(text.replace("@", RESOURCE[h]))
 					if code=="twocoin":
 						fx.append(["coin",amount,condition])
@@ -103,17 +112,78 @@ static func build(current:bool=true) -> Dictionary:
 				var grants=Powers.continuous(fx)
 				if not grants.is_empty():
 					assert(fx.any(func(op):return op[0]=="ex"),"能力牌不能重复洗回")
-					if desc.has(EFFECTS.ex):desc.remove_at(desc.find(EFFECTS.ex))
+					if desc.has(EFFECTS.ex):
+						tags.remove_at(desc.find(EFFECTS.ex))
+						desc.remove_at(desc.find(EFFECTS.ex))
 				collection[id] = {"id":id, "name":row[0]+suffix, "hero":h, "rank":rank,
 					"kind":"card" if grants.is_empty() else "power","grants":grants,"passive":Powers.text(grants),
 					"cost":_value(row[1],plus), "suit":SUITS.find(row[2]),
-					"text":_face_text(id,fx,desc,current), "art":i, "fx":fx}
-	PowerSet.append_to(collection)
+					"tags":tags,"clauses":desc,"text":_face_text(id,fx,desc,current), "art":i, "fx":fx}
+	PowerSet.append_to(collection,effects if current else {},RESOURCE)
 	return collection
 
 # These faces have several clauses. Keep the numbers tied to the effect
 # records so both sides of an upgrade use the same wording and values.
 const SHORT_FACES={
+	"3_17+":"得{b}盾，亮出牌顶。本轮押中得{coinbag}筹。下次押错回{hedge}能。本战移除。",
+	"2_73+":"得{b}盾。无梦换至多{wash}烬为墨，有梦耗至多{feed}烬，每烬加2梦。用过梦术下轮多抽1张。",
+	"0_12+":"造成{a}伤，每锋再打{red}伤。用剑式，下次牌击加{next}伤。下轮收回本牌。",
+	"0_13+":"得{b}盾。上张是刃或星，抽{edge_draw}张。留到轮末，下轮多抽{fresh}张。",
+	"0_14+":"目标有盾先给{open}轮破绽。穿盾{pierce}伤。集戳花1羽续破绽{quill}轮。追斩后下轮多抽1张。",
+	"0_15+":"打{a}伤。看上张牌，潮再打{sea_a}伤，星得{b}盾，刃得{feather}羽。",
+	"0_16+":"得{b}盾。半血或更低得{fuel}锋。上轮失血抽{draw}张。留到轮末，下轮得{slow}盾。",
+	"0_19+":"造成{a}伤。有2羽下轮多抽{fresh}张。耗尽羽，每羽{flock}伤，再得{feather}羽。",
+	"0_23+":"本轮得1力，用剑式再得1力。打3次，每次{multi}伤。本轮已追斩，下轮多抽{fresh}张。",
+	"0_25+":"得{fuel}锋。下次牌击加{next}伤，每羽再加{dives}伤。至少2羽抽{draw}张。",
+	"0_33+":"得{b}盾。本牌集戳，下轮多抽{fresh}张。再盖1枚同色戳。与上张异色得{alt}羽。",
+	"0_41+":"打{a}伤，本轮每张已出刃牌再打{sword}伤。与上张异色得{alt}羽。集戳下轮多抽1张。",
+	"0_46+":"本轮已追斩则得{uncage}羽并追斩，否则敌人虚弱1轮。打{a}伤。追斩过再抽{draw}张。",
+	"0_50+":"造成{a}伤。耗尽锋和羽，每锋{spend}伤，每羽{flock}伤。下轮多{future}点能量。",
+	"0_51+":"本战追斩多打{speed}伤，多得{case}盾。获得{fuel}锋。下轮多抽{fresh}张。",
+	"0_57+":"与上张异色得{alt}羽。每羽得{wing}盾。集戳抽{draw}张。再盖1枚同色戳。",
+	"0_61+":"得{feather}羽。本战追斩多打{speed}伤，抽{inkling}张。本轮已追斩，下轮多1能。",
+	"1_04+":"打{a}伤，有盾再打{safe_a}伤。本轮用过船技就抽{draw}张，否则移至多{store}盾入舱。",
+	"1_08+":"造成{a}伤。敌人虚弱{weak}轮。用过船技则下轮收回。至少4舱，下次牌击加{next}伤。",
+	"1_14+":"得{b}盾，每棘加1盾。用过船技可花4舱得{pump}盾。此时空舱则装{ballast}舱。",
+	"1_23+":"得{b}盾。主敌进攻再得{att_b}盾，否则装{ballast}舱。留到轮末，下轮多抽{fresh}张。",
+	"1_25+":"得{b}盾，棘保留{stay}轮。用过船技则保留剩盾1轮，否则移至多{store}盾入舱。",
+	"1_35+":"攻击3次，每次{multi}伤。至少2棘，敌人破绽{open}轮。至少4舱，敌人虚弱{weak}轮。",
+	"1_40+":"得{b}盾和{fuel}棘，留盾{hold}轮。移至多{store}盾入舱。至少4舱，下轮多抽{fresh}张。",
+	"1_43+":"得{b}盾和{fuel}棘，棘保留{stay}轮。花4舱回1能。能量为零，下轮多抽{fresh}张。",
+	"1_46+":"按敌盾值打伤害。敌人无盾则耗尽棘，每棘{maw}伤。再打{a}伤。空舱装{ballast}舱。",
+	"1_49+":"得{b}盾，按盾值打伤害，至多留40盾。花4舱回1能。剩盾保留{hold}轮。",
+	"1_53+":"按盾值一半打伤害，再打{a}伤。至少8舱留盾1轮。用过船技则下轮收回本牌。",
+	"2_27+":"得{fuel}墨，再复制至多{dye}墨。满6梦就碎梦，每6梦换{wake}墨。无梦下轮多抽{fresh}张。",
+	"2_35+":"打{a}伤。烧尽墨，每墨{burn}伤。耗至多{feed}烬，每烬加2梦。梦龄满1下轮多抽{fresh}张。",
+	"2_46+":"复制至多{dye}墨，墨保留{frost}轮。花3烬回1能。能量为零，下轮多抽{fresh}张。",
+	"2_57+":"打{a}伤。烧一半墨，每墨{lit}伤。耗至多{feed}烬，每烬加2梦。用过梦术则抽{draw}张。",
+	"2_63+":"加{bud}梦。耗至多{feed}烬，每烬加2梦。每6梦穿盾{mirror}伤。梦龄满1下轮多1能。",
+	"3_01+":"得{b}盾。本轮出过零费牌、已出至少2张，各得1铃。本轮押错下轮得{slow}盾。",
+	"3_03+":"打{a}伤，本轮每张已出牌再打{run}伤。押中花1筹下轮多1能，押错下轮多抽1张。",
+	"3_09+":"打{a}伤。每张已出零费牌再打{free}伤。得{coinbag}筹。本轮响过铃，下轮多抽{fresh}张。",
+	"3_11+":"每张余牌得{bag}盾，每2张得{pocket}筹。不足3张下轮得{slow}盾。留到轮末下轮多抽1张。",
+	"3_13+":"掷钱，打{read_coin}伤或得{read_coin}盾。得{coinbag}筹，耗尽筹，每筹{ante}伤。首张付费牌置顶。",
+	"3_24+":"下张付费牌返{swing}能。抽{draw}张，首张零费牌置顶。下轮多抽{fresh}张。本战移除。",
+	"3_27+":"得{b}盾。最贵手牌置顶，得{roll}铃。收摊后下轮多抽1张。留到轮末下轮得{slow}盾。",
+	"3_37+":"打{a}伤。已出至少2张，再打2次各{hit}伤。押中花2筹响铃，押错得{coinbag}筹。",
+	"3_38+":"得{b}盾，每张已出零费牌打{free}伤。花1筹下轮得{cover_chip}盾。出过零费牌抽1张。",
+	"3_45+":"得{b}盾。牌顶已亮则沉底回1能，否则下轮多{clock_turn}能。押错抽1张。本战移除。",
+	"3_47+":"打2次，各{hit}伤。每铃{swipe}伤，每次连中{chain}伤。连中未断，下轮多抽{fresh}张。",
+	"3_48+":"随机2次，各打{coin}伤或得{coin}盾。得{fuel}铃，花2筹响铃。下次押错回1能。本战移除。",
+	"3_49+":"打{a}伤，每张余牌打{full}伤。耗尽筹，每筹{ante}伤。余牌不足3张下轮多抽2张。",
+	"3_53+":"打{a}伤，每次连中得{worth}盾。收摊后耗尽筹，每筹{ante}伤。押错花1筹下轮得{cover_chip}盾。",
+	"3_57+":"打{a}伤，每次连中再打{chain}伤。押中得{coinbag}筹。本轮响过铃，花2筹再响铃。",
+	"3_61+":"打3次，各{multi}伤。每张余牌打{full}伤。花2筹响铃。响过铃下轮多抽2张。",
+	"3_63+":"打2次，各{hit}伤。每次连中打{chain}伤。耗尽筹，每筹{ante}伤。押中再响铃。",
+	"0_55+":"攻击2次，各{hit}伤。未用剑式则耗尽羽，每羽{flock}伤。下轮收回本牌。",
+	"1_27+":"造成{a}伤，再按盾值攻击，至多留40盾。零能移至多{store}盾入舱。有盾下轮多抽1张。",
+	"1_63+":"得{b}盾，每棘加{shell}盾。按盾值攻击，至多留40盾。下轮多{future}能量。",
+	"2_41+":"得{b}盾和{fuel}墨，回{heal}生命。至多{wash}烬换等量墨。留墨1轮。本战移除。",
+	"2_47+":"有梦下轮收回本牌。造成{a}伤，每6梦穿盾{mirror}伤。再碎梦，每6梦换{wake}墨。",
+	"3_14+":"攻击2次，每次{hit}伤。每次连中另加{chain}伤。再造成{a}伤。下轮收回本牌。",
+	"3_30+":"造成{a}伤，本轮押错则回{e}能量。留到轮末，下轮造成{wait}穿盾伤害。",
+	"3_34+":"本轮响过铃得{loose_silver}盾，否则打{loose_silver}伤。下张付费牌返{swing}能。得{coinbag}筹，亮出牌顶。本战移除。",
+	"3_51+":"得{b}盾，回{heal}生命。本轮每张已出牌加{tail}盾，每筹加{raise}盾。下次押错回1能。本战移除。",
 	"0_55":"攻击2次，每次{hit}伤害。用剑式则下轮收回本牌，否则耗尽羽，每羽{flock}伤害。",
 	"1_27":"造成{a}伤害，再按盾值攻击，出招后至多留40盾。能量为零则移至多{store}盾入舱。",
 	"1_63":"得{b}盾，每棘加{shell}盾。按总盾值攻击，出招后至多留40盾。能量为零则下轮多{future}能量。",
@@ -126,11 +196,13 @@ const SHORT_FACES={
 }
 
 static func _face_text(id:String,fx:Array,desc:PackedStringArray,current:bool)->String:
-	var key=id.trim_suffix("+")
+	var key=id if SHORT_FACES.has(id) else id.trim_suffix("+")
 	if not current or not SHORT_FACES.has(key):
 		return "，".join(desc).replace("，留到轮末","。留到轮末")+"。"
 	var amounts={}
-	for op in fx:amounts[op[0]]=op[1]
+	for op in fx:
+		if op[2]!="":amounts[op[2]+"_"+op[0]]=op[1]
+		if not amounts.has(op[0]):amounts[op[0]]=op[1]
 	var body=SHORT_FACES[key].format(amounts)
 	assert(not "{" in body,"卡面缺少数值 "+id)
 	return body

@@ -27,9 +27,9 @@ class HealingFight extends "res://tests/measured_fight.gd":
 		super._heal(n)
 		# The public view projects on a copy. Only count committed actions.
 		if _live:restored+=s.hp-hp
-	func _injury(n:int,piercing:bool=false,through:int=0):
+	func _lose_life(n:int):
 		var taken=s.taken
-		super._injury(n,piercing,through)
+		super._lose_life(n)
 		if _live:gross+=s.taken-taken
 
 func _restore(state:Dictionary):

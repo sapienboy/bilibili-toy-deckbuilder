@@ -200,24 +200,24 @@ func curtain(early:bool,counter:bool):
 	p.fight.start(d,d.page.enemy,false,d.page.battle_seed)
 	var pilot=Pilot.new(0,"","plan")
 	pilot.embark(d)
-	var round_no=8 if counter else 6
+	var round_no=9 if counter else 6
 	var first=2 if counter else 1
 	var reveal=.545 if counter else .490
 	for j in round_no:
-		# 第八轮同手改序，剩231血时截击反弹10，跨入第三幕。第六轮按原路直接跨线，不留截击。
-		var inputs="a2abc" if counter and j==7 else Route.MOVES[j]
+		# 第九轮截击反弹 5，将 229 压到 224。第六轮直接跨线，不留截击。
+		var inputs=Route.MOVES[j]
 		for cmd in inputs:check(pilot.apply(p.fight,p.fight.view(),cmd),"不能复演第 "+str(j+1)+" 轮")
 		if j<round_no-1:check(p.fight.end_turn(),"未能收手")
-	check(p.fight.view().phase_warning!=counter and p.fight.s.foe_hp==(231 if counter else 319),"未抵达相应换幕线")
+	check(p.fight.view().phase_warning!=counter and p.fight.s.foe_hp==(229 if counter else 343),"未抵达相应换幕线")
 	p.board=preload("res://scripts/battle_view.gd").new()
 	p.board.sheets=fan
 	await frame("",.6)
 	poised(("early_skip" if early else "curtain") if counter else "ordinary_curtain")
 	var settled=p.fight.save_data()
-	check(settled.phase==first+1 and settled.hp==(46 if counter else 47),"换幕未真实结算")
+	check(settled.phase==first+1 and settled.hp==68,"换幕未真实结算")
 	var stage=p.board._curtain
 	check(absf(stage._starts-mark-reveal)<.00001 and absf(stage._ends-mark-1.53)<.00001,"反击影响了无反击场次或延长了换幕")
-	check(settled.last_attack.reflected==(10 if counter else 0),"两种收手的反击样本不符")
+	check(settled.last_attack.reflected==(5 if counter else 0),"两种收手的反击样本不符")
 	await before(.110)
 	if early:key(KEY_1)
 	await before(.255)
@@ -231,13 +231,13 @@ func curtain(early:bool,counter:bool):
 	check(p.words.has("涂日" if counter else "压印") and p.words.has("下轮换幕")!=counter and not p.words.has(following),"当前动作还在收势，题签已跳到下一幕")
 	if counter:
 		await before(.497)
-		check(not p.words.has("-10") and p.words.has("231 / 480"),"跳幕提前扣除了反击血量")
+		check(not p.words.has("-5") and p.words.has("229 / 480"),"跳幕提前扣除了反击血量")
 		await before(.510,spot+"_hit")
 		concealed(round_no)
-		check(stage.prior_form(p.t) and p.words.count("-10")==1 and p.words.has("221 / 480"),"旧形态未接到实际反击")
+		check(stage.prior_form(p.t) and p.words.count("-5")==1 and p.words.has("224 / 480"),"旧形态未接到实际反击")
 		await before(.530,spot+"_recoil")
-		check(p.words.has("反击") and not p.words.has("反击 10") and p.board._actor_pose.target.phase==first,"反击过早收势或重复报数")
-		check(p.texts.filter(func(a):return a[0]=="-1" and a[1].get_center().x<800.).size()==1 and p.texts.filter(func(a):return a[0]=="-10" and a[1].get_center().x>800.).size()==1 and guard_visible(0),"双方失血未各报一次或混入起手盾")
+		check(p.words.has("反击") and not p.words.has("反击 5") and p.board._actor_pose.target.phase==first,"反击过早收势或重复报数")
+		check(p.texts.filter(func(a):return a[0].begins_with("-") and a[1].get_center().x<800. and a[1].position.y<580).is_empty() and p.texts.filter(func(a):return a[0]=="-5" and a[1].get_center().x>800.).size()==1 and guard_visible(0),"全挡时误报失血、反击重复或混入起手盾")
 	await before(reveal+.014,spot+"_after")
 	check(p.board._curtain.active(p.t)!=early,"跳幕请求没有遵照这次输入")
 	if not early:

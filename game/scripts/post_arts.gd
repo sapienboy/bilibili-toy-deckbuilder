@@ -115,7 +115,7 @@ static func info(f)->Dictionary:
 			var load_amount=mini(10,mini(s.block,24-s.cargo))
 			var cost=6 if s.awakening==1 else 8
 			summary="舱%d/24 · 急救余%d次"%[s.cargo,2-s.repairs]
-			detail="每轮选一项。压舱最多移走10盾，入舱后不再挡伤。舱量跨轮保留，炮击按舱量打伤害，每满4舱多打2伤。每战可急救两次。"
+			detail="空舱打破浪锚可装2舱。刃后接稳舵再装2舱。压舱最多转10盾，转走的盾不能挡伤。舱量可跨轮，起锚炮每4舱多打2伤。"
 			var shot_desc="消耗全部舱量，造成%d点伤害。"%_cannon(s)
 			if s.awakening==0:shot_desc="造成%d点伤害，保留%d舱。"%[_cannon(s),mini(8,floori(s.cargo/2.0))]
 			var heal_desc="花%d舱。回复%d点生命，获得4点护盾。剩%d次。"%[cost,mini(4,s.max_hp-s.hp),2-s.repairs]

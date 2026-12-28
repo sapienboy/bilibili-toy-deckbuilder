@@ -74,10 +74,10 @@ func dragon(first_target:int):
 	var v=p.v.save_data()
 	var opening=p.fight.save_data()
 	expect(not opening.has("tide") and not v.has("bursts"),"retired meter restored")
-	var trace=">2becbcdbeaeaaba.cbd3d.1daf.aaba." if first_target==2 else "<d2bbdebhbacca.2daaba.3fcb.2ecac."
+	var trace=">bce2dbcdcbab.eeaa2ac.3aabd.gcba1f.cad3." if first_target==2 else "<b2cadacbcbbd.2ebc.c2be.2bbbbaa.3acea."
 	for code in trace:expect(dragon_action(code),"bad input "+code)
 	var halfway=p.fight.save_data()
-	expect(halfway.phase==2 and p.fight.view().turn==5,"missing second phase")
+	expect(halfway.phase==2 and p.fight.view().turn==6,"missing second phase")
 	expect(halfway.sides[first_target-1].hp==0 and halfway.sides[2-first_target].hp>0,"wrong broken part")
 	p.sailing_seconds=152.125
 	go("quick_save")

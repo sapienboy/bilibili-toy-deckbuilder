@@ -340,7 +340,7 @@ static func punish(f,hp_lost:bool):
 				s.log+=" · 少抽1张"
 		"horn":
 			if s.last==ban(s):
-				f._injury(4,true)
+				f._injury(4)
 				s.log+=" · 逆鳞毒"
 		"twins":
 			if not goal_hit(s):
@@ -389,7 +389,7 @@ static func counter_text(s:Dictionary)->String:
 		"siphon":return "敌人将吞掉残戳，每枚令敌攻永久+1。"
 		"veil":return "先星后潮（可隔牌）减5攻，否则下轮少抽1张。"
 		"lure":return "集戳后再命中1次，切断钓线减8攻。"
-		"horn":return "若以%s收尾，将另受4点穿盾毒伤。"%SUITS[ban(s)]
+		"horn":return "若以%s收尾，将另受4点毒伤，护盾可挡。"%SUITS[ban(s)]
 		"rime":
 			var forbidden="下张避开%s。"%SUITS[s.played_colors[-2]] if s.played_colors.size()>=2 else ""
 			return "隔一张又出同色牌，每次每段加2攻，最多加6攻。"+forbidden

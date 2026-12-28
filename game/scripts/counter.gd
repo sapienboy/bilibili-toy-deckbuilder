@@ -578,22 +578,51 @@ func _gallery(p,info,ids:Array,start:int,chosen:int)->int:
 		p.hit(hit,"inspect",index)
 	return chosen if chosen>=0 else preview
 
-func _diff(p,old:Dictionary,updated:Dictionary):
+# Match clauses by their action, not by their place in the sentence. Inserting
+# an opening action must not make every later clause look like a replacement.
+static func changes(old:Dictionary,updated:Dictionary)->Array:
 	var rows=[]
 	if old.cost!=updated.cost:rows.append(["%d 能"%old.cost,"%d 能"%updated.cost])
-	var prev=old.text.trim_suffix("。").split("，")
-	var next=updated.text.trim_suffix("。").split("，")
-	if prev.size()==next.size():
-		for i in next.size():
-			if prev[i]!=next[i]:rows.append([prev[i],next[i]])
-	else:rows.append([old.text,updated.text])
-	# No manually written stat table. The clauses come from both actual faces.
-	var stride=minf(48.,117./maxi(1,rows.size()))
+	var before=Array(old.get("clauses",[old.text]))
+	var after=Array(updated.get("clauses",[updated.text]))
+	var prev=Array(old.get("tags",["text"]))
+	var next=Array(updated.get("tags",["text"]))
+	for i in range(after.size()-1,-1,-1):
+		var j=before.find(after[i])
+		if j<0:continue
+		after.remove_at(i)
+		next.remove_at(i)
+		before.remove_at(j)
+		prev.remove_at(j)
+	for i in after.size():
+		var j=prev.find(next[i])
+		if j<0:
+			rows.append(["新增",after[i]])
+			continue
+		rows.append([before[j],after[i]])
+		prev.remove_at(j)
+		before.remove_at(j)
+	for line in before:rows.append([line,"不再需要" if line.begins_with("失去") else "移除这条"])
+	if rows.is_empty() and old.text!=updated.text:rows.append(["顺序调整","按新顺序生效"])
+	return rows
+
+func _diff(p,old:Dictionary,updated:Dictionary):
+	var rows=changes(old,updated)
+	var stride=minf(52.,122./maxi(1,rows.size()))
 	var y=620.-rows.size()*stride*.5
 	for row in rows:
-		p.txt(Rect2(999,y,254,stride),row[0],23,CREAM)
-		kit._chevron(p,Vector2(1274,y+stride*.5),10,GOLD)
-		p.txt(Rect2(1294,y,253,stride),row[1],24,Color("93f5d5"),1,true)
+		if row[0]=="新增":
+			p.txt(Rect2(1000,y,100,stride),"新增",21,GOLD,1,true)
+			p.txt(Rect2(1103,y,439,stride),row[1],22,Color("93f5d5"),1,true)
+		else:
+			for side in 2:
+				var r=Rect2(997+294*side,y,258,stride)
+				var copy=str(row[side])
+				var ink=CREAM if side==0 else Color("93f5d5")
+				if stride>=39 and p._width(copy,18)>r.size.x:
+					p.wrap(r,copy,17,ink,1)
+				else:p.txt(r,copy,22,ink,1,side==1)
+			kit._chevron(p,Vector2(1274,y+stride*.5),9,GOLD)
 		y+=stride
 
 func _upgrade(p,opt,index:int):
@@ -678,7 +707,7 @@ func deckpick(p,info):
 	var start=page*LEAF
 	var chosen=p.overlay_index if p.overlay_index in ids.slice(start,start+LEAF) else -1
 	_back(p,"deck")
-	kit._header(p,info.title,"牌组   /   %d 张可选"%ids.size())
+	kit._header(p,info.title,"可选 %d 张"%ids.size())
 	var index=_gallery(p,info,ids,start,chosen)
 	_proof(p,info,index,chosen)
 	if back>=0:_firm(p,Rect2(43,784,180,70),"返回","choose",back,true,Color("443527"))
