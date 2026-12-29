@@ -1,6 +1,7 @@
 """Prepare loopable game Ogg streams from the locally retained Sound WAV masters."""
 from pathlib import Path
 import sys
+import re
 import soundfile as sf
 import numpy as np
 from scipy.signal import resample_poly, butter, sosfilt
@@ -9,8 +10,13 @@ root=Path(__file__).resolve().parents[1]
 masters=root/'.masters/sound'
 dest=root/'game/assets/audio'
 dest.mkdir(exist_ok=True, parents=True)
+# The score still uses the original victory theme. Other entries in the
+# current foley ledger have their own mix and must survive a legacy rebuild.
+ledger=root/'game/scripts/foley_onsets.gd'
+foley=set(re.findall(r'"(\w+)":\d+',ledger.read_text('utf8')))-{'victory'}
 
 def write(name,a,sr,target=.11,loop=False):
+    if name in foley:return
     assert sr==48000
     if '--new-only' in sys.argv and (dest/(name+'.ogg')).exists():
         return

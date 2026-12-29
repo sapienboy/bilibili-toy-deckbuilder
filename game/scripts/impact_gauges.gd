@@ -1,5 +1,5 @@
 extends RefCounted
-## Paint only. Slot -1 is the courier. The delta is (health, shield).
+## Presentation only. Slot -1 is the courier. The delta is (health, shield).
 ## A turn can include a heal or a new guard after the last blow. Reconcile
 ## with the settled view rather than deriving damage from a monster's intent.
 const Score=preload("res://scripts/score.gd")
@@ -28,6 +28,8 @@ static func _wounds(e:Dictionary,contacts:Array)->float:
 			var beat=actor.time-e.time+Score.FOE_HIT+i*Score.FOLLOW
 			var wound=beat+(.036 if Pose.cracked(actor,i) else 0.)
 			at=maxf(at,wound)
+			# The audio mix takes the same actor, shield and wound instants.
+			e.audio_cues.received[Vector2i(source,i)]={"guard":beat,"wound":wound,"delta":contact.delta}
 			_add(e.gauges,-1,beat,Vector2i(0,contact.delta.y))
 			_add(e.gauges,-1,wound,Vector2i(contact.delta.x,0))
 			if contact.delta.x<0:hit_list.append({"at":wound,"loss":-contact.delta.x})
@@ -44,6 +46,7 @@ static func _wounds(e:Dictionary,contacts:Array)->float:
 
 static func prepare(e:Dictionary,old:Dictionary,new:Dictionary,contacts:Array):
 	e.gauges={}
+	e.audio_cues={"strikes":[],"received":{},"breaks":{}}
 	var ending=e.action=="end"
 	var settle=e.hit_time
 	if ending:
@@ -55,6 +58,9 @@ static func prepare(e:Dictionary,old:Dictionary,new:Dictionary,contacts:Array):
 			_add(e.gauges,contact.slot,beat,Vector2i(contact.delta.x,0))
 			var guard=beat-.036 if not contact.get("seal",false) and e.guard_cracked and e.foe_time>e.hit_time else beat
 			_add(e.gauges,contact.slot,guard,Vector2i(0,contact.delta.y))
+			e.audio_cues.strikes.append({"slot":contact.slot,"at":beat,"guard":guard,
+				"delta":contact.delta,"cracked":contact.get("cracked",false),
+				"through":contact.get("through",false),"seal":contact.get("seal",false)})
 	var from_seal=int(new.get("seal_cue",{}).get("guard",0))
 	_balance(e.gauges,-1,settle,Vector2i(e.hp,e.shield-from_seal))
 	_add(e.gauges,-1,Score.IMPRINT,Vector2i(0,from_seal))
@@ -82,6 +88,14 @@ static func prepare(e:Dictionary,old:Dictionary,new:Dictionary,contacts:Array):
 			_balance(e.gauges,i,e.foe_time,Vector2i(after[i].hp-before[i].hp,after[i].block-before[i].block))
 	for slot in e.gauges:
 		e.gauges[slot].sort_custom(func(a,b):return a.at<b.at)
+
+	# 多段攻击中，护甲、部件和本体可能分属三个落点。让部件的碎片和
+	# 声音都等最后一次真实扣血，整组攻击的第一拍不一定会将它打碎。
+	for change in e.changes:
+		if not change.part or not change.down:continue
+		for step in e.gauges.get(change.i,[]):
+			if step.delta.x<0:change.beat=maxf(change.beat,step.at)
+		e.audio_cues.breaks[change.i]=change.beat
 
 # Sum only changes still in flight. Rapid consecutive actions can overlap.
 # The input model, target selection and the save always use the live figures.

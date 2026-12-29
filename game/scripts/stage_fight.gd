@@ -69,4 +69,5 @@ func _damage(n:int,piercing:bool=false,against:int=-1):
 	super._damage(n,piercing,against)
 	var delta=Vector2i(Formation.hp(s,i),Formation.armor(s,i))-before
 	if delta!=Vector2i.ZERO:
-		_contacts.append({"slot":i,"hit":_contacts.size(),"delta":delta})
+		_contacts.append({"slot":i,"hit":_contacts.size(),"delta":delta,
+			"cracked":delta.y<0 and before.y+delta.y==0,"through":piercing})

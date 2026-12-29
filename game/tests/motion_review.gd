@@ -4,7 +4,7 @@ extends SceneTree
 ## godot --headless --path game --script res://tests/motion_review.gd
 ## Use motion_preview.gd with a renderer for the corresponding pixel tests.
 const Book=preload("res://scripts/book.gd")
-const Fight=preload("res://scripts/fight.gd")
+const Fight=preload("res://scripts/stage_fight.gd")
 const Voyage=preload("res://scripts/voyage.gd")
 const Form=preload("res://scripts/formation.gd")
 const Board=preload("res://scripts/battle_view.gd")
@@ -70,15 +70,18 @@ func _act(f,action:String,index:int):
 	var old=f.view().duplicate(true)
 	var before=old.duplicate(true)
 	var done=false
+	f.start_contacts(action=="end")
 	match action:
 		"play":done=f.play(index)
 		"end":done=f.end_turn()
 	check(done,"legal fixture "+action)
+	var contacts=f.take_contacts()
 	var now=f.view()
+	if not f.seal_cue.is_empty():now.seal_cue=f.seal_cue.duplicate(true)
 	var checkpoint=f.save_data().duplicate(true)
 	var snapshot=now.duplicate(true)
-	board.feedback(old,now,action,START,index)
-	notes=score._notes(self,old,now,action,index)
+	var cues=board.feedback(old,now,action,START,index,contacts)
+	notes=score._notes(self,old,now,action,index,cues)
 	var e=board._events.back()
 	var original=e.duplicate(true)
 	for i in range(0,71):
@@ -215,7 +218,7 @@ func _cards():
 		if h==3:f.s.draw=["3_05"]
 		var e=_act(f,"play",0)
 		check(not e.art and e.chain and e.seal_cue.hero==h,"imprint is part of playing the third card")
-		check(e.hit_time==Score.COMBO and _has(Score.IMPRINT,["blade","cannon","spirit","coin"][h]),"seal beat drift")
+		check(e.hit_time==Score.COMBO and _has(Score.IMPRINT,["returning","cannon","mirror","lucky"][h]),"seal beat drift")
 		check(Rig.courier_beat(e,e.hit_time).length()>.12,"missing card pose")
 		if h==0:check(e.attack and f.s.echo_suit==2,"sword follow-up missing")
 		if h==3:check(e.won,"free card not recognized")
@@ -224,16 +227,16 @@ func _instruments():
 	# Display deck. Exercise actual play, tool joints, the selected endpoint,
 	# contact sound, quiet mode and the full afterglow for every stroke family.
 	for row in [
-		["0_00","blade","slash",0],["0_02","blade","blade",2],["0_03+","blade","slash",1],
-		["0_38","blade","blade",2],["1_03","wave","anchor",2],["1_16+","wave","anchor",2],
+		["0_00","blade","blade",0],["0_02","blade","point",2],["0_03+","blade","slash",1],
+		["0_38","blade","point",2],["1_03","wave","bowwave",2],["1_16+","wave","bowwave",2],
 		["2_00","ink","ink",2],["2_03+","ink","ink",1],
-		["3_00","brush","blade",2],["3_02+","brush","bell",1],["3_03","brush","paw",0]]:
+		["3_00","brush","fin",2],["3_02+","brush","bellstrike",1],["3_03","brush","paw",0]]:
 		var h=int(row[0][0])
 		var f=_start(h,8)
 		f.s.hand[0]=row[0]
 		var e=_act(f,"play",0)
 		check(e.attack and e.form==row[3],"wrong form "+row[0])
-		check(_has(e.foe_time,row[2]),"wrong weapon on contact "+row[0])
+		check(_has(e.foe_time,row[2]),"wrong weapon on contact "+row[0]+" "+str(notes.map(func(n):return n.key)))
 		var current=f.view()
 		var stage=board._character_positions(self,0,false,false,current)
 		t=START+e.hit_time*.68
@@ -321,7 +324,7 @@ func _sword_page():
 	short.s.foe_hp=7
 	var last=_act(short,"play",0)
 	check(last.strikes==2 and short.s.outcome=="win","陨星急雨 continued after knockout")
-	check(not _has(last.foe_time+Score.FOLLOW*4,"blade"),"phantom fifth note")
+	check(not _has(last.foe_time+Score.FOLLOW*4),"phantom fifth note")
 	var extra=_start(0,8)
 	extra.s.hand[0]="0_59"
 	extra.s.hand[1]="0_40"
@@ -329,7 +332,7 @@ func _sword_page():
 	_act(extra,"play",0)
 	check(extra.s.repeat==1,"昨日急递 did not grant a repetition")
 	var extended=_act(extra,"play",0)
-	check(extended.strikes==6 and _has(extended.foe_time+Score.FOLLOW*5,"slash"),"lost repeated fifth sweep")
+	check(extended.strikes==6 and _has(extended.foe_time+Score.FOLLOW*5,"impact3"),"lost repeated fifth sweep")
 	for feather in [0,1]:
 		for hurt in [false,true]:
 			var line=_start(0,8)
@@ -435,8 +438,12 @@ func _formation():
 	f.s.hand[0]="0_49+"
 	var part=_act(f,"play",0)
 	check(part.changes.any(func(change):return change.i==1 and change.down and change.part),"bell did not break")
-	check(_has(part.hit_time+.045,"guardbreak"),"part shards off cue")
-	check(board._fx.falling(part,part.hit_time+.045,1) and not board._fx.falling(part,.75,1),"part removed before break")
+	var final_hit=part.hit_time+Score.FOLLOW
+	check(part.gauges[1].size()==2 and is_equal_approx(part.gauges[1].back().at,final_hit),"two 7-point hits")
+	check(is_equal_approx(part.changes[0].beat,final_hit),"shatter on wrong strike")
+	check(not _has(part.hit_time+.045,"shards") and _has(final_hit+.045,"shards"),"part shards off cue")
+	check(not _has(final_hit+.045,"guardbreak"),"part sounded like a shield")
+	check(board._fx.falling(part,final_hit+.045,1) and not board._fx.falling(part,.75,1),"part removed before break")
 
 func _initialize():
 	for tall in [false,true]:

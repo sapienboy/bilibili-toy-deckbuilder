@@ -25,7 +25,7 @@ static func copy_for(group:int)->String:
 		for label in fonts:
 			notices.append(label+"\n\n"+FileAccess.get_file_as_string("res://assets/fonts/"+fonts[label]+".txt"))
 		return "\n\n".join(notices)
-	var rows=PackedStringArray()
+	var rows=PackedStringArray([FileAccess.get_file_as_string("res://credits/EARSHOT.txt"),""])
 	if OS.has_feature("web"):
 		rows.append(FileAccess.get_file_as_string("res://credits/WEB-UNPACK.txt"))
 		rows.append("")

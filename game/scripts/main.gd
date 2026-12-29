@@ -91,6 +91,14 @@ var fx_level=2
 var _bed
 var _bed_name=""
 var _duck=0.
+var _duck_target=0.
+var _variants={}
+const ALTERNATES={
+	"click":["click","click2","click3"],
+	"papermix":["papermix","papermix2","papermix3"],
+	"impact":["impact","impact2","impact3"]
+}
+const FOREGROUND=["hero0","hero1","hero2","hero3","leviathan","returning","cannon","lucky","mirror","victory","hull"]
 var _pans=[]
 var _buses=[]
 var _cue_gain=-5.0
@@ -157,7 +165,7 @@ func _ready():
 		add_child(m)
 		if i==0: _music=m
 		else: _old_music=m
-	for i in 6:
+	for i in 10:
 		var a=AudioStreamPlayer.new()
 		add_child(a)
 		if DisplayServer.get_name()!="headless":
@@ -339,6 +347,9 @@ func _stream(key:String):
 	return _sounds[key]
 
 func _stop_audio():
+	if score.has_method("silence"):score.silence()
+	_duck_target=0.
+	_duck=0.
 	for player in _voices+[_solo,_music,_old_music,_bed]:
 		if is_instance_valid(player):
 			player.stop()
@@ -381,20 +392,71 @@ func _volume_db() -> float:
 func _fx_db()->float:
 	return _volume_db()+[-80.,-7.,.0,3.0][fx_level]
 
+# 对话、音量滑块和战斗共享这组播放器。先复用空位，不能把尚未听到的
+# 合印、登场或着地切走。仅在连续输入挤满整组时，才换掉最接近尾声的弱音。
+func _room_for(key:String,db:float)->int:
+	var first=_voice_index
+	var rank=INF
+	var index=-1
+	for i in _voices.size():
+		var lane=(first+i)%_voices.size()
+		var current=_voices[lane]
+		if not current.playing or not current.stream:return lane
+		if current.get_meta("feature",false):continue
+		var left=maxf(0.,current.stream.get_length()-current.get_playback_position())/maxf(.2,current.pitch_scale)
+		var cost=current.volume_db+minf(8.,left*40.)
+		if cost<rank:
+			rank=cost
+			index=lane
+	if key not in FOREGROUND and not key.begins_with("headhit") and _fx_db()+db<rank-5.:return -1
+	return index
+
 func sound(key:String,db:float=0,rate:float=1,pan:float=0.):
-	if muted or loudness==0 or fx_level==0 or not _activated: return
-	var stream=_stream(key)
-	if stream==null: return
-	var player=_voices[_voice_index]
-	if _voice_index<_pans.size():_pans[_voice_index].pan=clampf(pan,-.87,.87)
-	_voice_index=(_voice_index+1)%_voices.size()
+	if muted or loudness==0 or fx_level==0 or not _activated:return
+	var channel=_room_for(key,db)
+	if channel<0:return
+	var sample=key
+	if ALTERNATES.has(key):
+		var options=ALTERNATES[key]
+		var i=int(_variants.get(key,0))
+		sample=options[i]
+		_variants[key]=(i+1)%options.size()
+	var stream=_stream(sample)
+	if stream==null:return
+	var player=_voices[channel]
+	if channel<_pans.size():_pans[channel].pan=clampf(pan,-.87,.87)
+	_voice_index=(channel+1)%_voices.size()
 	player.stream=stream
+	player.set_meta("feature",key in FOREGROUND or key.begins_with("headhit"))
 	player.pitch_scale=rate
-	player.volume_db=_fx_db()+db
-	if key in ["evolve","heavy","leviathan","guardbreak","victory","tide","cannon"]:
-		_duck=maxf(_duck,4.1 if key in ["evolve","victory"] else 2.5)
-	if key.begins_with("headhit"):_duck=maxf(_duck,3.5)
+	# Keep the two boost controls from compounding at their highest settings.
+	player.volume_db=_fx_db()+db-(1.75 if loudness==3 and fx_level==3 else 0.)
+	if key.begins_with("headhit") or key in FOREGROUND:
+		_duck_target=maxf(_duck_target,4.0)
+	elif key in ["evolve","heavy","guardbreak","shards","interrupt","tide"] or key in preload("res://scripts/keeper_fall.gd").LANDING:
+		_duck_target=maxf(_duck_target,2.6)
+	elif key in ["sweep","blade","haul","brush","gust","slash","anchor","ink","shield","fin","parry"]:
+		_duck_target=maxf(_duck_target,1.45)
 	player.play()
+
+func _choose_sound(opt:Dictionary,before_gold:int,before_hp:int):
+	# 打开工匠的选牌页不扣费。等结算真的改变了邮贝，再听到钱响。
+	if v.d.stage=="deckpick":
+		sound("folio",-10.)
+	elif opt.action=="voy_deck":
+		sound("tear" if opt.get("kind","")=="erase" else "press",-7.3)
+		if v.d.gold!=before_gold:sound("coin",-13.8,.94,.16)
+	elif v.d.gold!=before_gold:
+		sound("coin",-8.7,1.06 if v.d.gold>before_gold else .94,.12)
+	elif v.d.hp>before_hp:
+		sound("fresh",-7.6,.91)
+	else:
+		match opt.action:
+			"voy_card":sound("card",-7.,.92)
+			"voy_relic":sound("sweet",-7.8)
+			"voy_event","voy_stamp","voy_receive","voy_freight":sound("stamp",-8.4)
+			"voy_talent":sound("spirit",-7.6)
+			_:sound("click",-8.6)
 
 func update_music():
 	if not _activated: return
@@ -406,7 +468,10 @@ func update_music():
 	var bed=cue.bed
 	_cue_gain=cue.gain
 	_bed_gain=cue.bed_gain
-	if _bed_name!=bed:
+	if fx_level==0:
+		_bed.stop()
+		_bed_name=""
+	elif _bed_name!=bed:
 		_bed.stop()
 		_bed_name=bed
 		_bed.stream=_stream(bed)
@@ -436,7 +501,9 @@ func _process(delta):
 	if screen=="run" and v.d.stage!="ending" and _foreground and modal not in ["pause","options","save","load","restore_slot","overwrite","abandon","licenses"] and not _modal_stack.any(func(f):return f[0]=="pause"):
 		sailing_seconds+=minf(delta,.5)
 	_mix=minf(1.0,_mix+delta/_crossfade)
-	_duck=move_toward(_duck,0.,delta*7.5)
+	# Fast attack, a short soft recovery. The music clock keeps running.
+	_duck=lerpf(_duck,_duck_target,1.-exp(-delta*(64. if _duck<_duck_target else 9.)))
+	_duck_target=move_toward(_duck_target,0.,delta*14.)
 	var master=_volume_db()+[-80.,-8.,.0,3.0][music_level]+_cue_gain-_duck-(4.0 if modal in ["pause","options","help"] else 0.)
 	_music.volume_db=master+linear_to_db(maxf(.0001,sin(_mix*PI*.5)))
 	_bed.volume_db=lerpf(_bed.volume_db,_fx_db()+_bed_gain-_duck,clampf(delta*4.1,0.,1.))
@@ -914,6 +981,7 @@ func _restart_encounter():
 
 func _resume_world(world:Dictionary)->bool:
 	if world.is_empty():return false
+	score.reset_board()
 	itinerary.reset()
 	new_rank=0
 	preview_level=0
@@ -1014,9 +1082,10 @@ func _play(action,arg=-1):
 	if now.phase>before.phase:update_music()
 	selected=-1
 	_until=t+(.14 if action=="play" else .38)
-	if _motion: board.feedback(before,now,action,t,index,contacts)
+	var cues={}
+	if _motion:cues=board.feedback(before,now,action,t,index,contacts)
 	else:board.figures.still(before,now,t,action)
-	score.cue(self,before,now,action,index,maxf(0.,board.turn_ready-t) if _motion else 0.)
+	score.cue(self,before,now,action,index,maxf(0.,board.turn_ready-t) if _motion else 0.,cues)
 	if action=="end":_until=maxf(t,board.turn_ready) if _motion else t
 	if now.outcome!="":
 		_battle_result=now.duplicate(true)
@@ -1059,7 +1128,12 @@ func act(action:String,arg:int=-1):
 	var prev=screen
 	var old_modal=modal
 	if action not in ["power","intent","aim","condition","postmark"]:intel.clear()
-	if not action in ["play","hand","end","sound","crew","aim","intent","power","art","album_call"]: sound("click",-10)
+	if action in ["deck","chart","draw_pile","discard_pile","help","scout","owned","catalog_page","overlay_page"]:
+		sound("folio",-11.2,1.05)
+	elif action in ["power","intent","postmark","condition","inspect","card_detail","relic_detail"]:
+		sound("click",-11.9,1.06)
+	elif action not in ["choose","play","hand","end","sound","volume","fx_level","crew","aim","art","album_call","move_seal","deliver"]:
+		sound("click",-8.8)
 	match action:
 		"quit":
 			if screen=="home" and modal=="options":_quit_game()
@@ -1207,6 +1281,7 @@ func act(action:String,arg:int=-1):
 				var sea=Foundation.award_sea(arg)
 				if sea>=0:note("等"+book.hero(cat_hero).name+"闯过"+v.region(sea).name+"，这封信就能拆了")
 		"sound":
+			if score.has_method("silence"):score.silence()
 			muted=not muted if loudness!=0 else false
 			if loudness==0: loudness=2
 			update_music()
@@ -1215,6 +1290,7 @@ func act(action:String,arg:int=-1):
 		"volume":
 			loudness=(loudness+1)%4
 			muted=loudness==0
+			if score.has_method("silence"):score.silence()
 			_solo.stop()
 			for voice in _voices: voice.stop()
 			update_music()
@@ -1223,6 +1299,9 @@ func act(action:String,arg:int=-1):
 			if action=="music_level":music_level=(music_level+1)%4
 			else:
 				fx_level=(fx_level+1)%4
+				if score.has_method("silence"):score.silence()
+				_duck=0.
+				_duck_target=0.
 				_solo.stop()
 				for voice in _voices:voice.stop()
 			update_music()
@@ -1294,7 +1373,10 @@ func act(action:String,arg:int=-1):
 			var options=v.info().options
 			if arg>=0 and arg<options.size():
 				var opt=options[arg]
+				var gold=v.d.gold
+				var health=v.d.hp
 				if opt.get("enabled",true) and v.act(opt.action,opt.get("arg",-1)):
+					_choose_sound(opt,gold,health)
 					if opt.action=="voy_event" and v.d.has("errand") and v.d.errand.picks.size()==3:
 						var found=_record.get("shore_gifts",[])
 						if not found is Array:found=[]

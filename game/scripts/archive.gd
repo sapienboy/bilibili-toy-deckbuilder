@@ -1060,7 +1060,7 @@ func _licenses(p,r:Rect2):
 	var x=r.position.x+48
 	var width=r.size.x-96
 	var top=r.position.y+102
-	p.txt(Rect2(x,top,width,51),"鲸落邮局  ·  原创美术与声音由 OpenAI 工具辅助制作",24,SILVER)
+	p.txt(Rect2(x,top,width,51),"鲸落邮局  ·  美术与配乐  OpenAI     音效  Earshot 与 OpenAI Sound",24,SILVER)
 	for i in 3:
 		var span=width/3.
 		_tool(p,Rect2(x+i*span+6,top+64,span-12,68),tabs[i],"overlay_page",i,"gold" if i==index else "blue")

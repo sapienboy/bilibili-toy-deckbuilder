@@ -73,10 +73,10 @@ try {
     $targeted = @('foundation_test','voice_test','clarity_test','combat_test','arts_test','print_only_test',
         'formation_test','hazard_orders_test','encounter_marks_test','contact_gauge_test','hit_figures_test',
         'keeper_gifts_test','keeper_gift_edges_test','rarity_pool_test','battle_restart_test','save_slots_test',
-        'motion_review','score_test','courier_rhythm_test','courier_choices_test','counterplay_test','enemy_test','trial_rules_test','courier_routes_test','first_crossing_test','progression_test','keeper_life_test','keeper_round_test','day_seal_test','patrol_route_test','shore_offer_test','shore_gifts_test','lab_rules_test','lab_store_test')
+        'motion_review','score_test','foley_test','soundstage_test','courier_rhythm_test','courier_choices_test','counterplay_test','enemy_test','trial_rules_test','courier_routes_test','first_crossing_test','progression_test','keeper_life_test','keeper_round_test','day_seal_test','patrol_route_test','shore_offer_test','shore_gifts_test','lab_rules_test','lab_store_test')
     $checks = if ($Focused) { $targeted } else { @('clarity_test','foundation_test','voice_test','trial_locks_test','trial_rules_test','tide_rules_test','trial_campaign','combat_test','arts_test','build_paths','character_review',
         'power_set_test','print_only_test','courier_pairs_test','harbour_pairs_test','hand_order_test','next_hand_test','battle_restart_test','enemy_test','formation_test','variants_test','star_reseal_test','hazard_orders_test','encounter_marks_test','hazard_review','master_orders_test','ascension_test',
-        'sanctum_test','keeper_review','motion_review','breath_review','score_test','soundstage_test','progression_test',
+        'sanctum_test','keeper_review','motion_review','breath_review','score_test','foley_test','soundstage_test','progression_test',
         'voyage_test','integration_test','save_slots_test','mail_in_transit_test','shore_secrets_test','shore_priority_test','shore_threads_test','shore_gifts_test','thread_cards_test','lampfish_review','single_face_test','contact_gauge_test','hit_figures_test','day_seal_test','keeper_gifts_test','keeper_gift_edges_test','rarity_pool_test','level_review','pace_review') }
     foreach ($suite in $checks) {
         $options = @('--script',("res://tests/" + $suite + ".gd"))

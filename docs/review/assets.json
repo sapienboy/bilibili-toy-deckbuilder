@@ -1510,39 +1510,48 @@
   },
   "game/assets/audio/anchor.ogg": {
     "evidence": {
-      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
     },
     "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
-    "result": "逐段解码，burst 增益前单帧 +0.08 dBFS。铜钟蟹神实战与模拟刃邮连招混音未见满刻度采样，外放待复听。",
-    "reviewer": "Codex（声音复核）",
-    "sha256": "f7801ffd914de7f86a5392b3bb95d961083dd230123d45ffeb2e869541524b2b"
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "12f16f81076359b853dbe3716b42d4c93f3c6d86785806c9f436d97b4c2c14f3"
   },
   "game/assets/audio/bell.ogg": {
     "evidence": {
-      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
     },
     "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
-    "result": "逐段解码，burst 增益前单帧 +0.08 dBFS。铜钟蟹神实战与模拟刃邮连招混音未见满刻度采样，外放待复听。",
-    "reviewer": "Codex（声音复核）",
-    "sha256": "3f131dd0e6528ac735c36b1ae296481bfadf544dbf15f76f097ccabadd738194"
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "4314dd2a27d714ed3bc337c27c9f27759fddb0d2f64d4c612580196e51de00ba"
+  },
+  "game/assets/audio/bellstrike.ogg": {
+    "evidence": {
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "6bac339ca871dfec94fa5d37849254933d2e93eca25537a370b60e6478fe67bf"
   },
   "game/assets/audio/bite.ogg": {
     "evidence": {
-      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
     },
     "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
-    "result": "逐段解码，burst 增益前单帧 +0.08 dBFS。铜钟蟹神实战与模拟刃邮连招混音未见满刻度采样，外放待复听。",
-    "reviewer": "Codex（声音复核）",
-    "sha256": "1d2f49fb4a3f8fa4d289f3014df952ac7441dc512aece7fa0d6389f6f9b5eae5"
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "8f0efe8bdad3ffddeff8e737b8092e9f7a7ce57057dec9640b669f55cf5bc05b"
   },
   "game/assets/audio/blade.ogg": {
     "evidence": {
-      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
     },
     "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
-    "result": "逐段解码，burst 增益前单帧 +0.08 dBFS。铜钟蟹神实战与模拟刃邮连招混音未见满刻度采样，外放待复听。",
-    "reviewer": "Codex（声音复核）",
-    "sha256": "71095f4d26758be409ab9d7e8796ebeb59031af5565e64397c4a2e574b4a0c85"
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "0d4104fb62f8a3d1bce28539c338cc6755701599e78ddf8090feb19919288244"
   },
   "game/assets/audio/boss100.ogg": {
     "evidence": {
@@ -1715,59 +1724,158 @@
     "reviewer": "Codex（声音复核）",
     "sha256": "b222c75027b40ca57a4046ab9a44ab3a74a947929a31200fdd54f3ca4910bb8f"
   },
-  "game/assets/audio/burst.ogg": {
+  "game/assets/audio/bowwave.ogg": {
     "evidence": {
-      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
     },
     "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
-    "result": "逐段解码，burst 增益前单帧 +0.08 dBFS。铜钟蟹神实战与模拟刃邮连招混音未见满刻度采样，外放待复听。",
-    "reviewer": "Codex（声音复核）",
-    "sha256": "c12c333eabc10fcb711be581bf232e6656f9a960797f0923c8df584542e95424"
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "b74cd4c0b9ef0135b2bc2257773a6bce182b59105a9e719d85db4545ebecccfd"
+  },
+  "game/assets/audio/brace.ogg": {
+    "evidence": {
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "2aa5a673500f4886335ac542ee5e09d46b2c5af1202d6e9fe12ddd69020e2fb8"
+  },
+  "game/assets/audio/breaker.ogg": {
+    "evidence": {
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "b5d3421f74fdf950e43ea0d591837d05ec0d63df38ede31df0029bc171d5d96d"
+  },
+  "game/assets/audio/bronze.ogg": {
+    "evidence": {
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "8e77130cf5dbc6cdb9ee76e8b30ba9eef0681b055299fe8006956a7169ec86bc"
+  },
+  "game/assets/audio/brush.ogg": {
+    "evidence": {
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "8003391b62e54671b8f7b96f0fafdde0ac6ffcabac35cbc628931796e73f4099"
+  },
+  "game/assets/audio/burn.ogg": {
+    "evidence": {
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "574bca6bd96ff962e3c7501eb2403c5e82aedccd922ab95861c8e615970ac122"
+  },
+  "game/assets/audio/burst.ogg": {
+    "evidence": {
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "32a9fe35353a7c5dce085a68616d862cbfe6f19d3731a5928cc80542051207c6"
   },
   "game/assets/audio/cannon.ogg": {
     "evidence": {
-      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
     },
     "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
-    "result": "逐段解码，burst 增益前单帧 +0.08 dBFS。铜钟蟹神实战与模拟刃邮连招混音未见满刻度采样，外放待复听。",
-    "reviewer": "Codex（声音复核）",
-    "sha256": "4ff82b34e46aab0e1bfea82cba9f0e03657e7320089f1f83d30799b912423e2d"
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "3c8fc2117650b6e7806848ffd8a353945af85c1a2ad0e3fe0bae19cbebc1483d"
   },
   "game/assets/audio/card.ogg": {
     "evidence": {
-      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
     },
     "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
-    "result": "逐段解码，burst 增益前单帧 +0.08 dBFS。铜钟蟹神实战与模拟刃邮连招混音未见满刻度采样，外放待复听。",
-    "reviewer": "Codex（声音复核）",
-    "sha256": "31aeba68de6a0bcce6166ec4b3f1ecc2f71c06b13f702829c0dcd7f606978211"
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "22c634b1d8442b5262e569b6b279aafd481a0d6e32d0b746200643fb25289460"
+  },
+  "game/assets/audio/clamp.ogg": {
+    "evidence": {
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "a9b7df09cc2142ad2392567d01f269fecb0b0adc647f195f7db3d773fa723257"
+  },
+  "game/assets/audio/clapper.ogg": {
+    "evidence": {
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "0e9c75e96e0ac24743b0745e5f07492c784a5dee574ba01cb81f5956490c1740"
   },
   "game/assets/audio/click.ogg": {
     "evidence": {
-      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
     },
     "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
-    "result": "逐段解码，burst 增益前单帧 +0.08 dBFS。铜钟蟹神实战与模拟刃邮连招混音未见满刻度采样，外放待复听。",
-    "reviewer": "Codex（声音复核）",
-    "sha256": "e2c769cf4d4e66bc16a88f40a223a7e57296d1fe4a32322bda1feb88f08d44aa"
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "154114874a750e666ae6c73199e3b128be2c0f94113445c7412e8426fc83ea1c"
+  },
+  "game/assets/audio/click2.ogg": {
+    "evidence": {
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "8ca7f15e3b5b48c93a695b7a9ad0ab56637e6ad189bdbd6d9efbc99308266e7a"
+  },
+  "game/assets/audio/click3.ogg": {
+    "evidence": {
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "e3992ec64d8958c851be91dd14b923fc835afea08f2f7d6c55134908760f7387"
   },
   "game/assets/audio/coin.ogg": {
     "evidence": {
-      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
     },
     "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
-    "result": "逐段解码，burst 增益前单帧 +0.08 dBFS。铜钟蟹神实战与模拟刃邮连招混音未见满刻度采样，外放待复听。",
-    "reviewer": "Codex（声音复核）",
-    "sha256": "c10ed1697a5dc3b360c5f667ab19dd0d619d84b433f313f23717d83cd0148ab8"
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "96486c42885bd850e2281bc60609c72f77a12361d1527f336e51289f598286ae"
+  },
+  "game/assets/audio/discard.ogg": {
+    "evidence": {
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "e4695cb21afded187c18a33f20098884690282d4483aea86e1ffcc4f78b1d5fd"
   },
   "game/assets/audio/draw.ogg": {
     "evidence": {
-      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
     },
     "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
-    "result": "逐段解码，burst 增益前单帧 +0.08 dBFS。铜钟蟹神实战与模拟刃邮连招混音未见满刻度采样，外放待复听。",
-    "reviewer": "Codex（声音复核）",
-    "sha256": "de1c69853ec07972f8355fd8585de458d209eeb0081b619757db54a3282bf22a"
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "927742155f3f1bf54b09b0f2b11eb9f43ebef2fe18811adc897ba1435238b5cc"
   },
   "game/assets/audio/eclipse.ogg": {
     "evidence": {
@@ -1778,14 +1886,41 @@
     "reviewer": "Codex（声音复核）",
     "sha256": "64b82df1d16ca7330636083dee2ce7cd694bd4576f3d98f12624423c5a21e4a4"
   },
-  "game/assets/audio/evolve.ogg": {
+  "game/assets/audio/escapement.ogg": {
     "evidence": {
-      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
     },
     "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
-    "result": "逐段解码，burst 增益前单帧 +0.08 dBFS。铜钟蟹神实战与模拟刃邮连招混音未见满刻度采样，外放待复听。",
-    "reviewer": "Codex（声音复核）",
-    "sha256": "bc13486fa0c1c8c5157633a754bcf721bb2c1b343092e74266b9d6cacce67e12"
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "614e0b400745df61dc15d016025d0ff3fe1f916b5e0978169f53670c3bf0e4e6"
+  },
+  "game/assets/audio/evolve.ogg": {
+    "evidence": {
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "d70cee2e7135423f421c5b7212d900483f6e2712578709f5e591db6d8fae8db3"
+  },
+  "game/assets/audio/fall.ogg": {
+    "evidence": {
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "74e6a70bd53c50dbbc926efa8d43ff83eb7bf62d88662ffeb7bdcb2a14113009"
+  },
+  "game/assets/audio/fan.ogg": {
+    "evidence": {
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "17c7526288137328bd5eb3804f51e2aeec812d5a130d29257c21c9a3008b63fa"
   },
   "game/assets/audio/field0.ogg": {
     "evidence": {
@@ -1823,23 +1958,77 @@
     "reviewer": "Codex · 音频复核",
     "sha256": "e4c60aaa370496bf828ea61a5e7daef217a9aebecda9033096a11a8e4bc41be0"
   },
-  "game/assets/audio/fire.ogg": {
+  "game/assets/audio/fin.ogg": {
     "evidence": {
-      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
     },
     "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
-    "result": "逐段解码，burst 增益前单帧 +0.08 dBFS。铜钟蟹神实战与模拟刃邮连招混音未见满刻度采样，外放待复听。",
-    "reviewer": "Codex（声音复核）",
-    "sha256": "7fbe3a3241ac4900ee978273a1ad9daf67a9a19d01eafd7be8f37d700e2d9891"
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "9c7ea2d9e236d165c4f70efc5e5031f3f11a81cbac4710e88d92bdae43a084c4"
+  },
+  "game/assets/audio/fire.ogg": {
+    "evidence": {
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "baf34a209405718a33b45e0fe70a8a96fddcac11495869e7ca109f8c3bfe596c"
+  },
+  "game/assets/audio/flywheel.ogg": {
+    "evidence": {
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "310f3f0ee9c7073d9bd38b141f9a50686b78211540bcb61f76be0ebd922a5bd8"
+  },
+  "game/assets/audio/folio.ogg": {
+    "evidence": {
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "4703091b53b0bbfb967197e0b80cefcb4bb9546522db3c4d25f1ffd3b8499aa2"
+  },
+  "game/assets/audio/fracture.ogg": {
+    "evidence": {
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "6a0b28b7ebcafaaea31da6ca48aeccae07b08a8079cf42a8ec6bd8c071c89eb0"
+  },
+  "game/assets/audio/fresh.ogg": {
+    "evidence": {
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "42911dcf6118ab8aa80856a46416108e5c1444d3bcee9f50ba3957013183d0b5"
   },
   "game/assets/audio/guardbreak.ogg": {
     "evidence": {
-      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
     },
     "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
-    "result": "逐段解码，burst 增益前单帧 +0.08 dBFS。铜钟蟹神实战与模拟刃邮连招混音未见满刻度采样，外放待复听。",
-    "reviewer": "Codex（声音复核）",
-    "sha256": "a2c11a5164a4b8a9f4bb5895e4ff5a477f166ef33d358fcf63382d1a0a9467c2"
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "6b8c7e9c6428d6e29886154c90c4cb0fa93c3f38b1cb5f2f6649ad1b0ceef46e"
+  },
+  "game/assets/audio/gust.ogg": {
+    "evidence": {
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "6e8972f37b8eddd03c8f953b0ded2463568ee08329f144bc56e01c14b2c9d83d"
   },
   "game/assets/audio/harbor.ogg": {
     "evidence": {
@@ -1850,221 +2039,293 @@
     "reviewer": "Codex（声音复核）",
     "sha256": "dab87274953363dffbd8102418a1e27dc85eb903bf61caa2d5f26962e9422aa6"
   },
-  "game/assets/audio/headhit100.ogg": {
+  "game/assets/audio/haul.ogg": {
     "evidence": {
-      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
     },
     "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
-    "result": "17 段登场声和原有鲸声均核对起音、峰值与尾音。两幕播放器启动 36/36 次。",
-    "reviewer": "Codex（声音复核）",
-    "sha256": "75bd8e437d04073a7261223dbec09ec87a5f64e2250e5d4e40a2287972db1061"
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "92b969ca360bc80ed14d8172732305f3fb5b36d74641b98886f65ed917e5b5da"
+  },
+  "game/assets/audio/headhit100.ogg": {
+    "evidence": {
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "b552c2dada73b7a8712e11360f5b9dd51e3c201baac63534a8a3beba32f99c7c"
   },
   "game/assets/audio/headhit101.ogg": {
     "evidence": {
-      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
     },
     "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
-    "result": "17 段登场声和原有鲸声均核对起音、峰值与尾音。两幕播放器启动 36/36 次。",
-    "reviewer": "Codex（声音复核）",
-    "sha256": "3b31906c3a060c4c5743875c156c73eba6822feb2469ac1f5ad1fb9ee19675a2"
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "fbece0d0f7448dd796b4f99ee4ce4a25ee5ca05dc17e2c62e24985f3e80f3927"
   },
   "game/assets/audio/headhit102.ogg": {
     "evidence": {
-      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
     },
     "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
-    "result": "17 段登场声和原有鲸声均核对起音、峰值与尾音。两幕播放器启动 36/36 次。",
-    "reviewer": "Codex（声音复核）",
-    "sha256": "17d15856b8748293e18b74e5d0df236623f49aa25b93838cfb38e3fe09159c74"
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "5d0b2f1768cb121064337538b11d1812615a13f58d7af5fbbe935c2b88c1d28a"
   },
   "game/assets/audio/headhit103.ogg": {
     "evidence": {
-      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
     },
     "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
-    "result": "17 段登场声和原有鲸声均核对起音、峰值与尾音。两幕播放器启动 36/36 次。",
-    "reviewer": "Codex（声音复核）",
-    "sha256": "51ace59dfb9d5a3e21ad4dd0bac159f7b9861737c79530a8fe66ad4b8bbcda89"
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "e3db68bc1d2f08e2cb50dcb90de32ad366e2614ba11de35c37998531fc70fee0"
   },
   "game/assets/audio/headhit104.ogg": {
     "evidence": {
-      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
     },
     "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
-    "result": "17 段登场声和原有鲸声均核对起音、峰值与尾音。两幕播放器启动 36/36 次。",
-    "reviewer": "Codex（声音复核）",
-    "sha256": "4542c80190fd028df51d39b074ac6d86635e6811d867f44f0785f4f10625724a"
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "2771f14763ddf546a848cd0079c0c4849a9bfe36c3292ee940989ba8c9277590"
   },
   "game/assets/audio/headhit105.ogg": {
     "evidence": {
-      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
     },
     "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
-    "result": "17 段登场声和原有鲸声均核对起音、峰值与尾音。两幕播放器启动 36/36 次。",
-    "reviewer": "Codex（声音复核）",
-    "sha256": "930462fead291de621d11b7bb7d8b9ad5af4a64adcfd0b8b8b481d1b9484fbf8"
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "dc36727b62c2cbd4df424ede7d91375ed2a844e6b3b41fec11fd947d141213a0"
   },
   "game/assets/audio/headhit106.ogg": {
     "evidence": {
-      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
     },
     "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
-    "result": "17 段登场声和原有鲸声均核对起音、峰值与尾音。两幕播放器启动 36/36 次。",
-    "reviewer": "Codex（声音复核）",
-    "sha256": "42d0c7c02815d2277ecd49638deadf2e35c8b3c5ea856aa6345944fc48e0fe68"
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "a5c3e0a6fe29e6ac06a831a96ce553023a84e0de3c4ce2cb1ad46a4ccb821c81"
   },
   "game/assets/audio/headhit107.ogg": {
     "evidence": {
-      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
     },
     "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
-    "result": "17 段登场声和原有鲸声均核对起音、峰值与尾音。两幕播放器启动 36/36 次。",
-    "reviewer": "Codex（声音复核）",
-    "sha256": "a0d28aab3db30e41f50fa245317975aeece09923b9c678a64abb3360ba11dcf3"
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "7c1e12a222f682830dbe891979ad36c1eeac3db548519800ede23ecbd24fde1e"
   },
   "game/assets/audio/headhit108.ogg": {
     "evidence": {
-      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
     },
     "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
-    "result": "17 段登场声和原有鲸声均核对起音、峰值与尾音。两幕播放器启动 36/36 次。",
-    "reviewer": "Codex（声音复核）",
-    "sha256": "30462ffc79078560690934d115a2136d8a962c1e426fca2b884215753e534b1c"
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "845614e8c3bdb91525adccbeb8b7a3872612d1825b0f96f24a28dcf2e40f3efc"
   },
   "game/assets/audio/headhit109.ogg": {
     "evidence": {
-      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
     },
     "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
-    "result": "17 段登场声和原有鲸声均核对起音、峰值与尾音。两幕播放器启动 36/36 次。",
-    "reviewer": "Codex（声音复核）",
-    "sha256": "66e8fe039708063511ad587dd6f3a2234755538359c3facd77b88948fc12960d"
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "a8a5fdf5c8227c9990f9eb5c9ebf9c151715419488d77723dbe23b492b1c35c7"
   },
   "game/assets/audio/headhit11.ogg": {
     "evidence": {
-      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
     },
     "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
-    "result": "17 段登场声和原有鲸声均核对起音、峰值与尾音。两幕播放器启动 36/36 次。",
-    "reviewer": "Codex（声音复核）",
-    "sha256": "1bd3ccd6a26288d30f4927815df37247e1de0d6b64773ff5e73e889ccde14ae4"
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "b5002a5046b55052f9dc625f0af3bb7fd71e166f13181a18a8c1585ac2486f56"
   },
   "game/assets/audio/headhit110.ogg": {
     "evidence": {
-      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
     },
     "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
-    "result": "17 段登场声和原有鲸声均核对起音、峰值与尾音。两幕播放器启动 36/36 次。",
-    "reviewer": "Codex（声音复核）",
-    "sha256": "466e79db08e54a49a0f14b7443b4b45a8d5f6a84ff3a657fddf0edf732ec53c8"
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "c53fd9058a8d862fe3cd4d42ffcc0f404d0d05e41799a012324f5d3ce02b8165"
   },
   "game/assets/audio/headhit111.ogg": {
     "evidence": {
-      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
     },
     "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
-    "result": "17 段登场声和原有鲸声均核对起音、峰值与尾音。两幕播放器启动 36/36 次。",
-    "reviewer": "Codex（声音复核）",
-    "sha256": "4f2dd0f67d01d89b2aa30c837578e60ea4632e70d383b9fa591192775cb3676b"
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "36612280365f91d0d730ab739a2b5ad941361dea7528cbd5a537ee271b384cc6"
+  },
+  "game/assets/audio/headhit112.ogg": {
+    "evidence": {
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "c3bd0fe772e8a17877312e425eb20d9dc2a4a1e904fb228d52f84e3aab4cb9ce"
   },
   "game/assets/audio/headhit12.ogg": {
     "evidence": {
-      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
     },
     "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
-    "result": "17 段登场声和原有鲸声均核对起音、峰值与尾音。两幕播放器启动 36/36 次。",
-    "reviewer": "Codex（声音复核）",
-    "sha256": "e01027d070eba440dd6588770905dfd40fa6d89cb8e400bb81510e6539ab1a51"
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "02d2699fe8e26e670d648a8d785aa7d896308baad1dc65cf764752c403186f49"
   },
   "game/assets/audio/headhit13.ogg": {
     "evidence": {
-      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
     },
     "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
-    "result": "17 段登场声和原有鲸声均核对起音、峰值与尾音。两幕播放器启动 36/36 次。",
-    "reviewer": "Codex（声音复核）",
-    "sha256": "48ad4ceb412480c1ef32d72172f5575bce143c236bbf8bdf6ac165f24550de2f"
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "572be0ea413d9d6a69a77d07ae815d3f535f90fab21da4721a9a831bd5f1726d"
   },
   "game/assets/audio/headhit14.ogg": {
     "evidence": {
-      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
     },
     "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
-    "result": "17 段登场声和原有鲸声均核对起音、峰值与尾音。两幕播放器启动 36/36 次。",
-    "reviewer": "Codex（声音复核）",
-    "sha256": "12034c010d65109cf5c8f9743e6650169157e35950ce90ec50df08e070efe700"
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "dd599c39e3349c7983231323cea122ac39d3e281bdb30e3edce51150376b6a7f"
   },
   "game/assets/audio/headhit16.ogg": {
     "evidence": {
-      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
     },
     "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
-    "result": "17 段登场声和原有鲸声均核对起音、峰值与尾音。两幕播放器启动 36/36 次。",
-    "reviewer": "Codex（声音复核）",
-    "sha256": "841af795748b1a31aea9a32f85c6870b3367d12a07fc86a1ed1d7081dafb8a01"
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "b65e69186ed39f1380aaa14954a21d0fe1e5b4af2c713c2e94c8b16673441ce2"
   },
   "game/assets/audio/heavy.ogg": {
     "evidence": {
-      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
     },
     "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
-    "result": "逐段解码，burst 增益前单帧 +0.08 dBFS。铜钟蟹神实战与模拟刃邮连招混音未见满刻度采样，外放待复听。",
-    "reviewer": "Codex（声音复核）",
-    "sha256": "2ea4e4b91942cd57677d3ee2a1e4e99262d158686eee6f846a336618811385b6"
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "ddf64bb1d95f9446bf5ed83ca268c4886a3fedc16679cd337cf57eb4b173c8c1"
+  },
+  "game/assets/audio/heel.ogg": {
+    "evidence": {
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "3096f5ec0ef794119cd321498bcf859d9cb03f7e8efece46b0274e14617b78a7"
+  },
+  "game/assets/audio/heel2.ogg": {
+    "evidence": {
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "6b8c37788f5008deb5e036ab718a1d94a83cd7335a9549b99ac2efeb9c2e12fb"
   },
   "game/assets/audio/hero0.ogg": {
     "evidence": {
-      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
     },
     "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
-    "result": "四段角色音频逐段解码，未发现满刻度采样。末尾 10 毫秒均方根低于 −53 dBFS。",
-    "reviewer": "Codex（声音复核）",
-    "sha256": "58d6be7808f22381ef62139dac6bf6f251768023c92267d938ce5da03ffe4c35"
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "96723cbeb66b3b96f1f16aa6d0b0fb67bfadc97757ec6f4a8910c2d9cb9f49bc"
   },
   "game/assets/audio/hero1.ogg": {
     "evidence": {
-      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
     },
     "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
-    "result": "四段角色音频逐段解码，未发现满刻度采样。末尾 10 毫秒均方根低于 −53 dBFS。",
-    "reviewer": "Codex（声音复核）",
-    "sha256": "5afb926deec04d6a9edeb6abfe45c6d8488f833ddfde87aadc38d21817638859"
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "50ac89346b8f0fdcd61b82cd5314f77f2c4bc29a70ef89614e44e28230f72311"
   },
   "game/assets/audio/hero2.ogg": {
     "evidence": {
-      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
     },
     "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
-    "result": "四段角色音频逐段解码，未发现满刻度采样。末尾 10 毫秒均方根低于 −53 dBFS。",
-    "reviewer": "Codex（声音复核）",
-    "sha256": "600412279b6baff535ed1a0d4b65063b4e2e3b0db1d44be01ebce13756a8e646"
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "5adfb155df2e4991ac6091011e0f16ab9ab8d4fb5b98ec42eaf56c51e52e4720"
   },
   "game/assets/audio/hero3.ogg": {
     "evidence": {
-      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
     },
     "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
-    "result": "四段角色音频逐段解码，未发现满刻度采样。末尾 10 毫秒均方根低于 −53 dBFS。",
-    "reviewer": "Codex（声音复核）",
-    "sha256": "4fdd23efe013b063eb73982f83a9fd829bfe5d4c65317c5ef69688d11d9f2d21"
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "4692a27bbdd6f999d26eb924fa069015d939c2df3b863f9fe5ceeea3e9c1b4d6"
+  },
+  "game/assets/audio/hull.ogg": {
+    "evidence": {
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "f4baf9a1daf3fef5c8314bc5c782a1ab38097d563940e0050ec38d0195886ab0"
   },
   "game/assets/audio/impact.ogg": {
     "evidence": {
-      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
     },
     "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
-    "result": "逐段解码，burst 增益前单帧 +0.08 dBFS。铜钟蟹神实战与模拟刃邮连招混音未见满刻度采样，外放待复听。",
-    "reviewer": "Codex（声音复核）",
-    "sha256": "38167afda6a345770279307dda7aa8fe8c7dac6ff43116e68880a85323f2e433"
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "d7557caf6620dc4ebd0b5d124ed7d8496a7e3daaa5bc43e19a463c701e20273b"
+  },
+  "game/assets/audio/impact2.ogg": {
+    "evidence": {
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "70fa91637f502f28e1b330e25286c56f67e2b7ab0cc6e0a392a3ecfad1362e84"
+  },
+  "game/assets/audio/impact3.ogg": {
+    "evidence": {
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "6dcd11a91647de5123cb256b08d1f212d15530e7bcdbaf8576d2fda25d94fb65"
   },
   "game/assets/audio/ink.ogg": {
     "evidence": {
-      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
     },
     "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
-    "result": "逐段解码，burst 增益前单帧 +0.08 dBFS。铜钟蟹神实战与模拟刃邮连招混音未见满刻度采样，外放待复听。",
-    "reviewer": "Codex（声音复核）",
-    "sha256": "174f3771e0d87acb1d95f298e6b73a93be733c0c6ab1793c3002dbbc2c0f82f2"
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "ce3b6e20b2cd3712be7719280eff03b2dac25f97d23f5f4ef678d545e82f25d4"
+  },
+  "game/assets/audio/interrupt.ogg": {
+    "evidence": {
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "29b250caa7cb445e5067a4c885ce34142be7952c9e3f932fdf0a98f3adaad02b"
   },
   "game/assets/audio/letter.ogg": {
     "evidence": {
@@ -2077,12 +2338,48 @@
   },
   "game/assets/audio/leviathan.ogg": {
     "evidence": {
-      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
     },
     "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
-    "result": "17 段登场声和原有鲸声均核对起音、峰值与尾音。两幕播放器启动 36/36 次。",
-    "reviewer": "Codex（声音复核）",
-    "sha256": "20cb57d84400543e7f1b54de482637155608fa93b28058ce557203ba8ca7635f"
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "a3b425fdd9b6bb305232ad2180422ccde6fd6f64743929433c41a5414e649248"
+  },
+  "game/assets/audio/lock.ogg": {
+    "evidence": {
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "1e148fe13b7e95456967a66b52f2eeaae9db545b7cea1d97e25082c4f9543db6"
+  },
+  "game/assets/audio/lucky.ogg": {
+    "evidence": {
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "22b7fc0cc5de65967436c329d5406a042c362d8db1927f4c71be4c4ebeb05c7a"
+  },
+  "game/assets/audio/mask.ogg": {
+    "evidence": {
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "ce31a4510cfa51c3bb1368b12d880a395cecf5f41fcffe76f97db804597134d1"
+  },
+  "game/assets/audio/mirror.ogg": {
+    "evidence": {
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "7abcc42047788c25c2d51820e76555179402b5d9ed6771836308d4ae41484165"
   },
   "game/assets/audio/moor.ogg": {
     "evidence": {
@@ -2095,39 +2392,111 @@
   },
   "game/assets/audio/papermix.ogg": {
     "evidence": {
-      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
     },
     "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
-    "result": "逐段解码，burst 增益前单帧 +0.08 dBFS。铜钟蟹神实战与模拟刃邮连招混音未见满刻度采样，外放待复听。",
-    "reviewer": "Codex（声音复核）",
-    "sha256": "6225f1a1bba7344d3e628a21f7bdd85fbe99e5dc03998e7a335428107c28e6aa"
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "cf7fd503bbce90920caaabceb5848200d7149b8162f5fc83b88f39a30fdcc862"
+  },
+  "game/assets/audio/papermix2.ogg": {
+    "evidence": {
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "f6b89bf2bc7b2fb281a5209026405cc774db7e873cf6201bffcb0a5b986886f0"
+  },
+  "game/assets/audio/papermix3.ogg": {
+    "evidence": {
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "977fdd2ff87c2fa43a5efae53ba8b8c31b1d9426aa1375115b12bd1f6a96a5c2"
   },
   "game/assets/audio/parry.ogg": {
     "evidence": {
-      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
     },
     "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
-    "result": "逐段解码，burst 增益前单帧 +0.08 dBFS。铜钟蟹神实战与模拟刃邮连招混音未见满刻度采样，外放待复听。",
-    "reviewer": "Codex（声音复核）",
-    "sha256": "4f6d269621f840bbd09d4b1a2fcbeb91f6bacb308071a4c4459e396f08b34d55"
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "af1b6a275618ccec66f58dc9a6a998aa5677e902e48eb4bf65ad999ddbf2e42a"
   },
   "game/assets/audio/paw.ogg": {
     "evidence": {
-      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
     },
     "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
-    "result": "逐段解码，burst 增益前单帧 +0.08 dBFS。铜钟蟹神实战与模拟刃邮连招混音未见满刻度采样，外放待复听。",
-    "reviewer": "Codex（声音复核）",
-    "sha256": "3d76cf002010cc3c23929975278b62f1c10efa4246b174fa1b91c56f700ae581"
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "a9d8ae6b77288cbd832f6217a17917eaca726b956e3fc72a65bc157559831ad2"
+  },
+  "game/assets/audio/pin.ogg": {
+    "evidence": {
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "7282eb731272a716d5cb8d1545076ad30dc9466aa28b1bc5d225915de7ad4a0a"
+  },
+  "game/assets/audio/plume.ogg": {
+    "evidence": {
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "54c4ba472bae707d8145f63e506267e75c92985029d5f406541bf4f8a637b842"
+  },
+  "game/assets/audio/point.ogg": {
+    "evidence": {
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "7ef67993c1f96c77c78144221c875863727f42c9f4834d26496dc050c0bc8a29"
+  },
+  "game/assets/audio/press.ogg": {
+    "evidence": {
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "176045182f48c1513ce879564396b49644ea683964a6351d252950d00de5e0c3"
+  },
+  "game/assets/audio/recall.ogg": {
+    "evidence": {
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "34ea5148c97a887107043ce07f83bca9c0e3ab4b993d1ddaa12b4ba7f5d13fd9"
+  },
+  "game/assets/audio/returning.ogg": {
+    "evidence": {
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "74dc5466b0acae5e1a25695fb2c951b1f36f32b713321a1853a262a592222a1b"
   },
   "game/assets/audio/roar.ogg": {
     "evidence": {
-      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
     },
     "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
-    "result": "逐段解码，burst 增益前单帧 +0.08 dBFS。铜钟蟹神实战与模拟刃邮连招混音未见满刻度采样，外放待复听。",
-    "reviewer": "Codex（声音复核）",
-    "sha256": "5be730a2bbb0d0a68dab0da155ea596b0908734d95179c8f9fbd1135ac79e869"
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "febd867470a6f3c0992302852ccd9488458c8ef1de76fc63f834c33edd78990a"
   },
   "game/assets/audio/route.ogg": {
     "evidence": {
@@ -2138,41 +2507,104 @@
     "reviewer": "Codex（声音复核）",
     "sha256": "f2366339b1d4acd91c00d09abfe4bb4e63bfdac0e7a66e5f5092390ab6c27e36"
   },
-  "game/assets/audio/shield.ogg": {
+  "game/assets/audio/scales.ogg": {
     "evidence": {
-      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
     },
     "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
-    "result": "逐段解码，burst 增益前单帧 +0.08 dBFS。铜钟蟹神实战与模拟刃邮连招混音未见满刻度采样，外放待复听。",
-    "reviewer": "Codex（声音复核）",
-    "sha256": "e2b072b3c1be0722ef134efaa940544180b17b898dcabb8d00607397c4b801f4"
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "543a22f6549b36d682cd733b1d9b8630100965af88d002f7ebec9d2ded66d620"
+  },
+  "game/assets/audio/shards.ogg": {
+    "evidence": {
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "79a3d6d5ac8dd83ae9f45096c3de71d0ea54e34ced577fbb894f959ddb5a279b"
+  },
+  "game/assets/audio/shield.ogg": {
+    "evidence": {
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "86ed880cab9a16e8270efd9a3c4c6d125b55eee22485c21869f854b836915ea2"
+  },
+  "game/assets/audio/silt.ogg": {
+    "evidence": {
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "3194cbf9175118dd57eee4235213afe9b33c27cf3aad45bce1f33987630a1903"
   },
   "game/assets/audio/slash.ogg": {
     "evidence": {
-      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
     },
     "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
-    "result": "逐段解码，burst 增益前单帧 +0.08 dBFS。铜钟蟹神实战与模拟刃邮连招混音未见满刻度采样，外放待复听。",
-    "reviewer": "Codex（声音复核）",
-    "sha256": "dab8794de3f1ebdad7f1ae319c1853595c269ec1812b49b9bf215528b8e0bc18"
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "84d378e9b85cebfd8dee528ff10c2a40d01ea42dd34355a17eb9bb196412834d"
+  },
+  "game/assets/audio/snag.ogg": {
+    "evidence": {
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "3ed50c057cb6aded58ed3860f0b71d04254858470c2daa7648b95780be4be16d"
+  },
+  "game/assets/audio/softstep.ogg": {
+    "evidence": {
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "b6fda8c1d56a336d6630807cba7047b7f804d27a5d22ee5e5edb563bd5d783c2"
+  },
+  "game/assets/audio/spark.ogg": {
+    "evidence": {
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "3c1bfab50bd0fe9b67c0917e63dc773e9f00b4b13a9f8dda4733a3e986cde33b"
+  },
+  "game/assets/audio/sparkle.ogg": {
+    "evidence": {
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "a7b7dcc75b943768aa62a9f82ca5f0cec0b977977ed86a9e8996fe4b39af359e"
   },
   "game/assets/audio/spirit.ogg": {
     "evidence": {
-      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
     },
     "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
-    "result": "逐段解码，burst 增益前单帧 +0.08 dBFS。铜钟蟹神实战与模拟刃邮连招混音未见满刻度采样，外放待复听。",
-    "reviewer": "Codex（声音复核）",
-    "sha256": "80fcbba8901eb377549350f643175b6e5b553884dc6b1c5f78f5147344ab9a51"
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "39a88ff22078b30aaf1a2fd78bc0509c50f5f2334eea904d6233a4900d3d3785"
   },
   "game/assets/audio/stamp.ogg": {
     "evidence": {
-      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
     },
     "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
-    "result": "逐段解码，burst 增益前单帧 +0.08 dBFS。铜钟蟹神实战与模拟刃邮连招混音未见满刻度采样，外放待复听。",
-    "reviewer": "Codex（声音复核）",
-    "sha256": "61a417783f1cd8826c965aacc0b3c9cc835080468f363139f1b868a4e4f853b3"
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "2d0220e601e3023d653e9081ed5b45eca3b3cc03a331423c614a5b307b142737"
   },
   "game/assets/audio/storm.ogg": {
     "evidence": {
@@ -2192,23 +2624,59 @@
     "reviewer": "Codex（声音复核）",
     "sha256": "aa7f7a4f6ddb36186acf120a15ed63aeed633fb3c51d644a7253aed4ee3650e6"
   },
-  "game/assets/audio/sweet.ogg": {
+  "game/assets/audio/sweep.ogg": {
     "evidence": {
-      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
     },
     "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
-    "result": "逐段解码，burst 增益前单帧 +0.08 dBFS。铜钟蟹神实战与模拟刃邮连招混音未见满刻度采样，外放待复听。",
-    "reviewer": "Codex（声音复核）",
-    "sha256": "39684a0ceedfb4cb9136b6195f214968978f7985837831235b86bee8b23f8fa9"
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "a4e71d6bbf9455ecd186efca0356d5c6af38f1ec23a6bcc8a4a600a3db8c0af7"
+  },
+  "game/assets/audio/sweet.ogg": {
+    "evidence": {
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "88ca937ef92d41d9ab82c750a2a9d1a6316a5627e8bbeb38815e92985582ce5f"
+  },
+  "game/assets/audio/tear.ogg": {
+    "evidence": {
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "77d5142d520c88217a5e7703f8eb9e85f8a9638419976c1942cc340b79e74237"
+  },
+  "game/assets/audio/thread.ogg": {
+    "evidence": {
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "9b130fe046ccc91fcf86916bb0bc264065c8f96a3e8a6ae685fe920bf7de6dde"
   },
   "game/assets/audio/tide.ogg": {
     "evidence": {
-      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
     },
     "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
-    "result": "逐段解码，burst 增益前单帧 +0.08 dBFS。铜钟蟹神实战与模拟刃邮连招混音未见满刻度采样，外放待复听。",
-    "reviewer": "Codex（声音复核）",
-    "sha256": "488db24d4913fdec50f0811ad8d06644d6572926fe83c60a7d2f0d505fd28fef"
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "d90aa6251797a0eefa9dd1bd3ed4dde940b5d75d9f6308d15d21f184f902d03a"
+  },
+  "game/assets/audio/unlock.ogg": {
+    "evidence": {
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "e28ea594f6dab6588ad8d5bcd3659f14cd5d4b5cc152b7e9f4ee40348053cdc4"
   },
   "game/assets/audio/victory.ogg": {
     "evidence": {
@@ -2219,32 +2687,41 @@
     "reviewer": "Codex（声音复核）",
     "sha256": "3cbb86e99562b032bf17e119df92be10204172ba37abe39786c900c18c7d4dea"
   },
-  "game/assets/audio/whirlpool.ogg": {
+  "game/assets/audio/wane.ogg": {
     "evidence": {
-      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
     },
     "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
-    "result": "逐段解码，burst 增益前单帧 +0.08 dBFS。铜钟蟹神实战与模拟刃邮连招混音未见满刻度采样，外放待复听。",
-    "reviewer": "Codex（声音复核）",
-    "sha256": "f088e71d5647a5473e83af9bc2c5c622d6204e28b572b3d63f0cb68d171bf9de"
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "a18aedfbcf4ccfa941a277e7ae9f5ed80a3797043861479a1baa7046067f3913"
+  },
+  "game/assets/audio/whirlpool.ogg": {
+    "evidence": {
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
+    },
+    "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "1a937bf8d06e4fce6ba2b6450bd0b8ea9b5205eb80d65914607d14fa41dd658b"
   },
   "game/assets/audio/wing.ogg": {
     "evidence": {
-      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
     },
     "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
-    "result": "逐段解码，burst 增益前单帧 +0.08 dBFS。铜钟蟹神实战与模拟刃邮连招混音未见满刻度采样，外放待复听。",
-    "reviewer": "Codex（声音复核）",
-    "sha256": "a1159cb81bd9ce894d3edaf5306f1833627961443e7602081fdbfda01d721e7d"
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "5dff0efc2ac1727572ab62a8b953f15ce30fbd2aca7712262259dfaa0236d9a9"
   },
   "game/assets/audio/woodbell.ogg": {
     "evidence": {
-      "docs/review/audio.md": "fb90fae90ecd1f3e2c599920d1d39fc3f1b432e80686fdaa1b401f66da4ea3be"
+      "docs/review/foley-080.md": "9968b0102650ab3cc0a95e63a1b818c145fdf5c711348e2e83a0e590ac600eca"
     },
     "import": "4ee6dde3c2758034de994e341e1d6f09deddfeeef7b638fa2ece693c1e41f369",
-    "result": "逐段解码，burst 增益前单帧 +0.08 dBFS。铜钟蟹神实战与模拟刃邮连招混音未见满刻度采样，外放待复听。",
-    "reviewer": "Codex（声音复核）",
-    "sha256": "53bb11482fdb3af1c8b8fc01cbc1f756bb8e91762ac80e43168e3a9b277a23a9"
+    "result": "按角色、动作、护盾结果及落地材质复听，核对成品起音、尾音、真峰值和分轨开关。",
+    "reviewer": "Codex · 实际混音复听",
+    "sha256": "f7dd18f526e142901f574bba89803d3851f4296e06802e6c79a2a2e2c4d36dd4"
   },
   "game/assets/ware/inkstone.glb": {
     "evidence": {

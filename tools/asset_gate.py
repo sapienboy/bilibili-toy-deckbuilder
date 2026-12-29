@@ -7,6 +7,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -84,6 +85,9 @@ def required_audio() -> set[str]:
     common = {'boss112', 'moor', 'storm', 'subsea', 'harbor', 'route', 'eclipse', 'letter',
               'blade', 'paw', 'ink', 'anchor', 'leviathan', 'victory'}
     common |= {f'boss{i}' for i in HEADS} | {f'field{i}' for i in range(4)}
+    # Each calibrated onset names an actual one-shot.
+    ledger = (ROOT / 'game/scripts/foley_onsets.gd').read_text(encoding='utf-8')
+    common.update(re.findall(r'"(\w+)":\d+', ledger))
     return common | {f'hero{i}' for i in range(4)} | {f'headhit{i}' for i in HEADS - {15}}
 
 

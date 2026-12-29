@@ -104,7 +104,7 @@ func _sim():
 				if after.combo_count>prior.combo_count:
 					var release="parry" if "截" in after.combo else ("tide" if "潮" in after.combo else ("spirit" if "星" in after.combo else "burst"))
 					if after.art_count>prior.art_count:
-						release=["blade","cannon","spirit","coin"][hero]
+						release=["returning","cannon","mirror","lucky"][hero]
 						_check(notes.any(func(note):return note.key==release and is_equal_approx(note.at,Score.IMPRINT)),"imprint missed its frame")
 					_check(release in _keys(notes),"missing actual postmark "+release)
 					bursts[hero]+=1
@@ -134,7 +134,7 @@ func _contacts():
 	sounds=_keys(_plan(a,{"foe_hp":40,"impacts":1}))
 	_check("heavy" in sounds,"heavy body hit")
 	sounds=_keys(_plan(a,{"block":15}))
-	_check("shield" in sounds and not "impact" in sounds,"defense-only action")
+	_check("brace" in sounds and not "impact" in sounds and not "shield" in sounds,"raising guard must not sound like a blow")
 	sounds=_keys(_plan(a,{"hand":["0_00","0_00","0_03"]}))
 	_check("draw" in sounds and not "impact" in sounds,"draw-only action")
 	var seq=_plan(a,{"foe_hp":46,"impacts":7})
@@ -157,7 +157,7 @@ func _contacts():
 	r.hits=0
 	r.loss=0
 	sounds=_keys(_plan(a,{"last_attack":r},"end"))
-	_check("parry" in sounds and not "impact" in sounds,"interrupted attack sounded harmful")
+	_check("interrupt" in sounds and not "impact" in sounds and not "parry" in sounds,"interrupted attack sounded harmful")
 	r.interrupted=false
 	r.kind="charge"
 	sounds=_keys(_plan(a,{"last_attack":r},"end"))
@@ -165,7 +165,7 @@ func _contacts():
 	r.ink=76
 	r.ink_kill=true
 	sounds=_keys(_plan(a,{"foe_hp":0,"last_attack":r,"outcome":"win"},"end"))
-	_check("ink" in sounds and not "parry" in sounds and not "slash" in sounds,"ink kill caused phantom reply")
+	_check("silt" in sounds and not "parry" in sounds and not "slash" in sounds,"ink kill caused phantom reply")
 	var state=_fixture()
 	sounds=_keys(_plan(state,{"combo_count":1,"combo":"纯潮邮"}))
 	_check("stamp" in sounds and "tide" in sounds,"two layers of a tide set")
@@ -214,7 +214,7 @@ func _formations():
 						_test_notes(notes)
 						if after.targets[index].hp==0:
 							var stamp=Score.COMBO if after.combo_count>old.combo_count else Score.FIRST
-							var sample="guardbreak" if group==2 else "heavy"
+							var sample="shards" if group==2 else "fall"
 							for n in notes:
 								if n.key==sample and is_equal_approx(n.at,stamp+.045) and is_equal_approx(n.pan,mix._seat(index)):
 									broke=true
@@ -247,7 +247,7 @@ func _group_actions():
 	under[1].hp=0
 	under[0].block=0
 	var sound=_plan(old,{"targets":under,"foe_block":0,"target":0,"impacts":1})
-	_check("heavy" in _keys(sound) and not "guardbreak" in _keys(sound),"withdrawn ward was called a broken shield")
+	_check("fall" in _keys(sound) and not "guardbreak" in _keys(sound),"withdrawn ward was called a broken shield")
 	var acts=[
 		{"kind":"smash","hits":1,"per_hit":5,"loss":0,"index":0},
 		{"kind":"volley","hits":2,"per_hit":5,"loss":10,"index":1},
@@ -266,7 +266,7 @@ func _group_actions():
 	report.ink_target=1
 	acts.remove_at(1)
 	var reply=_plan(old,{"targets":under,"last_attack":report,"hp":34},"end")
-	_check("ink" in _keys(reply) and "impact" in _keys(reply),"ink knockout silenced surviving attackers")
+	_check("silt" in _keys(reply) and "impact" in _keys(reply),"ink knockout silenced surviving attackers")
 	report.actions=[{"index":2,"kind":"charge","hits":0,"per_hit":0,"healed":5,"loss":0}]
 	report.ink=0
 	report.ink_kill=false
@@ -433,6 +433,16 @@ func _transitions():
 		if sign_key!="":
 			_check(_keys(host.played)==[sign_key],"boss sound was masked or not heard")
 		else:_check(mix._resolve("draw") in _keys(host.played),"no opening draw")
+		if enemy==11:
+			# Same seed, same page. Resuming has no second entrance. Explicit restart has exactly one.
+			host.reset()
+			mix.reset_board()
+			await create_timer(.16).timeout
+			_check(host.played.is_empty() and mix._waiting==0,"restoring a hand played an entrance")
+			mix.begin(host,old)
+			mix.begin(host,old)
+			await create_timer(.28).timeout
+			_check(_keys(host.played)==[sign_key],"same-seed retry lost or doubled its call")
 		var now=_current(old,{"foe_hp":0,"impacts":1,"outcome":"win"})
 		mix.cue(host,old,now,"play",0)
 		# 最短战报停留为 260ms，奖励页应与最后一击分开核对。

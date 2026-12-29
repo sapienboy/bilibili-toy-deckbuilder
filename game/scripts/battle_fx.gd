@@ -269,8 +269,7 @@ func paint_targeted(p,e:Dictionary,t:float,player:Vector2,foe:Vector2,aim,poses:
 	player=poses.get("player",{}).get("heart",player)
 	for change in e.changes:
 		if change.part and change.down:
-			var beat=change.beat if e.action=="end" else e.hit_time
-			_shatter(p,aim.destination(change.i,foe),t-beat-.045,change.i)
+			_shatter(p,aim.destination(change.i,foe),t-change.beat-Score.SHATTER_DELAY,change.i)
 
 # A track describes one resolved contact. All points live in board space
 # and run oldest to newest. These are real rig sockets, never an icon path.

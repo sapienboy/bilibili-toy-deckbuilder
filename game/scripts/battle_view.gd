@@ -1128,7 +1128,7 @@ func _hand(p,s:Dictionary,pick:int,top:float,bottom:float,seats:Array)->void:
 			for n in [9.,5.,2.]:p.box(shadow.grow(n),Color("08071236"),Color.TRANSPARENT,15.+n)
 		_slot(p,s,slot,pick,lift_index)
 
-func feedback(old_view: Dictionary, new_view: Dictionary, action: String, now: float, index:int=-1,contacts:Array=[]) -> void:
+func feedback(old_view: Dictionary, new_view: Dictionary, action: String, now: float, index:int=-1,contacts:Array=[]) -> Dictionary:
 	var stamp = -1
 	var event = {
 		"time": now, "action": action,
@@ -1171,9 +1171,16 @@ func feedback(old_view: Dictionary, new_view: Dictionary, action: String, now: f
 	event.summary_at=now
 	for steps in event.gauges.values():
 		event.summary_at=maxf(event.summary_at,now+steps.back().at)
+	# Return only the short-lived sound cues. Audio never holds the scene or a combat save.
+	var cues=event.audio_cues
+	event.erase("audio_cues")
+	if action=="end" and _handoff.has("at"):
+		cues.reveal=maxf(0.,_handoff.at-now)
+		cues.ready=maxf(cues.reveal,turn_ready-now)
 	_events.append(event)
 	while _events.size()>6:
 		_events.pop_front()
+	return cues
 
 func _gain_text(p, point: Vector2, line: String, color: Color, life: float) -> void:
 	if line.is_empty() or life<0.0 or life>1.0:return

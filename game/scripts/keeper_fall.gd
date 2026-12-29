@@ -3,6 +3,7 @@ extends RefCounted
 ## 不参与伤害计算，不使用掉落、洗牌或敌方招式的随机数。
 const SPAN=.71
 const CONTACT=.48
+const LANDING=["bronze","plume","mask","escapement","breaker","scales"]
 var rig=preload("res://scripts/keeper_puppet.gd").new()
 var start=-1.
 var landed=false
@@ -49,11 +50,12 @@ func dust(p,frame:Dictionary,elapsed:float):
 	if start<0. or not frame.has("impact_on_deck"):return
 	if not landed and elapsed>=CONTACT:
 		landed=true
-		# 只响应第一次着地。使用已有的短音色，停在倒地帧、静音、重读都不重放。
+		# 只响应第一次着地。停在倒地帧、静音、重读都不重放。
 		if elapsed<CONTACT+.15 and p.has_method("sound"):
 			var family=preload("res://scripts/menagerie.gd").base(foe)
-			var sound=["heavy","wing","woodbell","anchor","tide","heavy"][family-11]
-			p.sound(sound,-10.5,.81,.28)
+			if family in range(11,17):
+				var variant=0 if foe<100 else (foe-100)%2+1
+				p.sound(LANDING[family-11],-6.8,[1.,.915,1.065][variant],.28)
 	var u=(elapsed-CONTACT)/.46
 	if u<=0. or u>=1.:return
 	var at=frame.impact_on_deck

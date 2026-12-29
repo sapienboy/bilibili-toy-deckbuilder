@@ -33,6 +33,45 @@ def check_config(data, version, label):
     require(key + raw in data, f"{label} 内的 Godot 版本与工程不一致，请重新导出。")
 
 
+def sample_packet(path):
+    """Godot stores Vorbis packets, without their original Ogg page headers."""
+    stream = path.read_bytes()
+    cursor = 0
+    pending = bytearray()
+    largest = b""
+    while cursor < len(stream):
+        require(stream[cursor:cursor + 4] == b"OggS" and cursor + 27 <= len(stream),
+                f"音效页损坏 {path.name}")
+        count = stream[cursor + 26]
+        start = cursor + 27
+        cursor = start + count
+        for length in stream[start:cursor]:
+            pending.extend(stream[cursor:cursor + length])
+            cursor += length
+            if length < 255:
+                # Audio packets have a zero type bit. Ignore shared codec headers.
+                if len(pending) > len(largest) and (pending[0] & 1) == 0:
+                    largest = bytes(pending)
+                pending.clear()
+    require(cursor == len(stream) and not pending and largest, f"音效不完整 {path.name}")
+    return largest
+
+
+def check_foley(data, label):
+    # A same-version update must not accept the last build by version alone.
+    # This works on a fresh clone, without Godot's local import cache.
+    notice = (ROOT / "game/credits/EARSHOT.txt").read_bytes().strip()
+    require(notice in data, f"{label} 缺少音效许可。")
+    ledger = (ROOT / "game/scripts/foley_onsets.gd").read_text(encoding="utf-8")
+    names = set(re.findall(r'"(\w+)":\d+', ledger))
+    require(names, "音效清单为空。")
+    for name in sorted(names):
+        source = ROOT / "game/assets/audio" / (name + ".ogg")
+        require(f"assets/audio/{name}.ogg".encode() in data and sample_packet(source) in data,
+                f"{label} 缺少新版音效 {name}，请重新导出。")
+    print(f"{label}  ·  {len(names)-1} 段音效与胜利曲抽样一致，许可已随包附上。")
+
+
 def check_files():
     config = (ROOT / "game/project.godot").read_text(encoding="utf-8")
     match = re.search(r'^config/version="(\d+\.\d+\.\d+)"$', config, re.M)
@@ -63,6 +102,7 @@ def check_files():
                 require(title.split()[-1] == version, "Windows 包内说明版本不一致。")
                 data = archive.read("WhalefallPost.exe")
             check_config(data, version, name)
+            check_foley(data, name)
             del data
         sums.append(f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {name}")
     require((folder / "SHA256SUMS.txt").read_text(encoding="ascii").splitlines() == sums,

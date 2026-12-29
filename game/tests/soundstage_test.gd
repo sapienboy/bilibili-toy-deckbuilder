@@ -2,7 +2,6 @@ extends SceneTree
 ## 音频调度的真实场景测试。所有读写驻留内存，输出只送往本进程的静音验收总线。
 const Stage=preload("res://scripts/soundstage.gd")
 const Meter=preload("res://tests/sound_bus.gd")
-const Route=preload("res://tests/seal_stage_route.gd")
 const ROSTER=preload("res://scripts/foundation.gd").KEEPER_ORDER
 class StageProbe extends "res://scripts/main.gd":
 	var calls=[]
@@ -13,10 +12,9 @@ class StageProbe extends "res://scripts/main.gd":
 	func _erase_backup():pass
 	func sound(key:String,db:float=0.,rate:float=1.,pan:float=0.):
 		calls.append(key)
-		var lane=_voice_index
 		super.sound(key,db,rate,pan)
 		if key.begins_with("headhit") or key=="leviathan":
-			var player=_voices[lane]
+			var player=_voices[posmod(_voice_index-1,_voices.size())]
 			trigger.append([key,player.playing and player.stream==_stream(key),player.pitch_scale,player.volume_db])
 
 var app
@@ -38,7 +36,7 @@ func _check(test:bool,label:String):
 	checks+=1
 	if not test:
 		errors+=1
-		if errors<20:printerr(label)
+		if errors<=48:printerr(label)
 
 func _initialize():call_deferred("_run")
 func _load():
@@ -244,17 +242,16 @@ func _encounter(hero:int,zone:int,enemy:int,elite:bool):
 	app._battle_result={}
 	app.screen="run"
 	app.crew=hero
-	# New recording tapes from the same player actions and shuffle as the game.
-	var offset={106:1,15:1,108:1,109:2}.get(enemy,0)
-	app.v.start(hero,0,9415+enemy*58+hero+offset)
+	app.v.start(hero,5 if enemy==112 else 1,9415+enemy*58+hero)
 	var d=app.v.d
 	d.map_id=zone
 	d.chapter=1+floori(zone/2.)
-	d.wins=3
-	# 确定性战斗夹具。用升级过的起始牌和现有信物保证能撑到第二幕，不直接指定敌人生命或阶段。
+	d.wins=13 if enemy==112 else 3
+	# 仅供音频验收的固定升级牌和信物。仍按正式流程洗牌、出牌、换幕及读档。
 	d.relics=[1,3,9,10,16,17,19,20]
-	for i in d.deck.size():d.deck[i]+="+"
-	if enemy in [108,16]:d.deck.append_array(["0_20+","0_15+","0_40+","0_24+"])
+	d.deck=d.deck.map(func(k):return k+"+")
+	var pool=[[20,15,40,24,12,39],[30,12,24,10,26,14],[4,22,34,35,21,20],[13,36,17,9,12,21]]
+	for n in pool[hero]:d.deck.append("%d_%02d+"%[hero,n])
 	app.v._battle(enemy,elite)
 	app.calls=[]
 	app.trigger=[]
@@ -281,21 +278,41 @@ func _elapsed(milliseconds:int):
 	var deadline=Time.get_ticks_msec()+milliseconds
 	while Time.get_ticks_msec()<deadline:await process_frame
 
-# These keepers now defeat the old left-to-right attack probe before
-# the transition. Fixed legal plays include defence, arts and targeting.
-# Read the actual encounter and never set monster hp or phase in an audio test.
-const HEAVY_ROUTES={
-	101:"aae.b.ddb2.aca.",
-	106:"e.cc.dA.db1.ca.2f.a.",
-	14:">ab.bab.eb.ada.ae.a1.bb.",
-	107:"aab2.cd2da.2aaa.3cc.a2caaa.",
-	15:">ab2.cd2dca.2aacb.f2afba.aca2b.3cdcca.adaccc2.2bbcb.2eecad.",
-	108:"c2c.bc.2dd.2cda.2aa.3bf.",
-	109:"dce.ab3a.cad.c3ac.dca.aab2.dac.",
-	16:">c2cc.2aac.2bc.cd.d3da.2ac.2aac.",
-	110:"eba1.cba.2acb.dbb1.fad.2ba.",
-	111:"d2aac.dad2ab.3cbcbb.c2dccc.2abddb.2cccc.a1adcb."
+# 固定首领、角色与手位。字母为当前手牌，点为结束回合，0<> 指向三个部位。
+# 由 courier_reader 取样，回放只依赖当前规则，任一手不合法即报错。
+const TAKES={
+	11:[3,"<adadbb.aabdca.ade."],
+	100:[0,"bcaddee.a."],
+	101:[1,"aacba.c.cab."],
+	12:[0,">acabb.d."],
+	102:[2,"dcaab.ac.ebe."],
+	103:[3,"ccacbaada.dba."],
+	13:[1,"<edbc.efacaa.bbaced.ab."],
+	104:[0,"bc.ab."],
+	105:[1,"dabac.deab.da."],
+	14:[2,"<eg.deac.adb.aae."],
+	106:[2,"dbdbc.bbdcf.cc."],
+	107:[3,"dbba.aaceccbacb.bcdaaaba.d."],
+	15:[3,">ab.abbdddbba.aabeada.ecaecbabaa.cacaba.cddcbaa.a."],
+	108:[0,"bcbfe.cab.adcbe.bba.d."],
+	109:[2,"bfabebc.dac.eba.agaccacb.d."],
+	16:[0,">bafa.dbccb.ecf.dcca."],
+	110:[2,"eab.bbeddaa.baa.baca.b."],
+	111:[3,"cdbbbba.ccaaaaa.edcaca.ccdacbb.bddcb.bebbabaa."],
+	112:[2,"abdea.bdbbaa.dcbba.c.ddaead.cbcaa.acbcd.dca.e.eeedc.bae.cbae.aabded.c"],
 }
+
+func _stroke(key:String)->bool:
+	var w=app.fight.view()
+	if key==".":
+		app._play("end")
+		turns+=1
+		return app.fight.s.turn==w.turn+1 or app.fight.s.outcome!=""
+	if key in "0<>":return app.fight.aim("0<>".find(key))
+	app.selected="abcdefghij".find(key)
+	if app.selected<0 or not app.fight.can_use(app.selected):return false
+	app._play("play")
+	return app.fight.s.total_played==w.plays+1
 
 func _go(action:String,index:int=-1):
 	app.t=maxf(app.t+.3,app._until+.02)
@@ -402,34 +419,20 @@ func _controls():
 	_check(not app.muted and app.fx_level==2 and app.music_level==2 and _current().track==Stage.field(0),"sound controls did not restore")
 
 func _last_encounter():
-	# Restore real, replayable hands. No synthetic phase assignments.
-	var entry=Route.opening()
-	if entry.is_empty():
-		_check(false,"missing closing voyage")
-		return
 	app._motion=false
 	app._modal_stack.clear()
 	app.modal=""
-	app.screen="run"
-	app.crew=0
-	app.difficulty=5
-	app._record.merge(entry.record,true)
-	app._record.rank_clears={"0":4}
+	app._record.rank_clears={"2":4}
 	app.v=app.make_voyage()
 	app.fight=app.make_fight()
-	_check(app.v.load_data(entry.voyage),"closing save rejected")
-	app.enter_stage()
-	for index in [1,0,0]:_go("choose",index)
-	if app.v.d.stage!="battle":
-		_check(false,"last encounter did not start")
-		return
+	_encounter(TAKES[112][0],6,112,false)
 	var music=app._music
 	var handle=music.get_stream_playback()
 	var gains=[]
 	var beds=[]
 	var seen=[]
 	var seconds=-1.
-	for turn in Route.MOVES.size():
+	for key in TAKES[112][1]:
 		var phase=app.fight.s.phase
 		if phase not in seen:
 			seen.append(phase)
@@ -452,27 +455,59 @@ func _last_encounter():
 			app.fight=restored
 			app.update_music()
 			_check(handle==music.get_stream_playback() and _current()==cue,"restored phase lost its cue")
-		for ch in Route.MOVES[turn]:
-			var before=app.fight.s.total_played
-			if ch in "123":
-				app._play("art",int(ch)-1)
-				_check(app.fight.s.art_used,"unavailable art in closing route")
-			else:
-				app.selected="abcdefghij".find(ch)
-				app._play("play")
-				_check(app.fight.s.total_played==before+1,"unavailable card in closing route")
-		if turn<Route.MOVES.size()-1:app._play("end")
+		if not _stroke(key):
+			_check(false,"invalid closing action "+key+" at turn "+str(app.fight.s.turn))
+			return
+	_check(app.trigger.size()==3 and app.trigger.all(func(t):return t[0]=="headhit112" and t[1]),"closing phase voices")
 	_check(seen==[1,2,3] and app.fight.s.outcome=="win","not all closing phases played")
 	_check(gains.size()==3 and gains[0]<gains[1] and gains[1]<gains[2],"closing music did not come forward")
 	_check(beds.size()==3 and beds[0]>beds[1] and beds[1]>beds[2],"closing water depth did not change")
 	_check(app._music==music and handle==music.get_stream_playback(),"victory interrupted the last action")
+
+func _merchant():
+	# 真实商店选项。试验资金足够支付一次服务和一张牌，最后把余额置零。
+	app.screen="run"
+	app.modal=""
+	app.crew=0
+	app._motion=false
+	for kind in ["upgrade","erase"]:
+		app.v.start(0,1,941556)
+		var d=app.v.d
+		d.map_id=0
+		d.gold=80
+		d.stock=[{"price":15,"sold":false,"kind":kind},{"price":30,"sold":false,"kind":"card","card":"0_05"}]
+		app.v._shop_page()
+		app.enter_stage()
+		app.calls.clear()
+		_go("choose",0)
+		_check(d.stage=="deckpick" and d.gold==80 and app.calls==["folio"],"premature charge "+kind+" "+str(app.calls))
+		app.calls.clear()
+		_go("choose",d.page.options.size()-1)
+		_check(d.page.kind=="shop" and d.gold==80 and app.calls==["click"],"cancel sounded like sale "+str(app.calls))
+		_go("choose",0)
+		app.calls.clear()
+		_go("choose",0)
+		var key="press" if kind=="upgrade" else "tear"
+		_check(d.page.kind=="shop" and d.gold==65 and app.calls==[key,"coin"],"service was not confirmed "+str(app.calls))
+		app.calls.clear()
+		_go("choose",0)
+		_check(d.gold==65 and app.calls.is_empty(),"sold item charged again")
+		d.gold=0
+		app.v._shop_page()
+		_go("choose",1)
+		_check(app.calls.is_empty() and d.gold==0,"rejected purchase sounded like sale")
+		d.gold=30
+		app.v._shop_page()
+		_go("choose",1)
+		_check(d.gold==0 and d.deck.back()=="0_05" and app.calls==["coin"],"single payment cue "+str(app.calls))
+	app._stop_audio()
 
 func _guardians():
 	app._motion=true
 	app.hide()
 	for zone in 6:
 		for id in app.book.boss_pool(zone):
-			_encounter(id%4,zone,id,false)
+			_encounter(TAKES[id][0],zone,id,false)
 			var ingress=_current()
 			var player=app._music
 			var herald=app.score.call_sign(id)
@@ -486,31 +521,10 @@ func _guardians():
 				if app.trigger.size()==1 and app.trigger[0][1]:real_calls+=1
 			app.calls=[]
 			meter.begin("transition "+str(id))
-			for step in 110:
-				var state=app.fight.view()
-				if state.phase>1 or state.outcome!="":break
-				if HEAVY_ROUTES.has(id):
-					var guide=HEAVY_ROUTES[id]
-					if step>=guide.length():break
-					var key=guide[step]
-					if key==".":app._play("end")
-					elif key in "0<>":_check(app.fight.aim("0<>".find(key)),"guardian target")
-					elif key in "123":app._play("art",int(key)-1)
-					else:
-						app.selected="abcdefghij".find(key.to_lower())
-						app._play("play" if key==key.to_lower() else "mail")
-					turns+=int(key==".")
-					actions+=1
-					continue
-				var index=-1
-				if state.foe_hp*2>state.foe_max:
-					for i in state.hand.size():
-						if app.book.card(state.hand[i]).cost<=state.energy:
-							index=i
-							break
-				app.selected=index
-				app._play("play" if index>=0 else "end")
-				turns+=int(index<0)
+			for key in TAKES[id][1]:
+				if not _stroke(key):
+					_check(false,"invalid action "+str(id)+" "+key+" at turn "+str(app.fight.s.turn))
+					break
 				actions+=1
 			if app.fight.s.phase!=2:
 				_check(false,"did not reach a real phase change for "+str(id))
@@ -527,6 +541,8 @@ func _guardians():
 				await _ramp(second.ramp*.55)
 				_check(not app._old_music.playing and app._music.playing,"overlap survived crossfade")
 			else:await _ramp(.755)
+			# 双血条要先完成倒地和重新起身。按本场视图的真实交接时刻等到新一幕。
+			await _ramp(maxf(.12,app.board.turn_ready-app.t+.18))
 			meter.finish([Meter.MUSIC,Meter.FOLEY,Meter.MIX])
 			if herald!="":
 				_check(app.calls.count(herald)==1 and "evolve" not in app.calls,"duplicate generic phase effect at "+str(id))
@@ -537,7 +553,7 @@ func _guardians():
 			else:_check("evolve" in app.calls,"missing phase fallback")
 	_check(changed.size()==18,"not every keeper reached phase two")
 	if strict:_check(real_calls==36,"not all 36 arrivals were heard by the audio mixer")
-	print("Real keeper stream starts ",real_calls,"/36. New ",fresh_count,", reused leviathan ",int(app.score.call_sign(15)=="leviathan"))
+	print("Real keeper stream starts ",real_calls,"/36. Individual calls ",fresh_count+int(app.score.call_sign(15)=="leviathan"))
 
 func _run():
 	strict="--strict-audio" in OS.get_cmdline_user_args() or "--require-new-fields" in OS.get_cmdline_user_args()
@@ -547,6 +563,7 @@ func _run():
 	_library()
 	await process_frame
 	_pages()
+	_merchant()
 	_fields()
 	_album()
 	await process_frame
