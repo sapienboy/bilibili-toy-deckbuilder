@@ -57,14 +57,14 @@ func enter(s:Dictionary,now:float,motion:bool):
 	_starts=now
 	_ends=now+ENTRANCE
 
-func phase(s:Dictionary,now:float,counter_time:float=-1.):
+func phase(s:Dictionary,now:float,counter_time:float=-1.,after_fall:float=-1.):
 	if not FIGURES.has(int(s.enemy)) or s.outcome!="":return
 	_who=int(s.enemy)
 	_changing=true
 	# Give a returning hit 45 ms on the old body. Borrow this interval
 	# from the title, keeping the same endpoint for the next decision.
-	_starts=now+maxf(DELAY,counter_time+.045)
-	_ends=now+DELAY+CHANGE
+	_starts=maxf(after_fall,now+maxf(DELAY,counter_time+.045))
+	_ends=maxf(now+DELAY,after_fall)+CHANGE
 
 func active(now:float)->bool:
 	return _starts>=0 and now>=_starts and now<_ends
@@ -156,14 +156,14 @@ func actor(p,r:Rect2,s:Dictionary,pulse:float=0.0,brush=null):
 		return
 	if Plates.dragon(p,painter,r,id,frame,s,pulse) or Plates.damaged(p,painter,r,id,frame,s):
 		if brush!=null and brush.has_method("finish_ink"):brush.finish_ink()
-		_eyes(p,r,id,second,pulse)
+		if not s.get("bowed",false):_eyes(p,r,id,second,pulse)
 		return
 	if second and Ascension.EYES.has(id):
 		_ascension.paint(brush if brush!=null else p,r,id)
 	elif brush!=null:p.enemy_art(r,id,brush)
 	else:p.enemy_art(r,id)
 	if brush!=null and brush.has_method("finish_ink"):brush.finish_ink()
-	_eyes(p,r,id,second,pulse)
+	if not s.get("bowed",false):_eyes(p,r,id,second,pulse)
 
 func elite(p,r:Rect2,foe:int,compact:bool=false):
 	# A silver-inlaid rank crest behind the illustraton's shoulder, with

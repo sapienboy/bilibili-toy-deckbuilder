@@ -58,11 +58,12 @@ func _profile():
 				record=JSON.parse_string(JSON.stringify(record))
 		confirm(book.collection_ids(h)==book.reward_ids(h,Registry.snapshot(record,h)),"72 collectible IDs")
 		confirm(Relics.pool(h,Registry.snapshot(record,h)).size()==60,"36 common, 6 personal, 18 keeper")
-	for id in 186:confirm(Registry.relic_open(record,id),"full relic archive")
+	for id in Relics.Gifts.LIMIT:
+		confirm(Registry.relic_open(record,id)==(id in Relics.catalogue()),"archived IDs stay closed "+str(id))
 	confirm(not Registry.card_open(record,0,72) and not Registry.relic_open(record,186),"out of range")
 
 func _truth():
-	var d={"difficulty":5,"stage":"ending","page":{"won":true},"letters":["放海","守灯","归岸"],"mail_count":3,"light":false,"ship":[]}
+	var d={"difficulty":5,"stage":"ending","page":{"won":true},"letters":["放海","守灯","归岸"],"upgrades":3,"light":false,"ship":[]}
 	confirm(not Registry.completed(d),"need a witness")
 	d.light=true
 	confirm(Registry.completed(d),"fish witness")
@@ -72,9 +73,9 @@ func _truth():
 	d.page.won=false
 	confirm(not Registry.completed(d),"losing does not open the envelope")
 	d.page.won=true
-	d.mail_count=2
-	confirm(not Registry.completed(d),"three delivered cards")
-	d.mail_count=6
+	d.upgrades=2
+	confirm(not Registry.completed(d),"three upgrades")
+	d.upgrades=6
 	d.letters[1]="放海"
 	confirm(not Registry.completed(d),"distinct stamps")
 	var tally=0
@@ -155,7 +156,7 @@ func _scene():
 	p._record.rank_clears={"2":4}
 	d.difficulty=5
 	p.difficulty=5
-	d.mail_count=3
+	d.upgrades=3
 	d.light=true
 	d.letters=["归岸","放海","守灯"]
 	p.v._fourth()
@@ -163,7 +164,7 @@ func _scene():
 	d.seal_lifted=true
 	p.v._ending(true)
 	p.enter_stage()
-	confirm(p._record.true_ready and p._record.album.has("7") and not p._can_continue,"normal ending retained")
+	confirm(p._record.get("true_ready",false) and p._record.album.has("7") and not p._can_continue,"normal ending retained")
 	go("finish")
 	go("office",2)
 	go("puzzle")

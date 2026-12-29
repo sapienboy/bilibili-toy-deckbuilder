@@ -98,39 +98,39 @@ static func assessment(s:Dictionary)->Dictionary:
 	var left=s.hand.size()-s.hand.count("wet")
 	match tag:
 		"sword":
-			if s.enemy==2:return _answer("出过刃牌，且有至少4盾",s.suits[0]>0 and s.block>=4,4)
-			if s.enemy==8:return _answer("末两张同色，且本轮共花至少2能",played>=2 and line[-1]==line[-2] and s.paid_sum>=2,5)
+			if s.enemy==2:return _answer("打出过刃牌，且至少有4点护盾",s.suits[0]>0 and s.block>=4,4)
+			if s.enemy==8:return _answer("最后2张同色，且本轮至少花2点能量",played>=2 and line[-1]==line[-2] and s.paid_sum>=2,5)
 		"claw":
 			if s.enemy==9:return _answer("至少出2张，以潮牌收尾",played>=2 and line[-1]==1,2)
-		"salt":return _answer("击破敌盾，且命中至少2次",s.foe_block<=0 and s.impacts>=2,5)
-		"gust":return _answer("先出星，再出刃，可隔牌",has_pair(s,2,0),0,true)
+		"salt":return _answer("击破敌方护盾，且命中至少2次",s.foe_block<=0 and s.impacts>=2,5)
+		"gust":return _answer("先出星牌，再出刃牌（可隔牌）",has_pair(s,2,0),0,true)
 		"mirror":return _answer("至少出2张，相邻牌都异色",played>=2 and repeats(s)==0,4+mini(4,2*repeats(s)))
 		"ratchet":return _answer("恰好出2张或4张",played in [2,4],6)
-		"hollow":return _answer("击破敌盾，且本轮共花至少2能",s.foe_block<=0 and s.paid_sum>=2,0,true)
-		"frost":return _answer("至少出2张，首尾异色",played>=2 and line[0]!=line[-1],4,false,"下轮少1能")
+		"hollow":return _answer("击破敌方护盾，且本轮至少花2点能量",s.foe_block<=0 and s.paid_sum>=2,0,true)
+		"frost":return _answer("至少出2张，首尾异色",played>=2 and line[0]!=line[-1],4,false,"下轮少1点能量")
 		"arrow":return _answer("至少出2张，手牌最多留2张",played>=2 and left<=2,6)
 		"snow":return _answer("刃牌后紧接潮牌",adjacent(s,0,1),7)
 		"flame":
 			if s.difficulty==5:return _answer("集齐一组邮戳",Master.douse(s),6)
 			return _answer("至少出2张，含一张2费或更高的牌",s.heavy_count>0 and played>=2,6)
-		"reef":return _answer("护盾不少于敌盾，至少5点",s.block>=maxi(5,s.foe_block))
-		"tax":return _answer("本轮集过戳，且没有余戳",paid_postage(s),0,false,"敌方加1攻，若失血再少1能")
-		"steel":return _answer("命中至少2次，且留1能以上",s.impacts>=2 and s.energy>=1)
-		"plunder":return _answer("恰好出2张，共花至少2能",played==2 and s.paid_sum>=2)
+		"reef":return _answer("至少有5点护盾，且不少于敌人的护盾",s.block>=maxi(5,s.foe_block))
+		"tax":return _answer("本轮集过戳，且没有余戳",paid_postage(s),0,false,"敌人获得1点力量。若这招使你失血，下轮少1点能量")
+		"steel":return _answer("至少命中2次，且剩余至少1点能量",s.impacts>=2 and s.energy>=1)
+		"plunder":return _answer("恰好出2张，共花至少2点能量",played==2 and s.paid_sum>=2)
 		"jaw":return _answer("命中至少3次",s.impacts>=3)
 		"pray":return _answer("出过两色，以%s牌收尾"%SUITS[thread(s)],s.seen.size()>=2 and s.last==thread(s))
-		"redthread":return _answer("最后两张同色",played>=2 and line[-2]==line[-1],0,false,"下轮少抽2张")
+		"redthread":return _answer("最后2张同色",played>=2 and line[-2]==line[-1],0,false,"下轮少抽2张")
 		"lantern":return _answer("本轮打齐三色",s.seen.size()==3,0,true)
-		"stage":return _answer("潮牌后紧接另一种花色",adjacent(s,1,0) or adjacent(s,1,2),0,false,"此前每段牌击受2点反伤")
+		"stage":return _answer("潮牌后紧接另一种花色",adjacent(s,1,0) or adjacent(s,1,2),0,false,"每次用牌命中，受到2点反伤")
 		"parity":return _answer("出奇数张，至少3张" if s.turn%2 else "出偶数张，至少2张",played>=2 and played%2==s.turn%2)
-		"dirge":return _answer("合印，或花满3能并命中两次",s.art_used or (s.paid_sum>=3 and s.impacts>=2),0,false,"敌方加1攻")
+		"dirge":return _answer("合印，或花至少3点能量且至少命中2次",s.art_used or (s.paid_sum>=3 and s.impacts>=2),0,false,"敌人获得1点力量")
 		"inspect":return _answer("至少出2张，恰好留2张手牌",played>=2 and left==2)
-		"siphon":return _answer("至少出2张，且没有余戳",played>=2 and s.stamps.is_empty(),0,false,"吞掉余戳，每枚加1攻")
-		"veil":return _answer("先出星，再出潮，可隔牌",has_pair(s,2,1),0,false,"下轮少抽1张")
+		"siphon":return _answer("至少出2张，且没有余戳",played>=2 and s.stamps.is_empty(),0,false,"敌人吞掉剩余邮戳，每枚使它获得1点力量")
+		"veil":return _answer("先出星牌，再出潮牌（可隔牌）",has_pair(s,2,1),0,false,"下轮少抽1张")
 		"lure":return _answer("集戳后再命中一次",s.combo_strike)
-		"horn":return _answer("出过两色，末张避开%s"%SUITS[ban(s)],s.seen.size()>=2 and s.last!=ban(s),0,false,"若末张触鳞，再受4点毒伤")
-		"rime":return _answer("至少出3张，隔一张不能同色",played>=3 and echoes(s)==0)
-		"lamp":return _answer("非星牌后紧接星牌收尾",played>=2 and line[-2]!=2 and line[-1]==2,0,true)
+		"horn":return _answer("至少出2种花色，最后1张不能是%s牌"%SUITS[ban(s)],s.seen.size()>=2 and s.last!=ban(s),0,false,"最后1张若触鳞，再受到4点毒伤")
+		"rime":return _answer("至少出3张，从第3张起，不能与两张前的牌同色",played>=3 and echoes(s)==0)
+		"lamp":return _answer("最后打出星牌，且前1张为刃牌或潮牌",played>=2 and line[-2]!=2 and line[-1]==2,0,true)
 	return {}
 
 static func adjacent(s:Dictionary,a:int,b:int)->bool:
@@ -142,7 +142,7 @@ static func reply_progress(s:Dictionary)->String:
 	var tag=s.plan[3]
 	match tag:
 		"salt","steel","jaw":return "已命中%d次"%s.impacts
-		"plunder","hollow","dirge":return "已出%d张，花%d能"%[s.played,s.paid_sum]
+		"plunder","hollow","dirge":return "已出%d张，花了%d点能量"%[s.played,s.paid_sum]
 		"arrow","inspect":return "已出%d张，手中%d张"%[s.played,s.hand.size()-s.hand.count("wet")]
 		"tax","siphon","lure":return "已集%d组，余%d戳"%[s.combos,s.stamps.size()]
 		"reef":return "我方%d盾，敌方%d盾"%[s.block,s.foe_block]
@@ -440,7 +440,7 @@ static func counter_text(s:Dictionary)->String:
 		"steal":return "用完能量可削弱窃资，下轮不少能。" if s.get("hazards",false) else "用完本轮能量，否则下轮少1能。"
 		"gust":return "第一张出星牌可打断纸燕齐射。"
 		"mirror":return "每连出两张同色牌，敌攻+4，最多+12。已有%d对。"%repeats(s)
-		"spring":return "留至少1能，否则敌攻+6。"
+		"spring":return "若用完能量，这招多造成6点伤害。"
 		"ratchet":return "恰好出3张，敌攻+7。已出%d张。"%s.played
 		"hollow":return "护盾已破，沉击已打断。" if s.foe_block==0 else "击破剩余%d点盾可打断沉击。"%s.foe_block
 		"frost":return "打出2种花色减3攻，否则下轮少1能。已有%d种。"%s.seen.size()
@@ -466,13 +466,16 @@ static func counter_text(s:Dictionary)->String:
 		"siphon":return "敌人将吞掉残戳，每枚令敌攻永久+1。"
 		"veil":return "先星后潮（可隔牌）减5攻，否则下轮少抽1张。"
 		"lure":return "集戳后再命中1次，切断钓线减8攻。"
-		"horn":return "若以%s收尾，将另受4点毒伤，护盾可挡。"%SUITS[ban(s)]
+		"horn":return "最后1张若是%s牌，额外受到4点毒伤。"%SUITS[ban(s)]
 		"rime":
 			var forbidden="下张避开%s。"%SUITS[s.played_colors[-2]] if s.played_colors.size()>=2 else ""
 			return "隔一张又出同色牌，每次每段加2攻，最多加6攻。"+forbidden
 		"lamp":return "以星色收尾可打断宫火。"
 		"hymn":
-			if current(s):return "恰好命中%d次可打断。已命中%d次，打盾也算。"%[s.phase+1,s.impacts]
+			if current(s):
+				if s.impacts>s.phase+1:return "已命中%d次，超过%d次，本轮无法再打断三叠钟。"%[s.impacts,s.phase+1]
+				if s.impacts==s.phase+1:return "已命中%d次。再次命中，三叠钟将恢复。"%s.impacts
+				return "恰好命中%d次可打断。已命中%d次，打盾也算。"%[s.phase+1,s.impacts]
 			return "已命中%d/%d次，达标可打断三叠钟。"%[s.impacts,s.phase+1]
 		"hush":
 			if current(s):return "护盾与截击合计%d/%d，达标打断。第3张起，每出1张多需4点。"%[s.block+s.cut,guard_target(s)]
@@ -482,7 +485,9 @@ static func counter_text(s:Dictionary)->String:
 				var unused=""
 				for i in 3:
 					if i not in s.played_colors:unused+=SUITS[i]
-				return "至少出%d张，最后一张用本轮没出过的花色。"%[s.phase+1]+("还可用"+unused+"。" if unused!="" else "三色都用过了。")
+				if goal_hit(s):return "现在结束回合可打断裂日。再出牌会重新判断末张花色。"
+				if unused=="":return "三种花色都用过，本轮无法再打断裂日。"
+				return "至少出%d张，最后1张用本轮没出过的花色，可打断裂日。还可用%s。"%[s.phase+1,"、".join(unused.split(""))]
 			return "至少出%d张且首尾异色可打断裂日。首张%s。"%[s.phase+1,SUITS[prior(s)] if prior(s)>=0 else "未出"]
 		"shear":return "最后2张同色可打断剪风。" if s.phase==2 else "连出2张同色牌可打断剪风。"
 		"twins":
@@ -505,8 +510,7 @@ static func counter_text(s:Dictionary)->String:
 	if s.enemy==109 and tag=="star":
 		return "胃中%d星，本轮每张%s牌释放1星。"%[s.stars,SUITS[beacon(s)]]
 	if s.enemy in [100,101,102,103]:
-		if current(s) and s.enemy!=103:
-			return ["三叠钟要恰好命中，打盾也算。","禁声潮看护盾与截击。第3张起，每张多需4点。","裂日要留一种没出过的花色收尾。"][s.enemy-100]
+		if current(s):return "护盾可抵挡伤害。"
 		return ["三叠钟要多次命中，打盾也算。","禁声潮看护盾与截击之和。","裂日时，首尾两张牌须异色。","剪风时须连出2张同色牌。"][s.enemy-100]
 	if s.get("patrol",false):
 		if s.enemy==0 and tag=="guard":
@@ -587,6 +591,9 @@ static func progress(s:Dictionary)->Dictionary:
 			value=s.energy
 			target=s.ticks
 		"star","eclipse","lullaby":
+			# 引路色已经写在本轮招式上，供回放与界面同步读取，不取未翻开的手牌。
+			if s.enemy==109 and s.has("opening_stars"):
+				return {"label":"剩星","value":s.stars,"target":0,"met":s.stars==0,"keep_suit":beacon(s)}
 			label="剩星"
 			value=s.stars
 			target=0

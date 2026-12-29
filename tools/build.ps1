@@ -68,12 +68,12 @@ try {
     Initialize-WhalefallFonts
     Invoke-WhalefallEngine -Options @('--import') -Name 'import'
     Invoke-WhalefallEngine -Options @('--script',(Join-Path $root 'tools/catalog.gd'),'--','--check') -Name 'catalog'
-    # Fixed 0.7.3 decisions use the live cards and single skill. The previous
+    # Fixed 0.8.0 decisions use the live cards and single skill. The previous
     # long balance routes below still include historical inputs.
     $targeted = @('foundation_test','voice_test','clarity_test','combat_test','arts_test','print_only_test',
         'formation_test','hazard_orders_test','encounter_marks_test','contact_gauge_test','hit_figures_test',
         'keeper_gifts_test','keeper_gift_edges_test','rarity_pool_test','battle_restart_test','save_slots_test',
-        'motion_review','score_test','courier_rhythm_test','patrol_route_test','shore_offer_test','shore_gifts_test','lab_rules_test','lab_store_test')
+        'motion_review','score_test','courier_rhythm_test','courier_choices_test','counterplay_test','enemy_test','trial_rules_test','courier_routes_test','first_crossing_test','progression_test','keeper_life_test','keeper_round_test','day_seal_test','patrol_route_test','shore_offer_test','shore_gifts_test','lab_rules_test','lab_store_test')
     $checks = if ($Focused) { $targeted } else { @('clarity_test','foundation_test','voice_test','trial_locks_test','trial_rules_test','tide_rules_test','trial_campaign','combat_test','arts_test','build_paths','character_review',
         'power_set_test','print_only_test','courier_pairs_test','harbour_pairs_test','hand_order_test','next_hand_test','battle_restart_test','enemy_test','formation_test','variants_test','star_reseal_test','hazard_orders_test','encounter_marks_test','hazard_review','master_orders_test','ascension_test',
         'sanctum_test','keeper_review','motion_review','breath_review','score_test','soundstage_test','progression_test',
@@ -85,7 +85,7 @@ try {
         Invoke-WhalefallEngine -Options $options -Name $suite
     }
     if ($WithProofs) {
-        $proofs = if ($Focused) { @('clarity_review','press_review','paper_review','guild_review','confluence_review','harbor_hud_review','shore_offer_review','interaction_review') } else { @('clarity_review','screen_test','illustration_review','continuity_review','interaction_review','chart_ink_review','condition_review',
+        $proofs = if ($Focused) { @('clarity_review','press_review','paper_review','courier_faces_review','keeper_bars_review','guild_review','confluence_review','harbor_hud_review','shore_offer_review','passage_review','difficulty_ui_review','talent_read_review','keeper_stage_review','manual_review','relic_review','card_read_review','chart_ink_review','lab_review','interaction_review') } else { @('clarity_review','screen_test','illustration_review','continuity_review','interaction_review','chart_ink_review','condition_review',
             'energy_review','type_review','relic_review','hand_lift_review','hand_motion_review','hazard_hand_review','hazard_motion_review','arrival_review','talent_read_review','card_read_review','order_motion_review','stage_take','studio_review','keeper_review',
             'dragon_break_review','breath_review','keeper_damage_review','print_review',
             'save_desk_review','keeper_retry_review','manual_review','difficulty_ui_review','display_review','desktop_parts_review','diorama_review','harbour_review','sea_breeze_review','figure_print_test','landscape_review','impact_light_review','courier_light_review','visitor_light_review','contact_gauge_review','turn_handoff_review','thread_cards_review','mist_review','mist_archive_review','keeper_stage_review','last_chapter_review','seal_stage_review','chart_extend_review','pocket_type_review','shore_review','lampfish_review','first_voyage_review','cinema_review') }

@@ -5,7 +5,8 @@ const Fight=preload("res://scripts/fight.gd")
 const Foes=preload("res://scripts/foes.gd")
 const Orders=preload("res://scripts/enemy_orders.gd")
 const Rel=preload("res://scripts/reliquary.gd")
-const Route=preload("res://tests/route_bookmark.gd")
+# 旧航程的拆招与回放。rules=7 的现行招式和四人预览另见 counterplay_test。
+const LEGACY_RULES=6
 var book=Book.new()
 var checks=0
 var failures=0
@@ -65,7 +66,7 @@ func _roster():
 func create_fight(id:int,h:int=0,serial:int=9173,relics:Array=[],difficulty:int=1):
 	var f=Fight.new()
 	var chapter=1+floori(region[id]*.5)
-	var cfg={"hero":h,"hp":80,"max_hp":80,"deck":book.starter(h),"wins":1,
+	var cfg={"rules":LEGACY_RULES,"hero":h,"hp":80,"max_hp":80,"deck":book.starter(h),"wins":1,
 		"relics":relics,"chapter":chapter,"difficulty":difficulty}
 	f.start(cfg,id,id in range(30,48),serial)
 	return f
@@ -89,7 +90,7 @@ func _round_trips():
 			var f=create_fight(id,h,1900+h,[0,24,36+h*6])
 			var view=f.view()
 			check(view.enemy==id and view.base_enemy==book.appearance(id),"identity "+str(id))
-			check(view.can_mail==(book.chapter_boss(id) not in [15,16]),"mail permission "+str(id))
+			check(not view.has("can_mail") and not view.has("sent"),"no legacy mail actions "+str(id))
 			check(view.attack_kind!="" and view.intent!="" and view.next_intent!="","telegraph")
 			check(view.mechanic!="","counter text "+str(id))
 			var copy=Fight.new()
@@ -145,7 +146,7 @@ func _counter(f) -> Array:
 		15:return [2,1,0]
 		16:return [(Foes.forbidden(s)+1)%3]
 		100:return [3] if s.phase==1 else [23]
-		101:return [1,16]
+		101:return [1,7]
 		102:return [0,2] if s.phase==1 else [0,1,2]
 		103:return [1,1] if s.phase==1 else [0,1,1]
 		104:
@@ -274,9 +275,8 @@ func _minions():
 				_cast(f,[0])
 				check(Foes.attack(f.s)<old,"odd")
 			40:
-				_cast(f,[0])
-				f._draw(1)
-				check(f.ability(1) and Foes.attack(f.s)<old,"technique against dirge")
+				_cast(f,[1,2,0])
+				check(f.s.art_used and Foes.attack(f.s)<old,"合印打断丧钟加力")
 			44:
 				_cast(f,[0,1,2,0])
 				check(Foes.attack(f.s)<old,"hook broken")
@@ -290,15 +290,15 @@ func _minions():
 # Read one authentic combat save twice. The tests below control the five
 # cards offered and the enemy action under review. Both sides use the same
 # hero, draw pile, energy, health, incoming intent and movement sequence.
-# The numbers in the action lists are card numbers, -1 selects 回鞘.
+# All action inputs are available card numbers.
 func _paired_actions():
 	# id, intent index, hand, matched actions, unmatched actions,
 	# field, value(unmatched) - value(matched) or "stop" for full interruption.
 	var pairs=[
 		[0,2,[4,1,2,3,0],[4],[2],"attack",4],
-		[1,2,[0,1,2,3,4],[2],[0],"rage",1],
+		[1,2,[0,1,2,3,4],[2],[4],"rage",1],
 		[2,1,[0,1,2,3,4],[0],[2],"attack",2],
-		[3,1,[1,16,2,3,4],[1,16],[1],"energy",-1],
+		[3,1,[1,7,2,3,4],[1,7],[1],"energy",-1],
 		[4,1,[0,1,2,3,4],[3],[0,1],"rage",1],
 		[5,2,[1,7,45,2,4],[7,45,1],[1],"cards",-2],
 		[6,1,[0,1,2,3,4],[0,1,2],[0,1],"erased",1],
@@ -315,7 +315,7 @@ func _paired_actions():
 		[23,1,[0,1,2,3,4],[3],[0],"attack","stop"],
 		[24,1,[0,1,2,3,4],[0,1],[0,4],"energy",-1],
 		[25,1,[0,1,2,3,4],[0,1,2],[0,1],"attack",6],
-		[26,1,[0,1,1,3,4],[0,1,1],[0,1],"attack",6],
+		[26,1,[0,1,1,3,4],[1,1,0],[1,0],"attack",6],
 		[27,1,[0,1,2,3,4],[0,1],[1,0],"attack",7],
 		[28,1,[0,1,2,3,5],[5,0],[0,5],"riposte",2],
 		[29,1,[0,1,2,3,4],[3],[0,1],"attack",6],
@@ -329,8 +329,8 @@ func _paired_actions():
 		[37,1,[0,1,2,3,4],[0,1,2],[0,1,4],"attack","stop"],
 		[38,1,[0,1,2,3,4],[1,0],[0,1],"riposte",2],
 		[39,1,[0,1,2,3,4],[0],[0,1],"attack",7],
-		[40,1,[0,1,2,3,4],[0,-1],[0],"attack",5],
-		[41,1,[0,1,1,3,6],[0,1,1],[0,1,1,6],"attack",6],
+		[40,1,[0,1,2,3,4],[1,2,0],[1,2],"attack",5],
+		[41,1,[0,1,1,3,22],[1,1,0],[1,1,0,22],"attack",6],
 		[42,1,[0,1,2,3,4],[0,1,2],[0,1],"rage",2],
 		[43,1,[0,1,2,3,4],[2,1],[1,2],"cards",-1],
 		[44,1,[0,1,6,22,4],[0,1,6,22],[22,0,1,6],"attack",8],
@@ -382,7 +382,7 @@ func _act_side(state:Dictionary,steps:Array)->Dictionary:
 	check(f.load_data(state) and state==f.s,"same-state load")
 	var name=book.enemy(f.s.enemy).name
 	for number in steps:
-		var action=f.ability(1) if number<0 else f.play(f.s.hand.find("0_%02d"%number))
+		var action=f.play(f.s.hand.find("0_%02d"%number))
 		check(action,"legal input for "+name)
 	var view=f.view()
 	var hp=f.s.hp
@@ -407,10 +407,14 @@ func _feedback():
 	f.end_turn()
 	check(f.s.last_attack.loss==loss,"incoming loss independent of self-pay")
 	f=create_fight(100,2)
+	f._damage(f.s.foe_max,true)
+	f.end_turn()
 	f.s.resource=f.s.foe_hp
 	f.end_turn()
 	check(f.view().last_attack.ink_kill and f.s.last_attack.hits==0,"ink knockout")
 	f=create_fight(12,1)
+	f._damage(f.s.foe_max,true)
+	f.end_turn()
 	f.s.resource=f.s.foe_max
 	f.end_turn()
 	check(f.view().last_attack.reflected_kill and f.s.last_attack.hits==1,"reflect knockout stops combo")
@@ -418,25 +422,27 @@ func _feedback():
 func _relic_wiring():
 	var f=create_fight(34,0,21,[0,24,31,33,34,36,37,38,39,40,41])
 	check(f.s.feather==2,"open with feathers")
-	f.mail(0)
-	check(f.s.block==5 and f.s.hand.size()==5,"mail bonus")
+	# 第二枚邮票每轮第二张补一张。赤羽飞书移除本战，拾荒筐据此给钱。
+	f.s.hand=["0_22","0_02","0_01"]
+	check(f.play(0) and f.play(0) and f.s.hand.size()==2,"second card draw")
 	f.s.hp=4
 	f.s.foe_hp=1
+	f.s.foe_block=0
 	_cast(f,[0])
 	check(f.s.hp==10 and f.s.bonus_gold==2,"new win effects")
 	f=create_fight(32,3,478,[54,55,56,57,58,59])
 	check(f.s.resource==1 and f.s.chips==2,"cat starts with chips")
-	f.s.luck=2
-	var cards=f.s.hand.size()
-	f.ability(2)
-	check(f.s.chips==4 and f.s.hand.size()==cards+2,"cash-out relic")
+	f.s.hand=["3_02","3_00","3_01","3_03"]
+	check(f.play(0) and f.play(0) and f.play(0),"橘九合印")
+	check(f.s.art_count==1 and "3_03" in f.s.hand and f.hand_card(f.s.hand.find("3_03")).cost==0,"顺爪抽回贵牌")
 	f=create_fight(21,1,221,[42,43,44,45,46,47])
 	_cast(f,[1,1,1])
 	check(f.s.cargo>=5,"new combo bonus")
 	f=create_fight(42,2,222,[48,49,50,51,52,53])
-	check(f.s.dream==6,"new dream bonus")
-	f.ability(1)
-	check(f.s.ash==3 and f.s.energy==4,"new art bonus")
+	check(f.s.resource==4,"墨量来自梦网")
+	f.s.hand=["2_00","2_01","2_02"]
+	check(f.play(0) and f.play(0) and f.play(0),"砚璃合印")
+	check(f.s.resource==14 and f.s.energy==1,"首星与拓梦的信物")
 
 func _hand_limits():
 	var f=create_fight(38,3,480,[7,15])
@@ -450,12 +456,10 @@ func _hand_limits():
 		var saved=f.save_data()
 		if size==7:saved.erase("base_enemy")
 		check(copy.load_data(JSON.parse_string(JSON.stringify(saved))) and copy.s.hand.size()==size,"save at "+str(size))
-		check(copy.ability_info().options[0].enabled==(size<10),"wager eligibility "+str(size))
-		if size<10:
-			check(copy.ability(0 if book.card(copy.s.draw.back()).cost==0 else 1) and copy.s.hand.size()==size+1,"wager draws at "+str(size))
-		else:
-			var state=copy.save_data()
-			check(not copy.ability(0) and not copy.ability(1) and copy.s==state,"full hand never charges")
+		var before=copy.save_data()
+		check(not copy.ability(0) and not copy.ability(1) and copy.s==before,"Q只查阅，不再押注")
+		copy._draw(1)
+		check(copy.s.hand.size()==mini(size+1,10) and copy.s.draw.size()==before.draw.size()-int(size<10),"抽牌上限 "+str(size))
 	var bad=f.save_data()
 	bad.hand.append("3_01")
 	check(not f.load_data(bad) and f.s.hand.size()==10,"reject eleven without corrupting state")
@@ -466,9 +470,10 @@ func _hand_limits():
 	f.s.draw=[]
 	f._draw(1)
 	check(f.s.block==0 and f.s.draw.is_empty(),"full hand skips reshuffle and shield")
-	check(f.mail(9),"tenth slot mail")
+	f.s.hand[9]="3_02"
+	check(f.play(9) and f.s.hand.size()==9,"第十个位置可出牌")
 	f._draw(2)
-	check(f.s.block==6 and f.s.hand.size()==10,"only refill open slot, apply reshuffle relic once")
+	check(f.s.block==3 and f.s.hand.size()==10,"only refill open slot, apply reshuffle relic once")
 	f=create_fight(44)
 	_cast(f,[0,0,0])
 	check(not f.s.combo_strike,"red combo damage alone cannot sever hook")
@@ -514,33 +519,28 @@ func _late_orders():
 			for i in 3:_cast(f,[Foes.forbidden(f.s)])
 		check(f.s.scales==3 and f.view().per_hit==before+(22 if id==110 else 19),"only first two scales gain force "+str(id))
 
-# No changes to the deck, health, energy or draw order. Stop on each
-# successive card from the same H3.8 opening, then resume the original.
+# 历史航程使用的14张旧按键包含已经撤去的战技。改用当前两种零费牌，
+# 每次固定补一张，逐个停手点核对预告、追击上限和重载后的实际扣血。
 func _long_turn_stops():
-	var opening=Route.open("H3.8")
-	check(not opening.is_empty(),"reach the bell keeper's last fight")
-	if opening.is_empty():return
-	var f=opening.fight
-	var losses=[0,5,9,0,11,2,0,0,0]
-	var attacks=[21,29,33,21,41,41,21,41,41]
-	for key in "baacddggeeabaa":
-		check(Route.move(f,key),"play authored card "+key)
-		var w=f.view()
-		if w.played==4:
-			check(w.hand.size()==10 and w.energy==7 and w.block==24 and w.incoming==0,"full opening still possible")
-			check("第6张" in w.mechanic and "上限20" in w.mechanic,"warning before committing")
-		if w.played<6:continue
-		var i=w.played-6
-		var fork=Route.Fight.new()
-		check(fork.load_data(JSON.parse_string(JSON.stringify(f.save_data()))) and fork.view()==w,"identical stop on reload")
-		check(w.per_hit==attacks[i] and w.incoming==losses[i],"announced attack on card "+str(w.played))
-		check(fork.end_turn() and w.hp-fork.s.hp==losses[i] and fork.s.last_attack.per_hit==w.per_hit,"resolved stop "+str(w.played))
-		check(fork.s.stamps==w.stamps and w.next_intent=="若未换幕 · 鲸歌 · 现在收手预计1星*" and fork.s.stars==1 and fork.view().intent=="鲸歌 10×3","stamps carry, pursuit resets")
-	f=Route.open("K3.8").fight
-	for key in ">cdcb<cbbb2bcdaba":check(Route.move(f,key),"pearl opening "+key)
-	check(f.s.played==14 and f.s.block==81 and f.view().per_hit==53 and f.s.foe_block==0,"25 cap, no pearl armor")
-	check(f.end_turn() and f.s.last_attack.loss==0 and f.s.foe_hp==351,"an exceptional guard still works")
-	print("H3.8 loss at stops 6–14: ",losses,". K3.8 blocked the capped pursuit.")
+	for id in [109,16]:
+		var f=create_fight(id)
+		f.s.hand=["0_06"]
+		f.s.draw=[]
+		for i in 20:f.s.draw.append("0_06" if i%3==0 else "0_22")
+		var losses=[]
+		for step in range(1,15):
+			check(f.play(0),"追击样例出牌 "+str(step))
+			f._draw(1)
+			if step<6:continue
+			var w=f.view()
+			var fork=Fight.new()
+			check(fork.load_data(JSON.parse_string(JSON.stringify(f.save_data()))) and fork.view()==w,"identical stop on reload")
+			if fork.s.is_empty():continue
+			check(fork.end_turn() and w.hp-fork.s.hp==w.incoming and fork.s.last_attack.per_hit==w.per_hit,"resolved stop "+str(step))
+			check(fork.s.stamps==w.stamps and fork.s.played==0,"未齐的戳跨轮，追击重计")
+			losses.append(w.incoming)
+		check(losses.size()==9,"全部停手点")
+		print(id," 出到第 6 至 14 张时的战损 ",losses)
 
 func _scripted_opens():
 	# Every setup uses the same explicit input sequence. This checks data

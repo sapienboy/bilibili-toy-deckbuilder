@@ -951,7 +951,7 @@ func _list(p,r:Rect2,is_log:bool):
 		var start=[own.name+" · "+state.resource+"  "+state.status, "天赋 · "+own.passive,
 			skill.title+" · "+skill.detail+("（"+skill.summary+"）" if state.art_used else "")]
 		if d.hero==2 and p.fight.s.resource>0:
-			start.append("轮末墨伤 · "+str(p.fight.s.resource+(3 if state.awakening==1 else 0))+"点穿盾伤害。")
+			start.append("轮末墨伤 · 本轮锁血，不造成伤害。" if state.get("life_bar",{}).get("down",false) else "轮末墨伤 · "+str(p.fight.ink_due())+"点穿盾伤害。")
 		for tier in 2:
 			var choice=d.get(["talent","awakening"][tier],-1)
 			if choice in [0,1]:

@@ -4,11 +4,11 @@ extends RefCounted
 const Orders=preload("res://scripts/hazard_orders.gd")
 const Wet="wet"
 const TEXT={
-	"open":"下轮易伤，敌人每段伤害提高25%。",
-	"weak":"下轮虚弱，打牌造成的伤害降低25%。",
-	"lock":"下轮锁住费用最高的手牌，同费取左边第一张。集戳解锁。",
-	"clog":"下轮少抽1张，改拿湿信。凑齐三色洗去湿信并补抽。",
-	"burn":"标记牌留到收手就会烧毁，本战不能再用。"
+	"open":"下轮易伤，受到的攻击伤害提高25%。",
+	"weak":"下轮虚弱，牌击伤害降低25%。",
+	"lock":"下轮锁住费用最高的手牌，同费取最左边。集齐3枚邮戳解锁。",
+	"clog":"下轮少抽1张，改拿1张湿信。集齐三色可洗去并补抽。",
+	"burn":"回合结束时烧毁着火的手牌，本战不能再用。"
 }
 
 static func can_touch(s:Dictionary,i:int)->bool:

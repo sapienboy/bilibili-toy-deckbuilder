@@ -63,7 +63,7 @@ static func collect(s:Dictionary,book)->Array:
 	var team="敌方全体" if s.get("has_squad",false) else "敌方"
 	if s.get("foe_open",0)>0:_add(out,OPEN,"rose","破绽",s.foe_open,"余%d轮"%s.foe_open,team+"受到的牌击伤害提高50%。多段攻击每段都算。")
 	if s.get("foe_weak",0)>0:_add(out,WEAK,"sword","虚弱",s.foe_weak,"余%d轮"%s.foe_weak,team+"的基础攻击降低25%。招式上的数字已算在内。")
-	if s.foe_hp<=0:return out
+	if s.foe_hp<=0 or s.get("life_bar",{}).get("down",false):return out
 	var rage=s.get("rage",0)
 	if rage>0:_add(out,RAGE,"rage","蓄势",rage,"本战","主敌每段基础攻击增加%d点。"%rage)
 	if rage<0:_add(out,DULL,"dull","减攻",-rage,"本战","主敌每段基础攻击降低%d点。"%(-rage))

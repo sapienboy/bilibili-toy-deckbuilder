@@ -54,7 +54,7 @@ func _interfaces():
 				check(f.ability_info().ready and not f.ability(0) and f.save_data()==view,"manual cast unavailable")
 				check(f.play(0) and copy.play(0) and copy.s==f.s,"same imprint after restore")
 				check(f.s.art_used and f.s.art_count==1 and not f.s.has("postmark"),"on third card")
-				check(f.s.played==1 and f.s.stamps.is_empty() and f.s.energy==2,"does not take a fourth card or refund energy")
+				check(f.s.played==1 and f.s.stamps.is_empty() and f.s.energy==2+int(h==3 and a==1),"no implicit energy refund, only awakening on catching a free card")
 				same(f)
 				check(f.end_turn() and not f.s.art_used,"new turn")
 				same(f)
@@ -64,15 +64,15 @@ func _skills():
 	f.s.hand=["0_00","0_01","0_02","0_01"]
 	var hp=f.s.foe_hp
 	check(f.play(0) and f.play(0) and f.play(0) and f.s.echo_suit==1,"sword")
-	check(f.s.stamps.is_empty() and f.s.foe_hp==hp-17 and f.s.flashes==1,"blade then chase")
+	check(f.s.stamps.is_empty() and f.s.foe_hp==hp-16 and f.s.flashes==1 and f.s.hand==["0_01","0_00"],"blade then chase")
 	check(f.end_turn() and f.s.echo_suit==1,"middle suit remembered")
 	f.s.hand=["0_01"]
 	check(f.play(0) and f.s.flashes==1 and not f.s.has("echo_suit"),"returning blade")
 	f=start(1)
 	f.s.hand=["1_00","1_01","1_02"]
 	hp=f.s.foe_hp
-	check(f.play(0) and f.s.cargo==2 and f.play(0) and f.s.cargo==4,"load with starters")
-	check(f.play(0) and f.s.foe_hp==hp-17 and f.s.cargo==0 and f.s.block==14,"shield cannon")
+	check(f.play(0) and f.s.cargo==2 and f.play(0) and f.s.cargo==2 and f.s.bank==4,"load with starters")
+	check(f.play(0) and f.s.foe_hp==hp-17 and f.s.cargo==0 and f.s.block==12,"shield cannon")
 	f=start(3)
 	f.s.draw.append("3_05")
 	f.s.hand=["3_01"]
@@ -83,7 +83,7 @@ func _skills():
 	f.s.energy_capacity=6
 	f.s.hand=["0_00","0_01","0_02","0_01","0_02","0_00"]
 	for i in 6:check(f.play(0),"six real cards")
-	check(f.s.art_count==2 and f.s.energy==0,"repeatable, no cooldown")
+	check(f.s.art_count==2 and f.s.energy==2,"repeatable, no cooldown")
 	f=start(0)
 	f.s.postmark=[3,1]
 	f.s.triggers=1
@@ -99,6 +99,6 @@ func _ink():
 	f.s.foe_block=20
 	f.s.stamps=[0,2]
 	f.s.hand=["2_01"]
-	check(f.play(0) and f.s.resource==7 and old-f.s.foe_hp==6 and f.s.foe_block==20,"no margin, capped pierce")
-	check(f.end_turn() and f.s.resource==5 and old-f.s.foe_hp==13,"ink tick then fade")
+	check(f.play(0) and f.s.resource==6 and old-f.s.foe_hp==6 and f.s.foe_block==20,"no margin, capped pierce")
+	check(f.end_turn() and f.s.resource==4 and old-f.s.foe_hp==12,"ink tick then fade")
 	check(f.s.dream==0 and f.s.ash==0 and f.s.dream_age==0,"only ink")

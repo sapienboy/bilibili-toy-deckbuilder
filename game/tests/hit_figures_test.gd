@@ -36,13 +36,13 @@ func _pair():
 	var t=e.time+e.foe_time
 	check(hits.active(t-.001,true).is_empty(),"before impact")
 	var first=hits.active(t+.001,true)
-	check(first.size()==1 and first[0].loss==6 and not first[0].guard,"first six")
+	check(first.size()==1 and first[0].loss==5 and not first[0].guard,"first five")
 	var next=hits.active(t+Score.FOLLOW+.001,true)
-	check(next.size()==2 and next[1].loss==6 and next[1].lane!=first[0].lane,"two separate sixes late in a long run")
+	check(next.size()==2 and next[1].loss==5 and next[1].lane!=first[0].lane,"two separate fives late in a long run")
 	check(hits.active(t+1.1,true).is_empty(),"ink expired")
 	hits.still(before,after,0.,"play")
 	var still=hits.active(.05,false)
-	check(still.size()==1 and still[0].loss==12 and still[0].still and not still[0].guard,"no-motion total")
+	check(still.size()==1 and still[0].loss==10 and still[0].still and not still[0].guard,"no-motion total")
 	check(hits.active(.1,true).is_empty(),"setting toggle")
 	check(f.view()==after,"observation affected game state")
 

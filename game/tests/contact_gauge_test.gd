@@ -109,8 +109,8 @@ func _double():
 	var board=View.new()
 	board.feedback(before,after,"play",0.,index,f.take_contacts())
 	var e=board._events.back()
-	_check(e.strikes==2 and before.foe_hp-after.foe_hp==12,"two blade strikes")
-	for sample in [[-.001,0],[.003,6],[.064,6],[.068,12]]:
+	_check(e.strikes==2 and before.foe_hp-after.foe_hp==10,"two blade strikes")
+	for sample in [[-.001,0],[.003,5],[.064,5],[.068,10]]:
 		var due=Gauges.pending([e],e.foe_time+sample[0]).get(0,Vector2i.ZERO)
 		_check(after.foe_hp-due.x==before.foe_hp-sample[1],"outgoing beat at "+str(sample[0]))
 

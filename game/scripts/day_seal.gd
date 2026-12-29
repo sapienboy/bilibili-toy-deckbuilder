@@ -4,7 +4,7 @@ const Tune=preload("res://scripts/tuning.gd")
 ## Different strikes in one flurry do not count as two colours of card.
 const ID=112
 const HP=480
-# Two visible impressions. A finishing blow can still carry through.
+# 换幕点按总血量分配，第一击不能打掉后面的印。
 const BREAKS=[77,47]
 const NAME="押日兽"
 const TRAIT="它把收据压在掌下，守着取信的日子。"

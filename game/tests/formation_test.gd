@@ -340,6 +340,8 @@ func _parts():
 				check(g.s.scales==(0 if slot==1 else 1),"first forbidden allowance")
 				if slot==2:check(Foes.surge_guard(g.s)==0 and Foes.attack(g.s)==Foes.amount(g.s,17,1)+3,"pearl broken")
 		f._damage(1000,true,0)
+		check(f.s.outcome=="" and f.view().life_bar.down and f.end_turn() and f.s.phase==2,"first bar interrupts without payout")
+		f._damage(1000,true,0)
 		check(f.s.outcome=="win" and f.view().targets[1].alive and f.view().targets[2].alive,"leader-only boss victory")
 		mirror(f)
 	for id in range(100,112):check(battle(id).view().targets.is_empty(),"variant unchanged")
@@ -351,7 +353,7 @@ func _statuses():
 	var before=f.s.foe_hp
 	f.aim(1)
 	check("击倒" in f.preview(0) and f.play(0),"side knockout preview")
-	check(f.s.foe_hp==before-6 and f.s.ward==0,"unused hit transfers")
+	check(f.s.foe_hp==before-5 and f.s.ward==0,"unused hit transfers")
 	f=battle(0,2)
 	f.s.resource=f.s.foe_hp
 	var loss=f.view().incoming
@@ -373,7 +375,7 @@ func _statuses():
 	f.s.hand=["1_02"]
 	f.s.stamps=[0,1]
 	before=f.s.foe_hp
-	check(f.play(0) and f.s.foe_hp==before and f.s.sides[0].hp==f.s.sides[0].max_hp-8,"cannon uses cursor")
+	check(f.play(0) and f.s.foe_hp==before and f.s.sides[0].hp==f.s.sides[0].max_hp-10,"cannon uses cursor")
 	f=battle(0,0,[74])
 	f.s.hand=["0_01"]
 	f.s.stamps=[2,0]

@@ -1,15 +1,15 @@
-# 鲸落邮局 0.7 · 运行与实机验收
+# 鲸落邮局 0.8 · 运行与实机验收
 
 《鲸落邮局》使用 Godot 4.5.1 标准版、GDScript 和兼容渲染器。工程入口在 [game/project.godot](../game/project.godot)。主场景是 [main.tscn](../game/main.tscn)。Web 和 Windows 共用规则与存档格式，各自在本机保存。选人和存读档见[第一次出海](quick-start.md)。
 
 ## 版本交付
 
-每次正式更新都从 `main` 取得完整工程和双端包。玩家从 README 的「下载」进入 GitHub 最新发布页，那里只列出本版两个平台的附件及其校验值。
+每次正式更新都从 `main` 取得完整工程和双端包。玩家从 README 的「下载」进入 GitHub 最新发布页，那里列出本版桌面包、网页包、数值工坊及其校验值。
 
 1. 把 `game/project.godot`、README 和本版说明中的版本号改为相同的三段数字。用本版实机图更新 `docs/press`，检查配图、替代文字和链接不泄露结局。
 2. 完成双端构建，运行 `python tools/portable.py` 刷新下载包和 SHA256SUMS.txt，再运行 `python tools/release_main.py`。默认只查本地，程序会读取两个压缩包里的 Godot 配置。
 3. 把工程、资源、包和说明提交在一起。获得推送授权后运行 `python tools/release_main.py --push`。它只允许快进更新，并回读远端默认分支和提交。已用其他方式推送时，用 `--verify` 只读复核。
-4. 发布授权另行确认。为核验过的提交打版本标签，先以草稿上传两个包和校验表，检查附件摘要再设为最新版。匿名打开下载页确认可用，再将旧发行页收为草稿，保留历史提交和标签。
+4. 发布授权另行确认。从核验过的提交创建发行草稿，上传双端包、数值工坊和两份校验文件，检查附件摘要再设为最新版。匿名打开下载页确认可用，再将旧发行页收为草稿，保留历史提交和标签。
 
 ## 初次运行
 
@@ -20,24 +20,24 @@
 
 ```powershell
 $env:GODOT = (Resolve-Path -LiteralPath '.work/godot/Godot_v4.5.1-stable_win64_console.exe').Path
-& $env:GODOT --headless --path game --script res://tests/trial_locks_test.gd
-& $env:GODOT --headless --path game --script res://tests/trial_campaign.gd
+& $env:GODOT --headless --path game --script res://tests/trial_rules_test.gd
+& $env:GODOT --headless --path game --script res://tests/first_crossing_test.gd
 & $env:GODOT --path game --audio-driver Dummy --script res://tests/difficulty_ui_review.gd
 ```
 
-三条测试依次检查解锁与旧档迁移、[四人五档的固定航程](balance.md)、横屏选人操作。最后一条需要真实渲染器。若要复查 0.6 的档案，用 `res://tests/level_review.gd -- A --trace`。档案脚本和旧规则不随游戏导出。自动回放耗时不作真人游玩时长。
+三条测试依次检查五档海况与旧档边界、[四人首章同档对照](courier-playtest.md)、横屏选人操作。最后一条需要真实渲染器。若要复查 0.6 的档案，用 `res://tests/level_review.gd -- A --trace`。档案脚本和旧规则不随游戏导出。自动回放耗时不作真人游玩时长。
 
 ## 一次构建
 
-在仓库根目录运行 [tools/build.ps1](../tools/build.ps1)。默认先检查正式资产、导入字体与工程、跑规则和存档测试，再导出 Web 和 Windows。
+在仓库根目录运行 [tools/build.ps1](../tools/build.ps1)。0.8 使用 `-Focused` 运行 34 项现行测试。加上 `-WithProofs` 再跑 19 项画面和交互校样。先检查正式资产、导入字体与工程、跑规则和存档测试，再导出 Web 和 Windows。
 
 ```powershell
-& ./tools/build.ps1              # 两个平台
-& ./tools/build.ps1 -WebOnly     # 只构建网页和本地候选包
-& ./tools/build.ps1 -WithProofs  # 两个平台，另跑图形与交互验收
+& ./tools/build.ps1 -Focused # 两个平台
+& ./tools/build.ps1 -Focused -WebOnly     # 只构建网页和本地候选包
+& ./tools/build.ps1 -Focused -WithProofs  # 两个平台，另跑图形与交互验收
 ```
 
-查看 `.work/build-logs/` 的日志。`-WithProofs` 还会在 `.work/proofs/` 留下选人、手记、存档、靠岸、战场与首航等原生校样。逐张检查缺字、遮挡、点击区域和角色落脚点，分清摆拍场景与正常航程回放。
+查看 `.work/build-logs/` 的日志。`-WithProofs` 还会在 `.work/proofs/` 留下选人、手记、商店、靠岸、牌面、战场与工坊等原生校样。逐张检查缺字、遮挡、点击区域和角色落脚点，分清摆拍场景与正常航程回放。
 
 | 位置 | 内容 |
 | --- | --- |

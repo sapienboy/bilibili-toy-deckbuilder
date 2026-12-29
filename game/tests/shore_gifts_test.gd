@@ -30,6 +30,9 @@ func pair(gift:int,hero:int,order:Array,enemy:int=0,extra:Array=[],rank:int=1)->
 	var ids=[]
 	while ids.size()<maxi(20,order.size()):
 		var n=order[ids.size()] if ids.size()<order.size() else 0
+		# 本组只测信物的花色顺序。橘九换用不移动别张牌的潮牌，避免笠下藏身抽走下一张。
+		if hero==3 and n==1:n=23
+		if hero==3 and n==0 and gift==186:n=19
 		ids.append("%d_%02d"%[hero,n])
 	label="%d h%d foe%d %s"%[gift,hero,enemy,str(order)]
 	var d={"hero":hero,"chapter":3,"rules":7,"difficulty":rank,"wins":10,"talent":0,"awakening":1,
@@ -46,7 +49,7 @@ func pair(gift:int,hero:int,order:Array,enemy:int=0,extra:Array=[],rank:int=1)->
 		var f=Fight.new()
 		if owner:d.relics.append(gift)
 		f.start(d,enemy,false,SEED)
-		check(f.s.hand==ids.slice(0,5),"opening cards")
+		check(f.s.hand==ids.slice(0,(6 if 15 in extra else 5)),"opening cards")
 		result.append(resume(f))
 	var stripped=result[1].save_data()
 	stripped.relics.erase(gift)
@@ -85,7 +88,7 @@ func kites():
 		var t=pair(186,3,order)
 		for play in order.size():step(t)
 		equal(t,"not ABA in the opening three")
-	var six=pair(186,3,[0,1,0,1,0,1,1])
+	var six=pair(186,3,[0,1,0,1,0,1,1],0,[15]) # 两组都起手六张，才能同序打六次
 	for play in 6:step(six)
 	check(six[1].s.cut==5 and six[1].s.hand.size()==six[0].s.hand.size()+1,"only one trigger")
 	# 三色合印不能改写第三张的花色，也不能算作额外出牌。
@@ -97,7 +100,7 @@ func kites():
 	step(reset,"end_turn")
 	# The first bonus draw changes the next hand. Choose by ID, not slot.
 	for n in [0,1,0]:
-		for f in reset:step([f],"play",f.s.hand.find("3_%02d"%n))
+		for f in reset:step([f],"play",f.s.hand.find("3_%02d"%(23 if n==1 else 19)))
 	check(reset[1].s.cut==5 and reset[0].s.cut==0,"usable again in the next round")
 
 func bowls():

@@ -158,7 +158,7 @@ static func apply(f,code:String,n:int,suit:int) -> bool:
 				if (f.book.card(s.draw[i]).cost==0)==(code=="plan"):
 					var wanted=s.draw.pop_at(i)
 					s.draw.append(wanted)
-					s.known_top=wanted
+					s.known_top=wanted if not f._probe or wanted==s.known_top else ""
 					break
 		"coinbag":s.chips=mini(8,s.chips+n)
 		"raise":f._print_shield(s.chips*n)
@@ -179,7 +179,7 @@ static func apply(f,code:String,n:int,suit:int) -> bool:
 				s.chips-=1
 				f._draw(n)
 		"roll":
-			var pos=preload("res://scripts/card_links.gd").heaviest(f.book,s.hand,-1,s.get("sealed",-1))
+			var pos=preload("res://scripts/card_links.gd").heaviest(f.book,s.hand,-1,s.get("sealed",-1),s.get("gratis",[]))
 			if pos>=0:
 				s.draw.append(f._take(pos))
 				s.known_top=s.draw.back()

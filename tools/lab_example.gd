@@ -22,8 +22,24 @@ func _init():
 	Practice.stage(v,other.game)
 	var f=preload("res://scripts/fight.gd").new()
 	f.start(v.d,0,false,other.game.seed)
-	if f.s.foe_hp!=150 or f.s.hp!=99 or f.s.hand[0]!="0_00" or not f.play(0) or f.s.foe_hp!=120 or f.s.energy!=3:
+	if f.s.foe_hp!=150 or f.s.hp!=99 or f.s.hand[0]!="0_00" or not f.play(0) or f.s.foe_hp!=131 or f.s.energy!=3:
 		quit(3)
 		return
+	# 同一份方案重开，先潮后刃才能触发朱砂印。
+	for amount in [11,1]:
+		if not other.set_value("relic/2/0",amount) and amount!=11:
+			quit(4)
+			return
+		Practice.stage(v,other.game)
+		f=preload("res://scripts/fight.gd").new()
+		f.start(v.d,0,false,other.game.seed)
+		var slot=f.s.hand.find("0_01")
+		if slot<0 or not f.play(slot) or f.s.foe_hp!=150 or not f.play(0):
+			quit(5)
+			return
+		if f.s.foe_hp!=131-amount or f.s.energy!=2:
+			quit(6)
+			return
+		print("First tide at ",slot+1," then blade, remaining HP ",f.s.foe_hp)
 	print("Verified portable trial sheet")
 	quit()

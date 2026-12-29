@@ -137,10 +137,10 @@ func _material(body:Dictionary,tex:Texture2D)->ShaderMaterial:
 	material.set_shader_parameter("foil",body.selection)
 	return material
 
-func append(points:PackedVector2Array,uv:PackedVector2Array,tones:PackedColorArray,tex:Texture2D,joint:Transform2D)->bool:
+func append(points:PackedVector2Array,uv:PackedVector2Array,tones:PackedColorArray,tex:Texture2D,joint:Transform2D,triangles:PackedInt32Array=PackedInt32Array())->bool:
 	if _current.is_empty() or points.size()<3 or uv.size()!=points.size() or not tex:return false
 	var key=hash(uv)
-	if not _triangles.has(key):
+	if triangles.is_empty() and not _triangles.has(key):
 		var indices=Geometry2D.triangulate_polygon(points)
 		if indices.size()<3:return false
 		if _triangles.size()>288:_triangles.clear()
@@ -169,7 +169,7 @@ func append(points:PackedVector2Array,uv:PackedVector2Array,tones:PackedColorArr
 	pack[Mesh.ARRAY_TEX_UV]=uv
 	pack[Mesh.ARRAY_TEX_UV2]=shape
 	pack[Mesh.ARRAY_COLOR]=colors
-	pack[Mesh.ARRAY_INDEX]=_triangles[key]
+	pack[Mesh.ARRAY_INDEX]=_triangles[key] if triangles.is_empty() else triangles
 	_packets.append([pack,_material(_current,tex)])
 	_current.count+=1
 	polygons+=1

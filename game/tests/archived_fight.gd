@@ -18,9 +18,9 @@ func load_data(data:Dictionary)->bool:
 	s.tide_bursts=int(data.get("tide_bursts",0))
 	return Prior.restore(s)
 
-func _pay_postmark(major:int,amount:int,pure:bool):
+func _pay_postmark(major:int,amount:int,pure:bool,middle:int=-1):
 	Prior.marked(self)
-	super._pay_postmark(major,amount,pure)
+	super._pay_postmark(major,amount,pure,middle)
 
 # Published 0.6 action tapes depend on the old immediate stamp payout.
 func _bind_mark(major:int,amount:int):

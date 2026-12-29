@@ -81,22 +81,22 @@ func elite_moves():
 	var cases=[
 		[{"block":0},{"block":30}],
 		[{"combos":0},{"combos":1}],
-		[{"energy":0},{"energy":1}],
-		[{"played":3},{"played":2}],
+		[{"impacts":2,"energy":0},{"impacts":2,"energy":1}],
+		[{"played_colors":[1,2,0],"paid_sum":2},{"played_colors":[1,2],"paid_sum":2}],
 		[{"impacts":2},{"impacts":3}],
-		[{"last":1},{"last":2}],
+		[{"seen":[1,2],"last":1},{"seen":[1,2],"last":2}],
 		[{"played_colors":[1,2]},{"played_colors":[1,1]}],
 		[{"seen":[0,2]},{"seen":[0,1,2]}],
-		[{"played_colors":[0]},{"played_colors":[1]}],
-		[{"played":2},{"played":3}],
+		[{"played_colors":[0,1]},{"played_colors":[1,0]}],
+		[{"played_colors":[0,1]},{"played_colors":[0,1,2]}],
 		[{"art_used":false},{"art_used":true}],
-		[{"hand":["a"]},{"hand":["a","b"]}],
-		[{"stamps":[1]},{"stamps":[]}],
+		[{"played_colors":[0,1],"hand":["0_01"]},{"played_colors":[0,1],"hand":["0_01","0_02"]}],
+		[{"played_colors":[0,1,2],"stamps":[1]},{"played_colors":[0,1,2],"stamps":[]}],
 		[{"played_colors":[1,2]},{"played_colors":[2,0,1]}],
 		[{"combo_strike":false},{"combo_strike":true}],
-		[{"last":0},{"last":2}],
+		[{"seen":[0,2],"last":0},{"seen":[0,2],"last":2}],
 		[{"played_colors":[0,1,0]},{"played_colors":[0,1,2]}],
-		[{"last":0},{"last":2}],
+		[{"played_colors":[0,0]},{"played_colors":[0,2]}],
 	]
 	for i in cases.size():
 		var id=30+i
@@ -117,14 +117,14 @@ func elite_moves():
 				var added=(Foes.attack(s)-Foes.attack(baseline))*s.plan[1]
 				check(added==(6 if mode==0 else 0),"精英反制 "+str([id,team,mode,added]))
 				check(Foes.elite_force(s)*s.plan[1]==added,"精英意图与伤害不符")
-				check(not Trial.elite_opening(id).is_empty() and "伤" in Foes.hint(s,book),"精英预告不全")
+				check(not Trial.elite_opening(id).is_empty() and ("伤" in Foes.hint(s,book) or "打断整招" in Foes.hint(s,book)),"精英预告不全")
 				check("穿盾" not in Foes.hint(previous,book),"旧版平潮精英穿盾")
 				for level in range(1,6):
 					s.difficulty=level
 					var extra=6 if mode==0 else 0
 					check(Foes.elite_force(s)*s.plan[1]==extra,"精英额外伤害与拆招不符")
 				s.difficulty=1
-				check(("已加" in Foes.hint(s,book))==(mode==0),"精英首击描述错位")
+				check(("已加" in Foes.hint(s,book) or "可打断整招" in Foes.hint(s,book))==(mode==0),"精英首击描述错位 "+str(id))
 
 func postage():
 	# 同档只改变这轮送往台面的戳。用纯星排除盾、截击和击杀对追邮的干扰。
@@ -242,7 +242,7 @@ func keeper_moves():
 		if id==16:s.scales=1
 		var extra=Trial.exposure(s)
 		check(extra>0 and Trial.exposure(old)==0,"守门人旧版误用加攻 "+str(id))
-		check(Foes.attack(s)>0 and ("已加" in Foes.hint(s,book) or "星" in Foes.hint(s,book)),"额外伤害预告缺失 "+str(id))
+		check(Foes.attack(s)>0 and ("已加" in Foes.hint(s,book) or "星" in Foes.hint(s,book) or "打断" in Foes.hint(s,book)),"额外伤害预告缺失 "+str(id))
 		match id:
 			11:s.foe_block=0
 			12:s.seen=[1,2]
@@ -298,7 +298,8 @@ func opening_breaks():
 			var charge=14 if phase==1 else 18
 			check(Foes.attack(s)==Foes.attack(old)+charge,"first keeper charge "+str([id,phase]))
 			check(Trial.exposure(s)==14 and Trial.exposure(old)==0,"opening charge")
-			check("穿盾" not in f.view().intent and "已加%d伤"%charge in f.view().mechanic,"opening preview")
+			var forecast=f.view()
+			check("穿盾" not in forecast.intent and forecast.per_hit==Foes.attack(s) and "打断" in forecast.mechanic,"opening preview "+str([id,phase,forecast.mechanic]))
 			for state in [s,old]:
 				match id:
 					100:
@@ -363,8 +364,8 @@ func star_orders():
 						var hint=Foes.hint(s,book)
 						check("穿盾" not in hint,"逐星穿盾说明跨版")
 						if version==7:
-							check(("+%d攻"%floori(float(force)/hits)) in hint,"星伤与意图不符")
-							check(("清空打断" in hint)==(not song),"鲸歌误写成能清空打断")
+							check(("伤害增加%d点"%floori(float(force)/hits)) in hint,"星伤与意图不符")
+							check(("清空所有星可打断" in hint)==(not song),"鲸歌误写成能清空打断")
 							if id!=15:check("胃骨" not in hint and "星核" not in hint,"变体误报部位")
 				if id==15:
 					s.sides[1].hp=0
@@ -434,7 +435,7 @@ func star_boundaries():
 	for c in ["0_06","0_22"]:check(f.play(f.s.hand.find(c)),"捞灯后再留异色戳")
 	check(f.s.stars==0 and f.s.master.reward,"捞灯与异色戳未同时生效")
 	f.start(d,109,false,31)
-	check(f.s.stars==1 and f.mail(f.s.hand.find("0_02")) and f.s.stars==3,"寄走引路色未恢复威胁")
+	check(f.s.stars==1 and f.play(f.s.hand.find("0_02")) and f.s.stars==3,"打出最后的引路色未恢复威胁")
 	# No suitable draw and even an empty hand are legal. Take the hit.
 	v.start(3,1,711)
 	d=v.save_data()
@@ -527,7 +528,7 @@ func relic_offers():
 			var rolled=v.d.rng
 			v.d=saved.duplicate(true)
 			var pool=v._relic_pool("boss")
-			check(pool.size()==6 and pool==expected and v.d.rng==rolled,"守门人信物未在本组中洗牌")
+			check(pool.size()==4 and pool==expected and v.d.rng==rolled,"守门人信物未在本组中洗牌")
 			for id in pool:check(pool.count(id)==1 and Gifts.owner(id)==boss and id not in raw,"守门人信物越组")
 			v.d=saved.duplicate(true)
 			v._relic_page("boss")

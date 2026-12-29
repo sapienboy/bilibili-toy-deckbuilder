@@ -3,11 +3,12 @@ extends "res://tests/interaction_review.gd"
 ## use the live page, HUD and input dispatch. Desk never writes a profile.
 const SIZE=[Vector2i(1920,1080),Vector2i(2560,1440)]
 const Atlas=preload("res://scripts/atlas.gd")
+const Route=preload("res://scripts/passage_hud.gd")
 const TRIGGERS=[
-	[["出剑","回鞘"],["同色","三色截击"]],
-	[["开战","压舱"],["起锚炮","急救"]],
-	[["续梦","轮初"],["主动惊醒","到期"]],
-	[["猜中零费","首次猜费"],["猜错","连中"]]
+	[["燕返","燕返"],["纯色集戳","三色合印"]],
+	[["战斗开始","回澜炮"],["回澜炮","回澜炮每消耗"]],
+	[["拓梦","没有墨"],["拓梦","有墨"]],
+	[["原本零费","战斗开始"],["付费牌","原本零费"]]
 ]
 
 class ReadingDesk extends Desk:
@@ -16,7 +17,8 @@ class ReadingDesk extends Desk:
 		ink.clear()
 		super._draw()
 	func txt(r:Rect2,text:String,fs:float,color:Color,align:int=1,bold:bool=false):
-		ink[text]=[r,fs,color]
+		if not ink.has(text):ink[text]=[]
+		ink[text].append([r,fs,color])
 		super.txt(r,text,fs,color,align,bold)
 
 func _lesson(h:int,tier:int):
@@ -40,11 +42,15 @@ func _lesson(h:int,tier:int):
 
 func _line(text:String,area:Rect2,color:Color,min_size:int):
 	check(p.ink.has(text),"missing line "+text)
-	if not p.ink.has(text):return
-	var line=p.ink[text]
+	if not p.ink.has(text):return null
+	var matches=p.ink[text].filter(func(record):return area.encloses(record[0]))
+	check(matches.size()==1,"condition not unique in choice "+text)
+	if matches.is_empty():return null
+	var line=matches[0]
 	check(line[2]==color,"wrong emphasis "+text)
 	check(line[1]>=min_size and p._width(text,int(line[1]))<=line[0].size.x+1.,"unreadable line "+text)
 	check(area.encloses(line[0]),"outside choice "+text)
+	return line[0]
 
 func _verify(h:int,tier:int):
 	var options=p.v.info().options
@@ -59,17 +65,17 @@ func _verify(h:int,tier:int):
 		var opt=options[i]
 		check(opt.arg==i and opt.action=="voy_talent" and opt.enabled and opt.label==card.name and opt.desc==card.text,"talent identity")
 		check(card.text.split("，",true,1)[0].contains(TRIGGERS[h][tier-1][i]),"action comes first "+card.name)
-		_line(card.name,boxes[i],Atlas.INK,32)
+		_line(card.name,boxes[i],Route.dye(h),32)
 		var pieces=card.text.split("。",false)
-		check(pieces.size()==(2 if card.name=="小本生意" else 1),"condition count")
+		check(pieces.size()==1,"condition count")
 		for clause in pieces:
 			var pair=clause.split("，",true,1)
 			check(pair.size()==2 and not pair[0].is_empty(),"condition and effect "+clause)
 			if pair.size()!=2:continue
-			_line(pair[0],boxes[i],Atlas.SEAL,29)
-			_line(pair[1]+"。",boxes[i],Atlas.INK,28)
-			if p.ink.has(pair[0]) and p.ink.has(pair[1]+"。"):
-				check(not p.ink[pair[0]][0].intersects(p.ink[pair[1]+"。"][0]),"condition obscures outcome")
+			var trigger=_line(pair[0],boxes[i],Route.dye(h,4),29)
+			var reward=_line(pair[1]+"。",boxes[i],Atlas.CREAM,28)
+			if trigger!=null and reward!=null:
+				check(not trigger.intersects(reward),"condition obscures outcome")
 		for edge in [boxes[i].position+Vector2(15,15),boxes[i].end-Vector2(15,15)]:
 			var target=p.at(p.offset+edge*p.zoom)
 			check(target and target[1]=="choose" and target[2]==i,"wrong sheet at edge")

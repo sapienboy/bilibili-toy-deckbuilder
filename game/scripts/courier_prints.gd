@@ -149,7 +149,7 @@ static func apply(f,code:String,n:int,_suit:int)->bool:
 			if code=="bank_chip":s.future+=n
 			else:s.slow+=n
 		"show_top":
-			s.known_top=s.draw.back() if not s.draw.is_empty() else ""
+			if not f._probe:s.known_top=s.draw.back() if not s.draw.is_empty() else ""
 		"read_coin":
 			var attack=f.book.card(s.known_top).cost==0 if when(s,"shown") else f._rand(2)==0
 			if attack:f._strike(n)

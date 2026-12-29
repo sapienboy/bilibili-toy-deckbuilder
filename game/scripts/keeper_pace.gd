@@ -58,14 +58,14 @@ static func hint(s:Dictionary,normal:String)->String:
 	if not enabled(s):return normal
 	if sweep(s):
 		if Form.broken(s,2):return "金翎冠已破，刃羽只扫一次。"
-		return "刃羽连扫三次。击破金翎冠后只扫一次，少3伤。"
+		return "击破金翎冠后只攻击1次，伤害降低3点。"
 	if s.enemy==101 and s.phase==2 and s.plan[3]=="claw":
 		return "收手时至少留3张牌，三击减为一击。手里有%d张。"%s.hand.size()
 	if s.enemy==14 and not Form.broken(s,2):
 		if owed(s):return "补摆两次。恰好出3张减10攻，免第二击。折断时针也免第二击。已出%d张。"%s.played
 		if Form.broken(s,1):return normal+"错过刻度，下轮补摆。"
 	if s.enemy==12 and s.phase==1 and Form.broken(s,1) and not Form.broken(s,2):
-		return normal+"金翎冠还在，换幕后先扫三次。"
+		return normal+"金翎冠还在，下一管先用刃羽。"
 	return normal
 
 static func forecast(s:Dictionary,phase:int,step:int,move:Array,normal:String)->String:

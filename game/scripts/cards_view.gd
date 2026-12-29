@@ -211,7 +211,7 @@ func _imprint(p,r:Rect2,hero:int,kind:String,unit:float)->void:
 	var mid=r.get_center()-Vector2(0,r.size.y*.154)
 	var dye=Color(_stock.PRINT[hero])
 	if _flag!="":
-		var ink=Color("ffdd89") if _flag!="拓梦" else Color("ffd9fc")
+		var ink=Color("ffdd89") if _flag not in ["拓梦","照抄"] else Color("ffd9fc")
 		var lh=f*1.31
 		var gap=f*.3
 		p.txt(Rect2(mid-Vector2(2.48*f,lh*.5),Vector2(f*2.08,lh)),kind,f*.94,CREAM,1)
@@ -298,7 +298,10 @@ func paint(p, id: String, r: Rect2, selected: bool = false, dimmed: bool = false
 	if small:
 		_print_text(p,card.text,field.grow_individual(-4,-2,-4,-3),28.)
 	else:
-		_print_text(p,card.text,field.grow_individual(-inset*1.02,-unit*.031,-inset*1.02,-unit*.036),body_font)
+		# 186 × 249 的手牌沿用固定画框，给第四行留出上下各两点余量。
+		var fan=w/h>.735 and w/h<=.81
+		var pad=unit*(.018 if fan else .031)
+		_print_text(p,card.text,field.grow_individual(-inset*1.02,-pad,-inset*1.02,-pad-unit*.005),body_font)
 	var footer=Rect2(x,foot_top-1,w,foot_h)
 	_imprint(p,footer,hero,kind,unit)
 	var cost_r = minf(w*.121,h*.103)
@@ -306,7 +309,7 @@ func paint(p, id: String, r: Rect2, selected: bool = false, dimmed: bool = false
 	stamp(p,Vector2(r.end.x-cost_r*1.08,y+cost_r*1.082),cost_r,int(card.suit))
 	if _flag!="":
 		var pulse=.77+.21*sin(p.t*5.) if moving else 1.
-		var shine=Color("ffd77b") if _flag!="拓梦" else Color("efbeff")
+		var shine=Color("ffd77b") if _flag not in ["拓梦","照抄"] else Color("efbeff")
 		var top=Vector2(x+w*.5,body_top-1.)
 		for dir in [-1.,1.]:
 			var tip=top+Vector2(dir*w*.408,0.)

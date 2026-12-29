@@ -6,7 +6,14 @@ const BRASS=Color("e4b86b")
 const SLATE=Color("091624f6")
 const GREEN=Color("8ce5cb")
 const Post=preload("res://scripts/postmarks.gd")
+const Brief=preload("res://scripts/move_brief.gd")
+const Cloth=preload("res://scripts/guild_skin.gd")
 const Signs=preload("res://scripts/condition_icons.gd")
+static var _terms=preload("res://scripts/cards_terms.gd").new({
+	"易伤":"","虚弱":"","锁牌":"","锁住":"","着火":"","湿信":"","打断":"","护盾":"","反伤":"","反击":"",
+	"毒伤":"","援盾":"","力量":"","本战移除":"","刃牌":"","潮牌":"","星牌":"","同色":"","异色":"","末张":"",
+	"击破":"","生命":"","钟甲":"","余戳":"","合印":"","收尾":"","少抽":"","追击":"","触鳞":"","逆鳞":""
+})
 var signs=Signs.new()
 var pinned=""
 var pin_slot=-1
@@ -138,7 +145,14 @@ func _area(p,s,cells:Array,index:int,ability:bool,rack:bool=false)->Rect2:
 		if rack:
 			# Under the clasp and the resource line, clear of faces even when
 			# the boss reserves the top centre for breakable parts.
-			choices.append(Rect2(24,190,468,122))
+			choices.append(Rect2(24,157,460,120))
+			# 锁牌或着火图标占住左边时，优先贴着状态栏展开，避免跳到角色脚边。
+			var edge=24.
+			for entry in p.hits:
+				if entry[1]=="condition" and entry[0].position.x<495.:
+					edge=maxf(edge,entry[0].end.x+10.)
+			if edge<=246.:choices.append(Rect2(edge,155,420.,116.))
+			choices.append(Rect2(24.,202.,381.,111.))
 		if ability:
 			var left=clampf(cells[index].get_center().x-204,24,230)
 			choices.append(Rect2(left,392,422,120))
@@ -229,41 +243,56 @@ func _intent_spaces(p,cells:Array)->Array:
 
 # 常驻显示出招面板数值，点开再说明每段次数和伤害。
 static func strike_label(unit:Dictionary)->String:
-	var stamp=str(unit.intent)
-	var count=int(unit.get("hits",0))
-	var damage=int(unit.get("per_hit",0))
-	if count<=0 or damage<=0:return stamp
-	var raw=str(damage)+("×%d"%count if count>1 else "")
-	var label=("攻击%d次，每次"%count if count>1 else "")+"%d点伤害"%damage
-	# 同一种攻击只保留一种叫法。多单位的支援、伤害以外的尾注照留。
-	var suffix=stamp.get_slice(" "+raw,1) if " "+raw in stamp else ""
-	return ("攻击 · " if count==1 else "连击 · ")+label+suffix
+	return Brief.strike(unit)
+
+# 拆招和牌面使用同一份词表。点数独立着色，正文不拆出新的按钮。
+static func ink_line(p,r:Rect2,row:String,fs:int):
+	var marks=_terms.scan(row)
+	var base=Color("251e28")
+	var keyword=Color("a72b1b")
+	var number=Color("88301f")
+	var start=0
+	var spot=0
+	var last=-1
+	var tone=base
+	for i in row.length()+1:
+		var shade=base
+		if i<row.length():
+			if spot<marks.size() and i==marks[spot][0]:
+				last=marks[spot][1]
+				spot+=1
+			if i<last:shade=keyword
+			elif row[i] in "0123456789%":shade=number
+		if shade!=tone or i==row.length():
+			if i>start:
+				var x=p._width(row.left(start),fs)
+				p.txt(Rect2(r.position+Vector2(x,0),Vector2(r.size.x-x+1.,r.size.y)),row.substr(start,i-start),fs,tone,0)
+			tone=shade
+			start=i
 
 func _intent_layout(p,cells:Array,heading:String,stamp:String,copy:String)->Dictionary:
 	var gaps=_intent_spaces(p,cells)
 	var size=30 if p.portrait else clampi(ceili(12./maxf(.001,p.zoom)),22,30)
-	var anchor=Vector2(627,790) if p.portrait else Vector2(794,158)
+	var anchor=Vector2(627,790) if p.portrait else Vector2(820,177)
 	for fs in range(size,19,-1):
 		var name_width=p._width(heading,fs+1)+20.
 		var stamp_width=p._width(stamp,fs+1)+8.
-		var leading=roundf(fs*1.12)
+		var leading=roundf(fs*1.30)
 		var best={}
 		var nearest=INF
 		for gap in gaps:
 			if gap.position.y<0 and fs>28:continue
-			var natural=maxf(510.,maxf(name_width+stamp_width+50.,p._width(copy,fs)*.55+40.))
+			var longest=0.
+			for line in copy.split("\n"):longest=maxf(longest,p._width(line,fs))
+			var natural=maxf(398.,maxf(name_width+stamp_width+64.,longest+56.))
 			var width=minf(gap.size.x,minf(864.,ceilf(natural)))
-			var padding=10. if width<260 else 16.
+			var padding=12. if width<260 else 20.
 			var inside=width-2*padding
 			var split=name_width+stamp_width>inside
 			if maxf(name_width,stamp_width)>inside:continue
-			var rows=p.lines_for(copy,inside-3.,fs)
-			var title=(fs+5.)*(2. if split else 1.)
-			var tail=copy.rfind("。第")
-			if tail>=0:
-				var separated=p.lines_for(copy.left(tail+1),inside-3.,fs)+p.lines_for(copy.substr(tail+1),inside-3.,fs)
-				if title+18.+leading*separated.size()<=gap.size.y:rows=separated
-			var height=title+18.+leading*rows.size()
+			var rows=[] if copy=="" else p.lines_for(copy,inside-3.,fs)
+			var title=(fs+6.)*(2. if split else 1.)+14.
+			var height=title+(21. if rows else 2.)+leading*rows.size()
 			if height>gap.size.y:continue
 			var center=gap.get_center() if gap.position.y<0 else anchor
 			var origin=(center-Vector2(width,height)*.5).clamp(gap.position,gap.end-Vector2(width,height))
@@ -281,23 +310,30 @@ func _intent_note(p,s,cells:Array,index:int,heading:String,stamp:String,copy:Str
 		_bubble(p,_area(p,s,cells,index,false),heading,stamp,copy,ink,p.portrait)
 		return
 	var r=layout.r
-	var corner=12 if p.portrait else 9
-	p.box(Rect2(r.position+Vector2(0,4),r.size),Color("060d179a"),Color.TRANSPARENT,corner)
-	p.box(r,SLATE,Color(ink,.84),corner,1.6)
-	if not p.portrait:
-		preload("res://scripts/guild_skin.gd").cloth(p,r.grow(-3.),int(p.crew),Color(.75,.74,.78,.21))
+	var h=int(s.hero)
+	var rim=Color(Cloth.PALETTE[h][3])
+	var cap=Rect2(r.position,Vector2(r.size.x,layout.header))
+	p.box(Rect2(r.position+Vector2(0,4),r.size).grow(3),Color("100a12a9"),Color.TRANSPARENT,6)
+	p.box(r.grow(2.),Color("291923"),rim,4,1.6)
+	Cloth.cloth(p,cap,h,Color(.90,.87,.87,.90))
+	p.shade(cap,Color("0e0b19aa"),Color("1c121ec9"))
 	var x=r.position.x+layout.padding
-	var y=r.position.y+5.
 	var width=r.size.x-2*layout.padding
-	var head=layout.fs+5.
-	p.line(Vector2(x,y+4),Vector2(x,y+head-4),ink,3.2)
-	p.txt(Rect2(x+10,y,layout.name-10,head),heading,layout.fs+1,IVORY,0,true)
+	var head=layout.fs+6.
+	var y=r.position.y+7.
+	p.diamond(Vector2(x-8.,y+head*.5),3.8,rim)
+	p.txt(Rect2(x,y,layout.name,head),heading,layout.fs+1,IVORY,0,true)
 	var start=x if layout.split else x+layout.name
-	p.txt(Rect2(start,y+layout.header-head,x+width-start,head),stamp,layout.fs+1,ink,2,true)
-	y+=layout.header+2.
-	p.line(Vector2(x,y),Vector2(x+width,y),Color(ink,.32),1.25)
+	p.txt(Rect2(start,cap.end.y-head-7.,x+width-start,head),stamp,layout.fs+1,ink,2,true)
+	if layout.rows.is_empty():return
+	y=cap.end.y
+	var paper=Rect2(r.position.x,y,r.size.x,r.end.y-y)
+	p.paper(paper,2)
+	p.shade(paper,Color("fffbe299"),Color("faecd390"))
+	p.line(Vector2(paper.position.x,y),Vector2(r.end.x,y),rim,1.6)
+	y+=9.
 	for row in layout.rows:
-		p.txt(Rect2(x,y+3.,width,layout.leading),row,layout.fs,Color("e4e6d9"),0)
+		ink_line(p,Rect2(x,y,width,layout.leading),row,layout.fs)
 		y+=layout.leading
 
 func paint(p,s):
@@ -352,35 +388,5 @@ func paint(p,s):
 			if i not in range(s.targets.size()) or not s.targets[i].alive:return
 			unit=s.targets[i]
 		elif i!=0:return
-		# No prediction of player loss, only the move that the enemy chose.
-		var text=unit.trait
-		if text.is_empty():text=p.book.enemy(s.enemy).trait
-		var stamp=strike_label(unit)
-		var tint=BRASS if unit.kind=="part" else Color("ffb27a")
-		var subject=unit.name
-		var danger=s.get("threat",{}) if i==0 else {}
-		var answer=s.get("tactic",{}) if i==0 else {}
-		if not answer.is_empty():
-			var lines=[answer.effect]
-			if not danger.is_empty():
-				subject+=" · "+danger.label
-				if not danger.answered:lines.append(danger.effect)
-				elif not answer.met:lines.append("本轮已避开"+danger.label+"。")
-			if answer.met:tint=GREEN
-			lines.append(("已满足  " if answer.met else "应对  ")+answer.rule)
-			if answer.progress!="":lines.append(answer.progress)
-			if "\n第" in text:lines.append("第"+text.get_slice("\n第",1))
-			text="\n".join(lines)
-		elif not danger.is_empty():
-			subject+=" · "+danger.label
-			if danger.answered:
-				tint=GREEN
-				text+="\n已避开"+danger.label+"。"
-			else:
-				var rule=str(danger.counter)
-				var cost=danger.effect
-				if rule!="" and rule not in text:cost+="\n避免"+danger.label+"  "+rule
-				text=cost if text.is_empty() else text+"\n"+cost
-		if i==0 and not s.get("response",{}).is_empty():text+="\n"+s.response.title+" · "+s.response.rule
-		if s.get("fragile",0)>0 and unit.get("hits",0)>0 and unit.get("per_hit",0)>0:text+="\n上方伤害已计入易伤。"
-		_intent_note(p,s,cells,i,subject,stamp,text,tint)
+		var note=Brief.describe(p,s,unit,i)
+		_intent_note(p,s,cells,i,note.name,note.stamp,note.body,note.ink)

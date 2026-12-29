@@ -1011,12 +1011,12 @@ func _play(action,arg=-1):
 	var now=fight.view()
 	var index=selected
 	if filming and not fight.seal_cue.is_empty():now.seal_cue=fight.seal_cue.duplicate(true)
-	score.cue(self,before,now,action,index)
 	if now.phase>before.phase:update_music()
 	selected=-1
 	_until=t+(.14 if action=="play" else .38)
 	if _motion: board.feedback(before,now,action,t,index,contacts)
 	else:board.figures.still(before,now,t,action)
+	score.cue(self,before,now,action,index,maxf(0.,board.turn_ready-t) if _motion else 0.)
 	if action=="end":_until=maxf(t,board.turn_ready) if _motion else t
 	if now.outcome!="":
 		_battle_result=now.duplicate(true)

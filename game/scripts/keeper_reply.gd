@@ -1,4 +1,5 @@
 extends RefCounted
+const Life=preload("res://scripts/boss_life.gd")
 ## Phase two changes one decision. No hidden roll and no check of the deck's
 ## origin. The table, prediction, actual contact and handoff use the same test.
 const Form=preload("res://scripts/formation.gd")
@@ -6,12 +7,12 @@ const WAX=7
 const RETURN_FIRE=5
 const TITLES=["护盾","追击","锁牌","少抽","治疗","反击"]
 const HELP=[
-	"首张牌不是刃，出完主敌补%d盾。"%WAX,
-	"刃羽多扫一次。收手前最后两张异色，免去这次追击。",
-	"连出同色牌后，收手前若没集戳，下轮锁住最贵的一张牌。",
+	"首张若打出潮牌或星牌，敌人立即获得%d点护盾。"%WAX,
+	"最后两张牌花色不同，少受1次攻击。",
+	"本轮连出同色牌且没集戳，下轮锁住费用最高的1张牌。",
 	"出牌张数和上轮相同，下轮少抽1张。上轮出了%d张。",
-	"收手时少于2张实牌，主敌每留1星回6生命，最多回12。",
-	"每轮首次触鳞，出完这张牌立刻反击%d伤，护盾可挡。"%RETURN_FIRE]
+	"手牌少于2张（湿信不算），敌人每留1星恢复6点生命，最多12点。",
+	"本轮首次触鳞后，敌人立即反击，造成%d点伤害。"%RETURN_FIRE]
 const PART=["护门钳","金翎冠","青面具","时针","胃骨","龙珠"]
 
 static func family(s:Dictionary)->int:
@@ -31,7 +32,7 @@ static func active(s:Dictionary)->bool:
 			for i in range(1,s.played_colors.size()):
 				if s.played_colors[i]==s.played_colors[i-1]:return true
 		3:return s.played==s.last_attack.rhythm
-		4:return s.stars>0 and s.hand.size()-s.hand.count("wet")<2 and s.foe_hp<s.foe_max
+		4:return s.stars>0 and s.hand.size()-s.hand.count("wet")<2 and s.foe_hp<Life.ceiling_hp(s)
 		5:return not s.get("scorched",false)
 	return false
 
@@ -39,7 +40,7 @@ static func notice(s:Dictionary)->Dictionary:
 	var i=family(s)
 	if i<0:return {}
 	var body=HELP[i]%s.last_attack.rhythm if i==3 else HELP[i]
-	if s.enemy in range(11,17):body+="破"+PART[i]+"可免。"
+	if s.enemy in range(11,17) and not (i==1 and Form.broken(s,1)):body+="击破"+PART[i]+"可免。"
 	var trigger=active(s)
 	if not trigger and i in [0,5]:return {}
 	var tag=["首张用刃","末两张异色","集戳解锁","别再出%d张"%s.last_attack.get("rhythm",0),"留两张牌","首次触鳞反击"][i]
@@ -64,7 +65,7 @@ static func after_card(f,color:int,was:int)->String:
 
 static func recover(s:Dictionary)->int:
 	if family(s)!=4 or not active(s):return 0
-	return mini(mini(s.stars,2)*6,s.foe_max-s.foe_hp)
+	return mini(mini(s.stars,2)*6,Life.ceiling_hp(s)-s.foe_hp)
 
 static func valid(s:Dictionary)->bool:
 	var prior=s.last_attack

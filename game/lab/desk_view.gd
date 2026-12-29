@@ -115,7 +115,7 @@ func _overlay():
 			action_label="导入并替换"
 		"wipe":
 			title="全部恢复默认？"
-			body="将 %d 项改动恢复为 0.7.3 的数值。已经导出的文件和试航存档都会保留。"%model.changes.size()
+			body="将 %d 项改动恢复为 %s 的数值。已经导出的文件和试航存档都会保留。"%[model.changes.size(),Model.VERSION]
 			action_label="恢复默认"
 		"close_failed":
 			title="草稿没能保存"

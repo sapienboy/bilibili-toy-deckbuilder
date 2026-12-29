@@ -530,7 +530,7 @@ func _prop(p,key:String,at:Vector2,angle:float,size:float,k:float,projection:flo
 				<path d="M72 131Q63 83 71 52M71 139Q88 87 113 76" fill="none" stroke="#94edf1" stroke-width="2.6"/>
 				"""
 			"coin":body=Cases._coin()
-			"fish":body=preload("res://scripts/couriers.gd")._fish()
+			"fish":body=_fish()
 			"feather","letter":body=Hardware.plate(key)
 		var image=Image.new()
 		var svg='<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144" stroke-linecap="round" stroke-linejoin="round">'
@@ -592,3 +592,11 @@ func _ward(p,at:Vector2,t:float,c:Color,rupture:bool=false)->void:
 		p.line(a+offset,tip+offset,stroke,2.0)
 	if not rupture:p.draw_arc(at,reach*1.18,-1.25,1.25,28,stroke,4*k+1,true)
 	else:_particles(p,center,t,c,14,.92)
+
+static func _fish()->String:
+	return """
+	<path d="M7 70Q34 30 75 44L102 61 132 32 126 72 136 104 101 85Q52 125 7 70Z" fill="url(#honey)" stroke="#5b2516" stroke-width="4"/>
+	<path d="M21 56Q39 40 69 49Q50 55 55 73Q40 69 21 56ZM45 92Q66 76 60 100L84 89 86 105 96 82" fill="#d46f21"/>
+	<path d="M37 51Q53 70 37 89M73 59Q80 71 65 79M87 64Q99 74 80 81M108 73L126 48M111 74L124 94" fill="none" stroke="#883615" stroke-width="3"/>
+	<circle cx="27" cy="67" r="7" fill="#502316"/><circle cx="24" cy="65" r="2.8" fill="#fff9bd"/>
+	"""

@@ -1,6 +1,7 @@
 extends RefCounted
 ## The left leaf stays with the keeper. The right leaf uses the counter's
 ## ordinary inspect, relic_detail and choose actions. Only choose settles it.
+const Route=preload("res://scripts/passage_hud.gd")
 const PORTRAIT=Rect2(188,136,416,520)
 const STORY=Rect2(103,729,586,107)
 const LEAF=Rect2(67,113,1466,743)
@@ -18,18 +19,9 @@ const BONE=Color("fff0c8")
 static func _binding(p,kit):
 	var r=LEAF
 	var fold=Vector2(SEAM,r.position.y)
-	# Board, stacked leaves and the narrow gutter all follow the same paper.
-	var shadow=r.grow(14)
-	shadow.position.y+=8
-	p.draw_rect(shadow,Color("080b19b3"))
-	p.draw_rect(r.grow(13),Color("452117"))
-	p.draw_rect(r.grow(10),Color("9c5e32"),false,2.)
-	for k in [8,5,2]:
-		var leaf=r.grow(k)
-		p.draw_rect(leaf,Color("c69a66"))
-		p.draw_rect(leaf,Color("87633d"),false,1.5)
+	Route.frame(p,r.grow(17.),p.v.d.hero,true)
 	kit._paper(p,r,Color("f6e6bd"),.23)
-	p.draw_rect(r.grow(-10),Color("8b532659"),false,1.)
+	p.draw_rect(r.grow(-10),Color(Route.ACCENT[p.v.d.hero],.28),false,1.2)
 	for side in [-1,1]:
 		var left=SEAM-38. if side<0 else SEAM
 		var inside=Color("5a2d196b")
@@ -134,8 +126,8 @@ static func paint(counter,p,info:Dictionary):
 	var valid=chosen in range(info.options.size()) and info.options[chosen].get("enabled",true)
 	var caption="挑一件信物，带往下一程" if info.get("bequest",false) else "挑一件信物，带上船"
 	var cx=ROW.get_center().x
-	p.brush(Rect2(810,130,655,69),caption,41,JADE)
-	for side in [-1,1]:kit._small_mark(p,Vector2(cx+side*297,164),17,Color("914321"))
+	p.brush(Rect2(810,130,655,69),caption,41,Route.ACCENT[p.v.d.hero])
+	for side in [-1,1]:p.diamond(Vector2(cx+side*297,164),6.,Route.ACCENT[p.v.d.hero])
 	for i in info.options.size():_option(counter,p,info,i)
 	p.txt(Rect2(775,752,276,37),"点文字或按 1–3 选择",21,UMBER)
 	p.txt(Rect2(775,788,276,37),"点图标细看   回车确认",21,UMBER)

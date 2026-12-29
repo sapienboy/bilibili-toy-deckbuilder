@@ -9,8 +9,14 @@ func _print_page(page_name:String):
 func _cases():
 	vp.size=Vector2i(1920,1080)
 	p.size=vp.size
-	p.screen="run"
+	p.screen="crew"
 	p.modal=""
+	p.crew=3
+	p.difficulty=1
+	p._motion=false
+	await frame()
+	_print_page("courier")
+	p.screen="run"
 	p.crew=0
 	p.difficulty=1
 	p._motion=false
@@ -37,6 +43,9 @@ func _cases():
 	move(Vector2(2,2))
 	await frame("passage")
 	_print_page("passage")
+	p.v._event_page(2)
+	await frame()
+	_print_page("shore")
 	p.v.start(1,1,6200124)
 	p.crew=1
 	p.v.d.map_id=0
@@ -59,15 +68,27 @@ func _cases():
 	for enemy in notice.targets:
 		if enemy.per_hit>0 and enemy.hits>0:
 			check(p.words.has(preload("res://scripts/targeting.gd").strike_number(enemy)),"missing strike")
+	await setup(0,0)
+	p._motion=false
+	p.fight.start(p.v.d,0,false,8833)
+	p.fight.end_turn()
+	p.board.skip_intro(p.t)
+	await frame()
+	click("intent",0)
+	await frame("order")
+	check(p.words.has(p.intel.strike_label(p.fight.view())),"实际敌招不符")
+	_print_page("order")
+	p.intel.clear()
 	await setup(0,11)
 	p._motion=false
 	p.fight.start(p.v.d,11,false,8833)
-	p.fight.s.foe_hp=68
+	p.fight._damage(500,true,0)
 	p.fight.s.block=20
 	p.fight.end_turn()
 	await frame()
 	await frame("clock")
 	check(p.fight.view().response.title=="护盾","second form went missing")
+	_print_page("second-tide")
 	click("condition",preload("res://scripts/condition_icons.gd").ANSWER)
 	await frame("clock_rule")
 	check(p.words.has("敌方 · 护盾"),"second-form inspection")
@@ -83,7 +104,7 @@ func _cases():
 	p.v.d.relics=[48]
 	p.v.d.deck=["2_00","2_01","2_02","2_03","2_04","2_05","2_06","2_07","2_12","2_15"]
 	p.fight.start(p.v.d,11,false,8833)
-	p.fight.s.hand=["2_00","2_03","2_02","2_07","2_01"]
+	p.fight.s.hand=["2_01","2_03","2_02","2_07","2_00"]
 	p.fight.s.stamps=[1,2]
 	p.fight.s.resource=4
 	p.fight.s.draw=["2_04","2_05","2_06","2_12","2_15"]

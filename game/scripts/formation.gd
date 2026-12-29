@@ -5,20 +5,20 @@ const Tune=preload("res://scripts/tuning.gd")
 const Menagerie=preload("res://scripts/menagerie.gd")
 const Orders=preload("res://scripts/enemy_orders.gd")
 const PARTS=[
-	[["撞钟槌","禁钟鸣","破坏后所有钟鸣都会被打断。"],["护门钳","削钳击","破坏后每段钳击少3伤，钟甲少4。"]],
-	[["疾风翼","削俯冲","破坏后打断俯冲少需一种花色。"],["金翎冠","削刃羽","破坏后刃羽每段少3伤，突刺少4伤。"]],
-	[["红面具","免追击","打碎后，花色不对也不会招来追击。"],["青面具","免锁能","打碎后不再锁能，第二阶段只需对一色。"]],
-	[["钟摆","免过载","击断后，多出牌也不会让摆锤加攻。"],["时针","放宽刻度","折断后，差一张也减10攻，计入委托。"]],
+	[["撞钟槌","禁钟鸣","破坏后所有钟鸣都会被打断。"],["护门钳","削钳击","每次钳击少造成3点伤害，钟甲减少4点。"]],
+	[["疾风翼","削俯冲","打断俯冲所需的花色减少1种。"],["金翎冠","削刃羽","刃羽每次少造成3点伤害，突刺少造成4点。"]],
+	[["红面具","免追击","即使没按顺序出牌，操丝也不再增加伤害。"],["青面具","免锁能","操丝不再扣除下轮能量，第二管只需对上1种花色。"]],
+	[["钟摆","免过载","击断后，多出牌也不会让摆锤加攻。"],["时针","放宽刻度","比刻度多出或少出1张牌也算对准。"]],
 	[["星核","止蓄星","破坏时清空胃中星，之后至多留一颗。"],["胃骨","削鲸歌","破坏后鲸歌每段少3伤，胃中星只在吞星时每颗加2攻。"]],
-	[["逆鳞","宽免一张","破坏后每轮首次出禁色不触鳞，本轮立即生效。"],["龙珠","免潮甲","破坏后清空敌盾，不再起盾，触鳞只加3攻。"]]
+	[["逆鳞","宽免一张","破坏后每轮首次出禁色不触鳞，本轮立即生效。"],["龙珠","免潮甲","清空敌人的护盾，阻止它再起盾。每次触鳞只加3点伤害。"]]
 ]
 const TEAMS=[
-	["抱甲","领队存活时为它撑盾。击倒护卫，撤回尚存的援盾。","复仇","每少一名同伴多3伤，优先击倒它。"],
-	["双翼","领队在场时攻击两次。打出两色可少一次。","追风","双翼在场时多2伤。以星开场可打断。"],
-	["续线","单数轮为受伤最多的同伴回至多6血。连出同色可剪线。","伴舞","续线者在场时伤害翻倍。打出潮牌可止舞。"],
+	["抱甲","击败护卫，领队失去剩余的援盾。","复仇","每少1名同伴，伤害提高3点。"],
+	["双翼","领队在场时攻击两次。打出两色可少一次。","追风","双翼在场时多造成2点伤害。首张打出星牌可打断。"],
+	["续线","为受伤最多的同伴恢复至多6点生命。连出2张同色牌可打断。","伴舞","续线者在场时，伤害翻倍。打出潮牌可打断。"],
 	["换防","单轮守位，双轮攻位。守位撑盾，攻位出击。","换防","双轮守位，单轮攻位。守位撑盾，攻位出击。"],
-	["哀歌","每少一名同伴多3伤。打出星牌可平息悲鸣。","夺光","若留下残戳，行动后鼓舞存活的领队永久加1攻。"],
-	["引焰","与同伴在场时蓄焰，打出指定花色可打断。","接焰","引焰者在场且未被打断时，追加第二段攻击。"]
+	["哀歌","每少1名同伴多造成3点伤害。打出星牌可免去加伤。","夺光","敌人行动时若还有邮戳，领队获得1点力量。"],
+	["引焰","与同伴在场时蓄焰，打出指定花色可打断。","接焰","引焰者在场且未被打断时，额外攻击1次。"]
 ]
 
 static func lineup(zone:int,leader:int,elite:bool)->Array:
@@ -283,7 +283,7 @@ static func support(s:Dictionary,i:int)->Dictionary:
 			var lit=hp(s,1)>0 and target_color not in s.seen
 			if i==1 and not alone:
 				kind="pulse"
-				hint="本轮打出%s牌可打断引焰，接焰者也将少一击。"%Orders.SUITS[target_color]
+				hint="打出%s牌，打断引焰。接焰者也少攻击1次。"%Orders.SUITS[target_color]
 				if not lit:n=0
 			elif i==2:
 				if lit:hits=2
@@ -299,7 +299,11 @@ static func support(s:Dictionary,i:int)->Dictionary:
 		if n==0:phrase="已打断"
 		elif phrase.is_empty():phrase=name+" "+strike
 		else:phrase+=" · "+strike
-	return {"per_hit":n,"hits":hits,"attack_kind":kind,"intent":phrase,"trait":hint,"heal":heal,"recipient":who}
+	return {"per_hit":n,"hits":hits,"attack_kind":kind,"intent":phrase,"trait":hint,"heal":heal,"recipient":who,
+		"move_name":name,"cover":s.ward if guarded else 0,
+		"restored":mini(heal,cap(s,who)-hp(s,who)) if who>=0 else 0,
+		"rally":z==4 and i==2 and s.foe_hp>0 and not s.stamps.is_empty(),
+		"spent_marks":z==4 and i==2 and s.foe_hp>0 and s.stamps.is_empty()}
 
 static func resolve(f,i:int,shown:Dictionary={})->Dictionary:
 	var s=f.s
@@ -328,19 +332,21 @@ static func describe(s:Dictionary,book,main:Dictionary,shown:Dictionary={})->Arr
 	var result=[{"id":s.enemy,"name":first.name,"kind":"main","hp":s.foe_hp,
 		"max_hp":s.foe_max,"block":s.foe_block,"trait":main.mechanic,"alive":s.foe_hp>0,
 		"intent":main.intent if s.foe_hp>0 else "已击倒","attack_kind":main.attack_kind,
-		"hits":main.hits if s.foe_hp>0 else 0,"per_hit":main.per_hit}]
+		"hits":main.hits if s.foe_hp>0 else 0,"per_hit":main.per_hit,"move_name":main.get("move_name","")}]
 	for i in range(1,s.sides.size()+1):
 		var slot=s.sides[i-1]
 		var item={"id":slot.id,"name":title(s,book,i),"hp":slot.hp,"max_hp":slot.max_hp,
 			"block":slot.block,"kind":"ally" if squad(s) else "part","alive":slot.hp>0}
 		if squad(s):
 			item.merge(shown[i] if shown.has(i) else support(s,i))
+			if item.get("recipient",-1)>=0:item.patient=title(s,book,item.recipient)
+			if item.get("cover",0)>0 or item.get("rally",false):item.leader=first.name
 		else:
 			var details=PARTS[s.enemy-11][i-1]
 			var line=details[2]
 			if Orders.current(s):
-				if s.enemy==12 and i==1:line+="断翼后若金翎冠还在，换幕后先扫三次。"
-				if s.enemy==12 and i==2:line+="破冠可把断翼后的三扫减为一次。"
+				if s.enemy==12 and i==1:line+="断翼后若金翎冠还在，下一管先用刃羽。"
+				if s.enemy==12 and i==2:line+="断翼后的扫击只剩1次。"
 				if s.enemy==14 and i==1:line+="时针还在时，错过刻度下轮会补摆。"
 				if s.enemy==14 and i==2:line+="折断即免补摆的第二击。"
 			item.merge({"trait":line,"intent":details[1] if slot.hp>0 else "已破坏",

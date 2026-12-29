@@ -204,6 +204,7 @@ func plan(p,s:Dictionary,master:Rect2,boss:bool,elite:bool,former:bool):
 	hover=-1
 	focus=-1
 	var items=s.get("targets",[])
+	if s.get("life_bar",{}).get("down",false):items=[]
 	parts=items.size()>1 and boss and items[1].get("kind","")=="part"
 	group=items.size()>1 and not parts
 	if parts:_weak_points(p,s,items.slice(0,3),master,former)
@@ -336,6 +337,7 @@ static func strike_number(unit:Dictionary)->String:
 
 static func order_word(unit:Dictionary,_pattern:String)->String:
 	var order=str(unit.get("intent",""))
+	if order=="倒地":return "倒地"
 	if "打断" in order or "失效" in order or "线断" in order:return "打断"
 	if "待续线" in order:return "待命"
 	if unit.get("heal",0)>0:return "治疗" if unit.get("recipient",-1)>=0 else "待命"
@@ -351,6 +353,7 @@ static func _guarding(target:Dictionary)->bool:
 
 func _kind(target:Dictionary)->int:
 	var order=str(target.get("intent",""))
+	if order=="倒地":return 4
 	if "打断" in order or "失效" in order or "线断" in order:return 4
 	if "待续线" in order:return 2
 	if int(target.get("heal",0))>0 and target.get("recipient",-1)>=0:return 3
@@ -425,32 +428,27 @@ func _intent_button(p,node:Dictionary):
 		Hud.Case._face(p,art,0,bind,Color(.96,.86,.81,.66),Rect2(.31,.12,.39,.72))
 		p.line(top+edge*Vector2(.17,.515),top+edge*Vector2(.83,.515),Color(GOLD,.72),1.5)
 	var number=strike_number(unit)
+	if unit.get("restored",0)>0:number="+%d"%unit.restored
+	elif number=="" and unit.get("cover",0)>0:number=str(unit.cover)
 	if not number.is_empty():
 		var stripe=Rect2(art.position+art.size*Vector2(.13,.11),art.size*Vector2(.74,.395))
 		p.txt(stripe,number,size*.355,Color("fff3d5"),1,true)
 	var name=Rect2(art.position+art.size*Vector2(.12,.523),art.size*Vector2(.76,.32))
 	p.txt(name,word,size*.30,CREAM,1,true)
 	var danger=unit.get("threat",{})
-	if not danger.is_empty():_warning(p,art,danger)
+	# 附效解除时只在名称旁标注。绿勾压在攻击牌上会让人误以为整招已停。
+	if not danger.is_empty() and not danger.answered:_warning(p,art)
 
-# A little enamel pin next to the announced move. The open notch becomes
-# a check when this hand can end without suffering the extra effect.
-func _warning(p,art:Rect2,danger:Dictionary):
-	var r=clampf(art.size.x*.193,8.,14.)
+func _warning(p,art:Rect2):
+	var r=clampf(art.size.x*.163,7.,12.)
 	var c=art.position+art.size*Vector2(.932,.116)
-	var safe=danger.answered
-	var rim=Color("81ebbd") if safe else Color("ffcb7c")
 	p.dot(c+Vector2(.7,1.8),r+1.4,Color("110e1ab7"))
-	p.dot(c,r+.85,rim)
-	p.dot(c,r-.9,Color("0e3a3c") if safe else Color("751d14"))
+	p.dot(c,r+.85,Color("ffcb7c"))
+	p.dot(c,r-.9,Color("751d14"))
 	var k=r*.62
 	var link=maxf(1.65,r*.21)
-	if safe:
-		p.line(c+Vector2(-k*.86,0.),c+Vector2(-k*.18,k*.67),rim,link)
-		p.line(c+Vector2(-k*.18,k*.67),c+Vector2(k,-k*.66),rim,link)
-	else:
-		p.line(c-Vector2(0,k*.93),c+Vector2(0,k*.25),CREAM,link)
-		p.dot(c+Vector2(0,k*.83),link*.63,CREAM)
+	p.line(c-Vector2(0,k*.93),c+Vector2(0,k*.25),CREAM,link)
+	p.dot(c+Vector2(0,k*.83),link*.63,CREAM)
 
 func _name_tag(p,s:Dictionary,node:Dictionary):
 	var r=node.plate
@@ -467,8 +465,11 @@ func _name_tag(p,s:Dictionary,node:Dictionary):
 	var right=b.x-(22 if group and node.live else 0)
 	Hud.nameplate(p,Rect2(a+Vector2(1.,1.),Vector2(right-a.x-1.,h-1.)),s.hero,true,strength>0,true)
 	var title=str(data.get("name",""))
-	if group and node.live and not data.get("threat",{}).is_empty():
-		title+=" · "+("已解" if data.threat.answered else data.threat.label)
+	if group and node.live:
+		var tag=data.get("move_name","")
+		if not data.get("threat",{}).is_empty():tag=("免" if data.threat.answered else "")+data.threat.label
+		if s.get("ink_stop",-1)==node.i:tag="墨先结算"
+		if tag!="" and tag!=title:title+=" · "+tag
 	var hp=maxi(0,int(data.get("hp",0)))
 	var cap=maxi(1,int(data.get("max_hp",1)))
 	var guard=int(data.get("block",0))
@@ -546,6 +547,13 @@ func _caption(node:Dictionary,pending:Dictionary)->Dictionary:
 	return result
 
 func paint(p,s:Dictionary,master:Rect2,pending:Dictionary={}):
+	if s.get("bowed",false):
+		var main=slots[0]
+		main.record={"intent":"倒地","hits":0,"per_hit":0,"alive":true}
+		main.order_word="倒地"
+		_intent_button(p,main)
+		if main.intent_rect.has_area():p.hit(main.intent_rect,"intent",0)
+		return
 	if not group and not parts:
 		if slots.size()==1:
 			slots[0].aim=master.get_center()

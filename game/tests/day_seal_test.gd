@@ -22,7 +22,7 @@ func restore(f):
 	check(c.s==f.s and c.view()==f.view(),"load changed seal or next draw")
 	return c
 
-func begin(phase:int,hand:Array=["3_00","3_01","3_00","3_02","3_01"]):
+func begin(phase:int,hand:Array=["3_00","3_23","3_00","3_02","3_23"]):
 	var f=Fight.new()
 	var cfg={"hero":3,"rules":7,"difficulty":5,"chapter":4,"map_id":6,"wins":13,"hp":72,"max_hp":72,"path":[2,1,0],"relics":[],"deck":hand}
 	f.start(cfg,Seal.ID,false,18042)
@@ -31,7 +31,7 @@ func begin(phase:int,hand:Array=["3_00","3_01","3_00","3_02","3_01"]):
 	f.s.plan=Seal.plan(phase,1)
 	f.s.foe_block=f.s.plan[2]
 	check(f.s.energy==4 and f.s.energy_capacity==4,"public route bonus pays exactly once")
-	check(not f.view().can_mail and f.view().last_battle and not f.mail(0),"no mail after the last destination")
+	check(not f.view().has("can_mail") and not f.has_method("mail"),"no retired battle mail")
 	check(f.view().targets.is_empty() and not f.aim(1),"there are no false targets on the seal")
 	return f
 
@@ -71,24 +71,24 @@ func first():
 func second():
 	var a=begin(2)
 	var b=restore(a)
-	for id in ["3_00","3_01","3_00"]:play(a,id)
-	for id in ["3_01","3_00","3_00"]:play(b,id)
+	for id in ["3_00","3_23","3_00"]:play(a,id)
+	for id in ["3_23","3_00","3_00"]:play(b,id)
 	check(a.view().per_hit==9 and b.view().per_hit==28,"identical hand, different closing order")
 	check(a.s.energy==b.s.energy and a.s.hand==b.s.hand,"two lines spend the same")
 	var c=restore(a)
 	play(c,"3_02")
 	check(c.view().per_hit==9,"third change keeps the thread")
-	play(c,"3_01")
+	play(c,"3_23")
 	check(c.view().per_hit==9,"non-repeating tail")
 	check(not Seal.solved(b.s) and Seal.solved(a.s),"ink tracks card order")
 	check(resolve(a).loss<resolve(b).loss,"a good close reduces both strokes")
-	var pure=begin(2,["3_00","3_00","3_00","3_01","3_01"])
+	var pure=begin(2,["3_00","3_00","3_00","3_23","3_23"])
 	for i in 3:play(pure,"3_00")
-	play(pure,"3_01")
-	play(pure,"3_01")
+	play(pure,"3_23")
+	play(pure,"3_23")
 	check(pure.view().pure_stamp and pure.view().per_hit==9,"pure stamp is a second answer for a single colour deck")
-	var tail=begin(2,["3_00","3_00","3_00","3_01","3_02"])
-	for id in ["3_00","3_01","3_00"]:play(tail,id)
+	var tail=begin(2,["3_00","3_00","3_00","3_23","3_02"])
+	for id in ["3_00","3_23","3_00"]:play(tail,id)
 	check(tail.view().mechanic_progress.met,"wash off ink")
 	play(tail,"3_00")
 	check(not tail.view().mechanic_progress.met and tail.view().per_hit==28,"last same colour brings the ink back")
@@ -97,9 +97,9 @@ func third():
 	var f=begin(3)
 	check(f.view().hits==1 and f.view().kept_suits.size()==3,"full hand gives one strike")
 	var other=restore(f)
-	play(f,"3_01")
+	play(f,"3_23")
 	check(f.view().hits==1,"a duplicate can safely be played")
-	play(f,"3_01")
+	play(f,"3_23")
 	check(f.view().hits==2 and 1 not in f.view().kept_suits,"last tide colour increases strike count")
 	play(f,"3_00")
 	play(f,"3_00")
@@ -122,6 +122,7 @@ func borders():
 		f.s.foe_hp=hp+1
 		check(not f.view().phase_warning,"transition not yet reached")
 		f.s.foe_hp=hp
+		f._previews.clear()
 		var w=f.view()
 		check(w.phase_warning and Seal.STEPS[phase] in w.next_intent,"correct next impression")
 		resolve(f)
@@ -141,12 +142,12 @@ func closing():
 			d.letters=["守灯","放海","归岸"]
 			d.light=true
 			d.seen_events=[16]
-			d.mail_count=3
+			d.upgrades=3
 			d.talent=0
 			d.awakening=1
 			var f=Fight.new()
 			f.start(d,16,false,512)
-			check(f.view().can_mail==(rank==5) and f.view().last_battle==(rank<5),"mail to last encounter matches difficulty")
+			check(not f.view().has("can_mail") and not f.has_method("mail"),"no carry-over mail in any rank")
 			v._ending(true)
 			check(not Registry.completed(d),"no early letterbox")
 			if rank!=5:continue
@@ -169,7 +170,7 @@ func closing():
 			check(v.finish_battle({"hp":13,"enemy":112,"outcome":"win"}),"resolve a test victory")
 			check(d.stage=="choice" and not Registry.completed(d) and d.page.step==3,"wait until the receipt is read")
 			check(v.act("voy_last_open",0) and Trial.clear(record,d) and Registry.completed(d),"old clues and final keeper")
-			d.mail_count=2
+			d.upgrades=2
 			check(not Registry.completed(d),"ordinary route still available without all clues")
 
 func _init():

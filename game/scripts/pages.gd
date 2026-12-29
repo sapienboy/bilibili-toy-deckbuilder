@@ -211,9 +211,6 @@ func _letter(p,r):
 		var xx=x+31+i*(w-62)
 		p.line(Vector2(xx,y+22),Vector2(xx,y+h-22),Color("9851323f"),1)
 
-func _identity(p,pt,r,hero):
-	preload("res://scripts/couriers.gd").identity(p,pt,r,hero)
-
 func crew_page(p):
 	preload("res://scripts/couriers.gd").crew(self,p)
 

@@ -74,9 +74,9 @@ func _seconds(n:int)->float:
 	return 1234.125+n*.5
 
 func _reference()->bool:
-	var scene=Bookmark.start()
+	var scene=Bookmark.start(true)
 	if not check(not scene.is_empty(),"missing dragon itinerary"):return false
-	keys=">"+Bookmark.TRACE+"aaaa.aaa"
+	keys=">"+Bookmark.TRACE+"aaaa.aaaa.aaa"
 	for n in 19:
 		if n>0 and not check(Bookmark.move(scene.fight,keys[n-1]),"reference move "+str(n)):return false
 		expected[n]={"voyage":scene.voyage.save_data(),"fight":scene.fight.save_data(),"seconds":_seconds(n)}
@@ -146,7 +146,7 @@ func _writer():
 	check(not app._can_continue,"clean start")
 	app._record.rank_clears={"3":3} # A fourth-rank profile for the K archive.
 	app.save_settings()
-	var scene=Bookmark.start()
+	var scene=Bookmark.start(true)
 	app.screen="run"
 	app.v=scene.voyage
 	app.fight=scene.fight

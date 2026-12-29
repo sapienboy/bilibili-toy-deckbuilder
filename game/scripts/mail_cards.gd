@@ -127,7 +127,7 @@ static func build(current:bool=true) -> Dictionary:
 	return collection
 
 static func _face_text(_id:String,_fx:Array,desc:PackedStringArray,_current:bool)->String:
-	return "。".join(desc).replace("造成墨值1倍的伤害","按墨量追加伤害").replace("另造成棘值1倍的伤害","按棘值追加伤害").replace("另获棘值1倍的护盾","获得等同棘值的护盾")+"。"
+	return "。".join(desc).replace("留手效果1次","留手效果").replace("造成墨值1倍的伤害","按墨量追加伤害").replace("另造成棘值1倍的伤害","按棘值追加伤害").replace("另获棘值1倍的护盾","获得等同棘值的护盾")+"。"
 
 static func _value(value: String, plus: bool) -> int:
 	var values = value.split(":")

@@ -134,10 +134,17 @@ func flow():
 		await shot()
 		check(game.selected==0,"child control uses wrong offset")
 		await press(KEY_ENTER)
-	check(f.s.foe_hp==120 and f.s.energy==3,"mismatched strike")
+	check(f.s.foe_hp==131 and f.s.energy==3,"首张刃牌不触发朱砂印")
 	await shot("first")
 	await press(KEY_F7)
 	check(game.fight.s==before,"trial rerolled")
+	var retry=game.fight
+	game._motion=false
+	game.board.skip_intro(game.t)
+	game._until=0.
+	var guard=retry.s.hand.find("0_01")
+	check(guard>=0 and retry.play(guard) and retry.play(0),"试战先潮后刃")
+	check(retry.s.foe_hp==120 and retry.s.energy==2,"朱砂印只追加一次")
 	await click("desk")
 	check(not app._in_scene() and app.model.document()==copy,"roundtrip values")
 	await click("sail")

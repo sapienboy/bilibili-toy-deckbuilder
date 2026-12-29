@@ -271,7 +271,7 @@ func _sword_page():
 			f.s.hand[0]=id
 			var e=_act(f,"play",0)
 			check(e.posture==words[i],"wrong sword posture "+id)
-			var expected=hits[i]+int(plus=="+" and i in [5,9,11])
+			var expected=hits[i]+int(plus=="+" and i in [5,9])
 			check(f.s.impacts==expected and e.attack==(expected>0),"weapon disagrees with card "+id+" "+str(f.s.impacts))
 			var current=f.view()
 			var slots=board._character_positions(self,0,false,false,current)
@@ -364,6 +364,7 @@ func _reach():
 		t=START
 	var watch=_start(1,0)
 	watch.s.hand[0]="1_02"
+	watch.s.cargo=2
 	var lamp=_act(watch,"play",0)
 	t=START+Score.FIRST*.72
 	var scene=watch.view()

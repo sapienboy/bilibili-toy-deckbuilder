@@ -59,6 +59,13 @@ func paint(p,brush,r:Rect2,ground:float,frame:Dictionary,id:int,region:int,hero:
 	else:
 		feet=SECOND[id] if phase>1 and SECOND.has(id) else SOLES.get(id,[])
 	var center=Vector2(r.get_center().x,ground)
+	if frame.has("resting"):
+		var u=frame.resting
+		var mass=frame.mass_center
+		brush._shadow(p,mass,Vector2(width*(.49+.08*u),width*(.068+.038*u)),Color("14101c"),.35+.18*u)
+		brush._shadow(p,mass,Vector2(width*.39,width*.042),Color("0a0815"),.35+.28*u)
+		brush._shadow(p,frame.impact_on_deck,Vector2(width*.16,width*.019),Color("060614"),.60*u)
+		return
 	var hd=p.get("hd")
 	var sky=light
 	wet=0.

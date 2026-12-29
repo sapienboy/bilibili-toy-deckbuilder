@@ -7,8 +7,8 @@ const STOCK=["0_00","0_01","0_02","0_03","0_04","0_05","0_09","0_11","0_14","0_2
 # Hand (also magnified), deck, archive, shop, reward, upgrade/remove,
 # crew, exchange, receipt and comparison. Capture the real paper fields
 # instead of copying the ribbon and footer calculations into the test.
-const PAPERS=[Vector2(186,249),Vector2(186,254),Vector2(228,359),Vector2(266,382),
-	Vector2(304,431),Vector2(171,240),Vector2(244,342),Vector2(254,359),
+const PAPERS=[Vector2(186,249),Vector2(186,254),Vector2(228,359),Vector2(292,413),
+	Vector2(322,455),Vector2(171,240),Vector2(244,342),Vector2(254,359),
 	Vector2(196,278),Vector2(201,275),Vector2(305*.685,305),Vector2(365,514)]
 
 class PrintCheck extends "res://scripts/cards_view.gd":
@@ -55,7 +55,7 @@ class ChangedFaces extends "res://scripts/canvas.gd":
 		if probe:
 			for sheet in PAPERS:
 				# One short and one long real card exercise both body sizes.
-				for id in ["3_68","0_01"]:
+				for id in ["1_31","0_01"]:
 					cards.paint(self,id,Rect2(Vector2(16,16),sheet))
 			return
 		if paired:
@@ -233,7 +233,6 @@ func checkout(kind:String):
 	check(p.v.act(routes[0].action,routes[0].arg),"missing chart for checkout round trip")
 	# Keep the same second leaf while filtering an upgraded copy from leaf one.
 	p.v.d.deck.insert(0,"0_07+")
-	p.v.d.mail_id="0_47"
 	p.v._make_shop()
 	p.v.d.stock[2].kind=kind
 	p.v._shop_page()
@@ -384,20 +383,10 @@ func look_at_hand():
 		if h==0:
 			key(KEY_2)
 			await frame()
-			click("mail")
-			await frame("mail_power")
-			check(p.modal=="send" and p.words.has("不盖戳，能力不生效"),"mailed power warning missing")
+			check(pos("mail").x<0 and pos("confirm_mail").x<0,"retired controls exposed")
 			key(KEY_ESCAPE)
 			await frame()
-			check(p.fight.save_data()==before,"mail review changed play")
-			click("mail")
-			await frame()
-			click("confirm_mail")
-			await frame("mail_flight",.07)
-			check(not p.board.sheets._out.is_empty() and not terms.last_box.has_area(),"mailed sheet kept a popup")
-			await frame()
-			check(p.fight.s.sent==before.hand[1] and p.fight.s.energy==before.energy-1,"wrong mail cost")
-			check(p.fight.s.stamps==before.stamps and p.fight.view().powers.is_empty(),"mailed power became active")
+			check(p.fight.save_data()==before and not p.fight.s.has("sent"),"review changed combat")
 		if h==2:
 			key(KEY_2)
 			await frame()
@@ -455,10 +444,10 @@ func all_prints():
 	print(prefix," notes ",count,", printed ",p.print_type,", most ",most,", tallest ",crowded," ",tallest," / 522, hand width ",widest)
 
 func upgrade_notes():
-	for pair in [[1,"舱"],[3,"筹"]]:
+	for pair in [[1,"舱","1_54"],[3,"穿盾","3_00"]]:
 		var hero=pair[0]
 		var word=pair[1]
-		var base="%d_54"%hero
+		var base=pair[2]
 		reset_counter()
 		p.crew=hero
 		p.v.start(hero,1,3181)
@@ -545,7 +534,7 @@ func _headings(terms):
 func crowded_hand():
 	# This fixture varies one seat in an existing ten-card test hand.
 	# It only inspects paper, never plays a card or modifies a profile.
-	for item in [[3,0,"3_36","响铃"],[2,9,"2_47+","下轮收回本牌"],[3,4,"3_30+","留到轮末"]]:
+	for item in [[3,0,"3_36","响铃"],[1,9,"1_30+","下轮收回本牌"],[2,4,"2_06+","留到轮末"]]:
 		var seat=item[1]
 		var id=item[2]
 		var focus=item[3]
@@ -577,7 +566,7 @@ func crowded_hand():
 		await frame()
 		var finger=pos("hand",seat)
 		button(finger,true,true)
-		await frame("held_return" if id=="2_47+" else "",.42)
+		await frame("held_return" if id=="1_30+" else "",.42)
 		check(p._reading_card and terms.last_terms==terms.words(p.book.card(id)),"long press "+id)
 		_headings(terms)
 		button(finger,false,true)
@@ -590,7 +579,7 @@ func revised_faces():
 	for h in 4:
 		for id in p.book.collection_ids(h):
 			var raw=p.book.card(id).text
-			if not ["本轮押中","本轮押错","本轮响铃后","每羽使下次牌击","不高于半血"].any(func(key):return key in raw):continue
+			if not ["收回刃牌","折返","压舱","卸下","留手","照抄","置顶","响铃","筹"].any(func(key):return key in raw):continue
 			revisions.append_array([id,id+"+"])
 	check(not revisions.is_empty(),"no changed cards")
 	vp.add_child(sheet)

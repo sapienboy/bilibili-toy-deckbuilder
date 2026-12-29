@@ -312,6 +312,7 @@ func _enemy(notes:Array,old:Dictionary,now:Dictionary,hero:int,boss:bool) -> flo
 		_beat(notes,.07,"ink",-6.8,.94,_seat(hit.get("ink_target",0)),Priority.CONTACT)
 		# 墨潮击倒护卫并不会取消其余敌人的行动。
 		if hit.get("ink_kill",false) and acts.is_empty():return .07
+	if hit.get("fell",false) and acts.is_empty():return .07 if ink>0 else 0.
 	if acts.is_empty():acts=[hit]
 	var cut=old.get("cut",0)
 	var cover={"guard":cut+old.block,"cut":cut}
@@ -611,12 +612,15 @@ func transition(p,kind:String,hero:int):
 	_transitioned=kind
 	_arrange(p,_pages(kind,hero))
 
-func cue(p,old_view:Dictionary,new_view:Dictionary,action:String,index:int=-1):
+func cue(p,old_view:Dictionary,new_view:Dictionary,action:String,index:int=-1,reveal_after:float=0.):
 	if old_view.is_empty() or new_view.is_empty() or not _enter(p):return
 	if p.v.d.get("stage","")!="battle":return
 	_aim=new_view.get("target",0)
 	var notes=_notes(p,old_view,new_view,action,index)
 	if notes.is_empty():return
+	if reveal_after>0. and new_view.get("phase",1)>old_view.get("phase",1):
+		for note in notes:
+			if note.priority==Priority.FEATURE:note.at=maxf(note.at,reveal_after+.035)
 	_reward={}
 	if new_view.get("outcome","")=="win":
 		_reward={"boss":p.book.is_boss(old_view.enemy),"run":_run_id(p,old_view.hero),"deadline":_now_ms()+4000}

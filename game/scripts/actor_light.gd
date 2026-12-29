@@ -175,6 +175,15 @@ func draw_polygon(points:PackedVector2Array,colours:PackedColorArray,uv:PackedVe
 	if _body_pass==null or not _body_pass.append(points,uv,values,tex,_joint):
 		_canvas.draw_polygon(points,values,uv,tex)
 
+func posed_mesh(points:PackedVector2Array,indices:PackedInt32Array,uv:PackedVector2Array,tex:Texture2D,tone:Color):
+	var colors=PackedColorArray()
+	for vertex in points:
+		var local=(vertex-_bounds.position)/_bounds.size
+		var shade=_outer.lerp(_upper,clampf(1.-local.x,0.,1.)).lerp(_lower,clampf(local.y*.8,0.,1.))
+		colors.append(tone*shade)
+	if _body_pass!=null and _body_pass.append(points,uv,colors,tex,_joint,indices):return
+	RenderingServer.canvas_item_add_triangle_array(_canvas.get_canvas_item(),indices,points,colors,uv,PackedInt32Array(),PackedFloat32Array(),tex.get_rid())
+
 func _open(p,r:Rect2,left:bool,map_id:int,around_art:Transform2D,hit:float,cast:float):
 	_canvas=p
 	_bounds=r
@@ -477,13 +486,21 @@ func enemy(p,s:Dictionary,poses:Dictionary,map_id:int,director,boss:bool,elite:b
 	_turn=poses.target.get("exit_turn",Transform2D.IDENTITY)
 	_selection=strength if _fade==1. else 0.
 	_open(p,r,false,map_id,poses.target.root,poses.drive.y,poses.drive.w)
-	if p._motion and _fade>.72:Props.behind(p,poses.target,int(s.enemy))
-	if boss:director.actor(p,r,s,poses.drive.w*.73,self)
+	if poses.target.has("resting"):
+		var shade=Color.WHITE.lerp(Color("86809b"),poses.target.resting*.76)
+		_upper*=shade
+		_lower*=shade
+		_outer*=shade
+	if p._motion and _fade>.72 and not poses.target.has("resting"):Props.behind(p,poses.target,int(s.enemy))
+	if poses.target.has("articulated"):
+		poses.target.articulated.paint(self,poses.target)
+		finish_ink()
+	elif boss:director.actor(p,r,s,poses.drive.w*.73,self)
 	else:
 		p.enemy_art(r,int(s.enemy),self)
 		finish_ink()
 		if _fade>.72:_flurry(p,r,int(s.enemy),time,elite)
-	if p._motion and _fade>.72:
+	if p._motion and _fade>.72 and not poses.target.has("resting"):
 		var phase=1 if boss and director.prior_form(p.t) else int(s.phase)
 		Props.front(self,p,poses.target,int(s.enemy),phase)
 	_close(p)

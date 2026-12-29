@@ -25,6 +25,7 @@ const VARMINE = Color("#ac3425")
 const CHAPTERS = ["第一章", "第二章", "第三章"]
 const REGIONS = ["回信港", "折帆集", "倒悬戏台", "无昼钟庭", "鲸骨星海", "归墟龙门"]
 
+var collapse=preload("res://scripts/keeper_fall.gd").new()
 var departures=preload("res://scripts/farewell.gd").new()
 var _events = []
 var figures=preload("res://scripts/hit_figures.gd").new()
@@ -233,6 +234,10 @@ func _vitals(p, s: Dictionary, r: Rect2, hero: int, enemy: bool, boss: bool, pen
 	var tall = p.portrait
 	var cap = maxi(1,int(s.foe_max if enemy else s.max_hp))
 	var health = clampi(int(s.foe_hp if enemy else s.hp)-pending.x,0,cap)
+	var bar=s.get("life_bar",{}) if enemy and boss else {}
+	if bar:
+		cap=maxi(1,bar.cap)
+		health=clampi(s.foe_hp-pending.x-bar.reserve,0,cap)
 	var ratio = clampf(float(health)/cap,0,1)
 	var shield = maxi(0,int(s.foe_block if enemy else s.block)-pending.y)
 	var color = FIRE if enemy else GUILDS[hero]
@@ -250,11 +255,17 @@ func _vitals(p, s: Dictionary, r: Rect2, hero: int, enemy: bool, boss: bool, pen
 		aux = "首领 · "+("觉醒" if int(s.phase)>=2 else "初相")
 		if s.get("phase_warning",false):aux="下轮进入二阶段"
 		if s.enemy==112:aux="下轮换幕" if s.get("phase_warning",false) else ["第一幕","第二幕","第三幕"][int(s.phase)-1]
+		if bar:
+			var move=s.get("move_name","") if not bar.down else ""
+			aux="下轮起身" if bar.down and health==0 else "%s  %d/%d"%[move if move!="" else ["初相","再起","终相"][s.phase-1],s.phase,bar.count]
 	if enemy and s.foe_hp>0 and not s.get("threat",{}).is_empty():
-		var notice="已解"+s.threat.label if s.threat.answered else s.threat.label
+		var notice="免"+s.threat.label if s.threat.answered else s.threat.label
 		if not s.get("phase_warning",false):
 			aux=(aux+" · " if aux!="" else "")+notice
-			if s.threat.answered:color=JADE
+			if s.threat.answered and s.per_hit<=0:color=JADE
+	if enemy and s.get("ink_stop",-1)==0:aux="墨先结算"
+	elif enemy and not boss and s.get("move_name","")!="" and not s.get("has_squad",false):
+		aux=s.move_name+(" · "+aux if aux!="" else "")
 	var height = 107.0 if tall else 94.0
 	if boss:height=79.0
 	var panel = Rect2(r.position,Vector2(r.size.x,height))
@@ -265,7 +276,13 @@ func _vitals(p, s: Dictionary, r: Rect2, hero: int, enemy: bool, boss: bool, pen
 	var leather=Rect2(a.x+crest*.35,a.y+7.,panel.size.x-crest*.35-9.,height-12.)
 	Hud.nameplate(p,leather,hero,enemy,p.hover(panel))
 	var click_w=78. if enemy else 0.
-	p.hit(panel.grow_individual(-click_w,-5,0,0),"buffs")
+	var area=panel.grow_individual(-click_w,-5,0,0)
+	if enemy:
+		# 点招名与点攻击数都能查招。血条仍打开状态页，两个热区不重叠。
+		var seam=panel.position.y+8.+height*.424
+		p.hit(Rect2(area.position,Vector2(area.size.x,seam-area.position.y)),"intent",0)
+		p.hit(Rect2(area.position.x,seam,area.size.x,area.end.y-seam),"buffs")
+	else:p.hit(area,"buffs")
 	if enemy:
 		if not _aim.slots.is_empty():
 			_aim.slots[0].intent_rect=Rect2(a.x+1.,a.y+4.,76.,height-7.)
@@ -284,11 +301,8 @@ func _vitals(p, s: Dictionary, r: Rect2, hero: int, enemy: bool, boss: bool, pen
 		p.txt(Rect2(left+title_w,title_y,content_width-title_w,top_h),aux,22 if not boss else 20,color,2,true)
 	var hp_text="%d / %d"%[health,cap]
 	var gauge=Rect2(left,a.y+height*.54,content_width,height*.303)
-	var ticks=[]
-	if enemy and s.enemy==112:
-		for boundary in preload("res://scripts/day_seal.gd").BREAKS:ticks.append(boundary/100.)
-	elif boss and enemy and s.phase==1:ticks.append(.5)
-	Hud.health(p,gauge,hero,ratio,enemy,ticks,hp_text)
+	if bar:Hud.keeper_health(p,gauge,hero,ratio,bar,hp_text)
+	else:Hud.health(p,gauge,hero,ratio,enemy,[],hp_text)
 	if not enemy and hero==3 and s.get("known_top","")!="":
 		var known=p.book.card(s.known_top)
 		var cost="零费" if known.cost==0 else str(known.cost)+"能"
@@ -548,7 +562,11 @@ func _stage(p, s: Dictionary, hero: int, boss: bool, y: float, map_id: int, a: R
 	if boss and _curtain.prior_form(p.t):
 		staged=s.duplicate()
 		staged.phase=maxi(1,s.phase-1)
-		staged.phase_warning=_handoff.get("prior",{}).get("phase_warning",false)
+		staged.phase_warning=true
+		if _handoff.has("prior") and _handoff.prior.has("life_bar"):
+			staged.life_bar=_handoff.prior.life_bar.duplicate()
+			staged.life_bar.down=true
+			staged.phase=_handoff.prior.phase
 	if hd!=null:
 		hd.impact(p,scene,_events,a,b,_aim.slots)
 		hd.paint(p,scene,staged,map_id)
@@ -588,9 +606,14 @@ func _stage(p, s: Dictionary, hero: int, boss: bool, y: float, map_id: int, a: R
 	b.position+=kick
 	if _aim.group:
 		for node in _aim.slots:node.rect.position+=kick
+	var fall_age=collapse.age(p.t,staged,_mot(p)) if boss else -1.
+	if fall_age>=0.:
+		staged=staged.duplicate()
+		staged.bowed=true
 	var poses=_cast.placement(p,staged,a,b,_events)
 	poses.player.ground=hero_floor+kick.y
 	poses.target.ground=foe_floor+kick.y
+	if fall_age>=0.:collapse.dress(p,staged,poses.target,b,fall_age)
 	departures.dress(poses.player,-1,p.t)
 	if not _aim.group:departures.dress(poses.target,0,p.t)
 	_actor_pose=poses
@@ -601,7 +624,7 @@ func _stage(p, s: Dictionary, hero: int, boss: bool, y: float, map_id: int, a: R
 		# Quiet the sunlit building behind the folds without marking a target.
 		_cast._glow(p,b.get_center(),b.size.x*.86,NIGHT,.52)
 	Case.print_plate(p,"sky",hero,a.grow(10),0,Color(Color.WHITE,.43 if hd!=null else .50))
-	if boss and not poses.target.has("exit_u"):
+	if boss and fall_age<0. and not poses.target.has("exit_u"):
 		_boss_aura(p,s,b.get_center(),b.size.x*.455)
 		_curtain.second_crown(p,b,staged)
 		if _aim.parts:
@@ -629,6 +652,7 @@ func _stage(p, s: Dictionary, hero: int, boss: bool, y: float, map_id: int, a: R
 		hd.light_path(tracks,arrival)
 		hd.duel.paint(p,hd.cam,scene.grow_individual(wing,0,wing,0),tracks,arrival)
 	if _mot(p):
+		collapse.dust(p,poses.target,fall_age)
 		departures.motes(p,poses.player,-1)
 		if _aim.group:
 			for node in _aim.slots:
@@ -644,7 +668,7 @@ func _stage(p, s: Dictionary, hero: int, boss: bool, y: float, map_id: int, a: R
 	var pending=Gauges.pending(_events,p.t) if _mot(p) else {}
 	_vitals(p,s,Rect2(pad,badge_y,badge_w,160),hero,false,boss,pending.get(-1,Vector2i.ZERO))
 	if not _aim.group:_vitals(p,staged,Rect2(p.w-pad-badge_w,badge_y,badge_w,160),hero,true,boss,pending.get(0,Vector2i.ZERO))
-	_aim.paint(p,s,b,pending)
+	_aim.paint(p,staged,b,pending)
 
 func _stamps(p, s: Dictionary, selected: Dictionary, where: Vector2, radius: float) -> void:
 	var d=radius*2.50
@@ -796,10 +820,20 @@ func top_for_skill(p)->float:
 	return 685. if p.portrait else 450.
 
 func _message(s:Dictionary,fight,pick:int,_selected:Dictionary)->String:
-	if _forecast.get("seal","")!="":return "三色合印 · "+_forecast.seal
+	var note=_forecast.get("card_note","")
+	if _forecast.get("knockdown",false):return "首领倒地 · "+(note if note!="" else "本轮不再行动")
+	if s.get("life_bar",{}).get("down",false):
+		return (note if "锁血" in note else "本轮锁血 · "+note) if note!="" else "首领倒地，本轮锁血 · 结束回合后起身"
+	if _forecast.get("seal","")!="":return (note+" · " if note!="" else "三色合印 · ")+_forecast.seal
+	if note!="":return note
 	if pick<0:return "" if str(s.log).begins_with("瞄准") else s.log
 	if not fight.has_method("outlook") or _forecast.get("damage",0)>0 or _forecast.get("shield",0)>0:return ""
-	return fight.preview_on(pick,_aim.focus)
+	var line:String=fight.preview_on(pick,_aim.focus)
+	# 抽起的牌上已经印有全文。留出这行给本次出牌的实际变化。
+	if lift_index==pick and pick in range(s.hand.size()) and _available(s,pick):
+		var shown=fight.hand_card(pick)
+		if line==shown.text:return "本战持续生效" if shown.get("kind","")=="power" else ""
+	return line
 
 func _readout(p,s:Dictionary,area:Rect2):
 	var data={} if p.lifting else _forecast
@@ -813,6 +847,7 @@ func _readout(p,s:Dictionary,area:Rect2):
 			title="%s  ·  %d伤"%[name,data.damage]
 			note="抵挡%d  扣血%d"%[data.armor,data.loss] if data.armor else ("击破" if "击破" in data.text else ("击倒" if "击倒" in data.text else ("条件已满足" if data.ready else "预计伤害")))
 			if data.spill:note+="  转火%d"%data.spill
+			if data.get("knockdown",false):note="本管扣血%d · 倒地"%data.loss
 		elif data.get("shield",0)>0:
 			title="获得%d点护盾"%data.shield
 			note="额外条件已满足" if data.ready else "本次出牌"
@@ -820,6 +855,9 @@ func _readout(p,s:Dictionary,area:Rect2):
 			title="额外条件已满足" if data.get("ready",false) else "角色状态  ·  B"
 			note="查看成长与能力"
 			if not data.has("damage"):note=data.text.get_slice("。",0)
+	if data.get("locked",false):
+			title="锁血 · 下轮起身"
+			note="获得%d点护盾"%data.shield if data.get("shield",0)>0 else "不能继续造成伤害"
 	var hot=p.hover(area)
 	Case.ticket(p,area,int(s.hero),hot or not data.is_empty(),data.is_empty())
 	p.txt(Rect2(area.position+Vector2(4,3),Vector2(area.size.x-8,31)),title,22,tint,1,true)
@@ -858,11 +896,13 @@ func _tray(p,s:Dictionary,fight,pick:int,selected:Dictionary,top:float,info:Dict
 			line=preload("res://scripts/next_hand.gd").hint(p.book,s)
 		if not line.is_empty() and not p.lifting:
 			var cap=491. if not pending.is_empty() else 347.
-			var interval=Rect2(cap,top+3,p.w-2*cap,37)
+			var interval=Rect2(cap,top+3,p.w-347.-cap,37)
 			if lift_rect.has_area():
-				if lift_rect.get_center().x<p.w*.5:
+				var left=lift_rect.position.x-interval.position.x-23.
+				var right=interval.end.x-lift_rect.end.x-23.
+				if right>left:
 					interval=interval.grow_individual(minf(0.,interval.position.x-lift_rect.end.x-23.),0,0,0)
-				else:interval.size.x=minf(interval.size.x,lift_rect.position.x-interval.position.x-23.)
+				else:interval.size.x=minf(interval.size.x,left)
 			p.txt(interval,line,21,SAND if pick>=0 else Color(PARCHMENT,.88),1)
 		_pile(p,s,true)
 		_pile(p,s,false)
@@ -952,7 +992,9 @@ func _slot(p,s:Dictionary,slot:Dictionary,pick:int,focus:int)->void:
 	else:
 		var flag=""
 		if _ready_cards.has(i) and (_ready_cards[i]=="留手" or not overdraw):flag=_ready_cards[i]
-		if _last_ability.get("slot",-1)==i and s.hero==2 and flag!="合印":flag="拓梦"
+		if i in _forecast.get("subject",{}):
+			flag=_forecast.subject[i]
+		elif _forecast.is_empty() and _last_ability.get("slot",-1)==i and s.hero==2 and flag not in ["合印","留手"]:flag="拓梦"
 		p.cards.paint_hand(p,card,visible,i,selected,overdraw and not selected and not hover,hover,flag)
 	p.set_print_transform(p.offset,0,Vector2.ONE*p.zoom)
 
@@ -1117,8 +1159,9 @@ func feedback(old_view: Dictionary, new_view: Dictionary, action: String, now: f
 		event.seal_cue.hero=int(old_view.hero)
 		event.seal_cue.name=preload("res://scripts/book.gd").ARTS[old_view.hero][0]
 	_fx.prepare(event,old_view,new_view)
-	if event.phase:_curtain.phase(new_view,now,event.counter_time if action=="end" and event.reply>0 else -1.)
 	Gauges.prepare(event,old_view,new_view,contacts)
+	collapse.receive(event,old_view,new_view)
+	if event.phase:_curtain.phase(new_view,now,event.counter_time if action=="end" and event.reply>0 else -1.,collapse.ready_at(old_view))
 	figures.receive(event)
 	departures.receive(event,old_view,new_view,preload("res://scripts/menagerie.gd").boss(int(old_view.enemy)))
 	_schedule_turn(old_view,new_view,event)
@@ -1240,10 +1283,12 @@ func paint(p, fight, selected: int) -> void:
 		lift_rect=Rect2()
 	if not _mot(p):
 		_events.clear()
+		collapse.clear()
 		departures.clear()
 	if _last_fight != fight.get_instance_id():
 		_last_fight = fight.get_instance_id()
 		figures.clear()
+		collapse.clear()
 		departures.clear()
 		sheets.reset()
 		_handoff.clear()

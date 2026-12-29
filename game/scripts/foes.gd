@@ -1,4 +1,5 @@
 extends RefCounted
+const Life=preload("res://scripts/boss_life.gd")
 const Menagerie=preload("res://scripts/menagerie.gd")
 const Tune=preload("res://scripts/tuning.gd")
 const Pace=preload("res://scripts/keeper_pace.gd")
@@ -53,7 +54,7 @@ const STAR_FORCE = 6
 # The shield appears after card four. Finishing on four cards wastes none of
 # the player's damage; playing on can still pay off with pierce, ink or utility.
 static func surge_guard(s:Dictionary) -> int:
-	if s.enemy==Seal.ID:return 0
+	if s.enemy==Seal.ID or Life.down(s):return 0
 	if s.foe_hp==0 or (s.enemy==16 and Formation.broken(s,2)):return 0
 	if s.difficulty==0 or (s.chapter<2 and not Trial.current(s)) or not (s.elite or s.base_enemy>=11) or s.plan[3]=="bell":
 		return 0
@@ -129,7 +130,7 @@ static func max_health(s: Dictionary) -> int:
 		if s.base_enemy>=11:chapter_scale*=1.10
 		elif s.elite:chapter_scale*=1.15
 		elif Menagerie.deeper(s.enemy):chapter_scale*=1.21
-	return roundi(hp*chapter_scale*elite_scale*Trial.health(s))
+	return maxi(Life.count(s),roundi(hp*chapter_scale*elite_scale*Trial.health(s)))
 
 static func sequence(s: Dictionary, phase: int, step: int) -> Array:
 	if s.enemy==Seal.ID:return Seal.plan(phase,step)
@@ -160,13 +161,7 @@ static func begin(s: Dictionary):
 	s.pturn += 1
 	if s.enemy==Seal.ID:
 		s.erase("stamp_in_ink")
-		if Seal.shifts(s):
-			s.phase+=1
-			s.pturn=1
-	elif s.base_enemy>=11 and s.phase==1 and s.foe_hp*2<=s.foe_max:
-		s.phase = 2
-		s.pturn = 1
-		s.stars = 0
+	Life.enter(s)
 	if s.phase==2 and Pace.armed(s):s.last_attack["second_order"]=true
 	s.plan = sequence(s,s.phase,s.pturn).duplicate()
 	s.foe_block = s.plan[2] + ((8 if Trial.current(s) else 4) if s.elite and s.turn==1 else 0)
@@ -194,7 +189,7 @@ static func record_suit(s: Dictionary, suit: int):
 		else:s.scales += 1
 
 static func forbidden(s: Dictionary) -> int:
-	return Orders.ban(s)
+	return -1 if Life.down(s) else Orders.ban(s)
 
 static func amount(s: Dictionary, raw: int, hits: int, plus: int=0, weakness: int=-1) -> int:
 	if raw<=0:
@@ -230,7 +225,9 @@ static func amount(s: Dictionary, raw: int, hits: int, plus: int=0, weakness: in
 static func elite_force(s:Dictionary)->int:
 	return Trial.elite_force(s)
 
-static func attack(s: Dictionary) -> int:
+# 对照只移除当前招式的条件加伤，队形、易伤、虚弱和难度仍按同一顺序计算。
+static func attack(s: Dictionary,answered:bool=false) -> int:
+	if Life.down(s):return 0
 	if s.enemy==Seal.ID:return Seal.per_hit(s)
 	if s.foe_hp==0 and Formation.squad(s):return 0
 	var raw = s.plan[0]
@@ -269,24 +266,27 @@ static func attack(s: Dictionary) -> int:
 				if s.plan[3]=="flame":raw+=2
 			11,12:
 				if s.plan[3] in ["bell","wind"]:raw+=3
-	var total=Orders.tweak(s,maxi(0,amount(s,raw,s.plan[1])+offset))
+	var total=maxi(0,amount(s,raw,s.plan[1])+offset)
+	if not answered:total=Orders.tweak(s,total)
 	if total>0:total+=pursuit(s)
 	total=Formation.main_attack(s,total,s.plan[3])
-	if total>0:total+=maxi(0,elite_force(s))
+	if total>0 and not answered:total+=maxi(0,elite_force(s))
 	if total>0 and Trial.exposure(s)>0:
 		total+=floori(Trial.charge(s)/float(maxi(1,s.plan[1])))
 	total=Master.attack(s,total)
 	return ceili(total*1.25) if s.get("fragile",0)>0 else total
 
+static func move_name(tag:String)->String:
+	return NAMES.get(tag,Orders.NAMES.get(tag,"攻击"))
+
 static func describe(plan:Array,dmg:int) -> String:
 	if dmg==0:
 		return "蓄势" if plan[0]==0 else "已打断"
-	var label=NAMES.get(plan[3],Orders.NAMES.get(plan[3],"攻击"))
+	var label=move_name(plan[3])
 	return label+" "+str(dmg)+("×"+str(plan[1]) if plan[1]>1 else "")
 
 static func shifting(s:Dictionary)->bool:
-	if s.enemy==Seal.ID:return Seal.shifts(s)
-	return s.base_enemy>=11 and s.phase==1 and s.foe_hp>0 and s.foe_hp*2<=s.foe_max
+	return Life.down(s)
 
 static func upcoming(s:Dictionary)->Array:
 	var shifts=shifting(s)
@@ -343,11 +343,12 @@ static func tactic(s:Dictionary)->Dictionary:
 	if rule.tail!="" and not rule.met:result+="，"+rule.tail
 	var note=Orders.reply_progress(s)
 	return {"met":rule.met,"interrupt":rule.interrupt,"effect":result+"。","rule":rule.rule,
+		"tail":rule.tail,"extra":charge,"reduced":0 if rule.interrupt or rule.met else attack(s,true),
 		"progress":note,"text":result+"\n"+rule.rule+("（"+note+"）" if note!="" else "")}
 
-static func hint(s: Dictionary, book) -> String:
+static func hint(s: Dictionary, book,reply_override=null,late_override=null) -> String:
 	if s.enemy==Seal.ID:return Seal.hint(s)
-	var reply=tactic(s)
+	var reply=tactic(s) if reply_override==null else reply_override
 	var text=Pace.hint(s,_counter(s,book)) if reply.is_empty() else reply.text
 	var force=elite_force(s) if reply.is_empty() else -1
 	if force>0:
@@ -357,33 +358,82 @@ static func hint(s: Dictionary, book) -> String:
 		if s.enemy==110:
 			text+="至少出%d张，不连出同色牌，合印或以%s牌收尾。"%[s.phase,SUITS[Orders.thread(s)]]
 		elif s.base_enemy==16 and not Formation.broken(s,2):
-			if s.phase==2:text+="本轮还需两色。"
+			if s.phase==2:text+="本轮已出%d种花色。"%s.seen.size() if s.seen.size()>=2 else "本轮至少打出2种花色，还差%d种。"%(2-s.seen.size())
 			elif s.enemy==111:text+="至少出一张。"
-		if Trial.exposure(s)>0 and s.base_enemy!=15:
+		if Trial.exposure(s)>0 and s.base_enemy!=15 and s.plan[3] not in ["mask","bell","wind","shear","sunwing","hymn","hush"]:
 			var per_hit=floori(Trial.charge(s)/float(maxi(1,s.plan[1])))
 			text+=("每段" if s.plan[1]>1 else "")+"已加%d伤。"%per_hit
+	return text+(late_rule(s) if late_override==null else late_override)
+
+# 牌面上拆招前后的数值均从同一结算函数读取。只改条件本身，不替玩家打牌。
+static func card_rule(s:Dictionary)->Dictionary:
+	if not Trial.current(s) or s.enemy==Seal.ID or s.foe_hp<=0 or Life.down(s):return {}
+	var tag=s.plan[3]
+	var other=s.duplicate()
+	match tag:
+		"mask":
+			other.need=s.order.size()
+			return {"reduced":attack(other),"aligned":s.need>=s.order.size(),"red":not Formation.broken(s,1),"blue":not Formation.broken(s,2)}
+		"dial":
+			other.played=s.ticks
+			return {"reduced":attack(other),"safe":Formation.clock_met(s),"hand":Formation.broken(s,2),
+				"pendulum":Formation.broken(s,1),"owed":Pace.owed(s)}
+		"guard":
+			if s.enemy not in [0,10]:return {}
+			other.foe_block=0
+			return {"reduced":attack(other),"intact":s.foe_block>0,"metered":s.get("patrol",false)}
+		"buff":
+			return {"gain":Orders.can_buff(s),"later":s.get("patrol",false),"master":s.difficulty==5}
+		"dragon":
+			return {"sheltered":Formation.broken(s,2),"free":Formation.broken(s,1) and not s.get("grace",false),
+				"penalty":Trial.charge(s)}
+		"ember","blizzard":
+			return {"suit":SUITS[Orders.ban(s) if tag=="ember" else Orders.thread(s)],"base":s.phase,"met":Trial.exposure(s)==0}
+		"twins","stitch","sand","trial":
+			# 只满足这一招的条件，不追加牌击、追击或任何人物收益。
+			match tag:
+				"twins":
+					other.played=maxi(s.played,s.phase+1)
+					other.last=0 if s.turn%2==1 else 1
+					other.played_colors=[0,other.last]
+				"stitch":
+					other.need=1
+					other.seen=[Orders.thread(s)]
+				"sand":other.paid_sum=s.ticks
+				"trial":
+					other.played=maxi(1,s.played)
+					other.energy=s.ticks
+			return {"energy":s.paid_sum,"suit":SUITS[Orders.thread(s)],"reduced":attack(other)}
+		"steal":
+			other.energy=0
+			return {"reduced":attack(other)}
+	return {}
+
+static func late_rule(s:Dictionary)->String:
+	if s.enemy==Seal.ID:return ""
+	var text=""
 	var rate=pursuit_rate(s)
 	if rate>0 and s.played>=SAFE_PLAYS-1 and s.foe_hp>0:
-		text+="\n第%d张起每张至多加%d攻，上限%d。收手不留残戳可免。"%[SAFE_PLAYS+1,rate,MAX_EXCESS*rate]
+		text+="\n第%d张起，每张使敌人最多加%d攻，上限%d。用完邮戳可免。"%[SAFE_PLAYS+1,rate,MAX_EXCESS*rate]
 	return text+Master.hint(s)
 
 # 星海每颗星的加攻都已计入当轮意图。只有星骨鲸可破胃骨。
 static func _star_counter(s:Dictionary)->String:
-	var release="每次集戳放出1星。"
+	var release="每集齐3枚邮戳，移除1颗星。"
 	if s.has("opening_stars"):
 		match s.enemy:
-			15:release="星核已破，集戳放1星。" if Formation.broken(s,1) else "收手留两枚异色戳，放2星。"
-			108:release="出至少2张，牌费共2、4、6…时放2星。现%d费。"%s.paid_sum
-			109:release="收手留一张%s牌，放2星。"%SUITS[Orders.beacon(s)]
-	elif s.enemy==108:release="每满2费放出1星，已出%d费。"%s.paid_sum
-	elif s.enemy==109:release="每张%s牌放出1星。"%SUITS[Orders.beacon(s)]
-	var text="胃中%d星。"%s.stars+release
+			15:release="星核已破，每集齐3枚邮戳，移除1颗星。" if Formation.broken(s,1) else "回合结束时留2枚异色邮戳，移除2颗星。"
+			108:release="至少出2张牌，合计花2、4、6…点能量，移除2颗星。已花%d点。"%s.paid_sum
+			109:release="回合结束时手中至少留1张%s牌，移除2颗星。"%SUITS[Orders.beacon(s)]
+	elif s.enemy==108:release="每花2点能量，移除1颗星。已花%d点。"%s.paid_sum
+	elif s.enemy==109:release="每出1张%s牌，移除1颗星。"%SUITS[Orders.beacon(s)]
+	var text="目前剩%d颗星。"%s.stars+release
 	var song=s.plan[3]=="star"
 	if Formation.broken(s,2):
-		return text+("胃骨已破，鲸歌每段减3伤，星不加攻。" if song else "每星+2攻，清空打断吞星。")
+		return text+("胃骨已破，鲸歌每次少造成3点伤害，星不再增加伤害。" if song else "每颗星增加2点伤害。清空所有星可打断吞星。")
 	var per_star=floori(float(STAR_FORCE+Trial.STAR_CHARGE)/s.plan[1]) if song else 5+Trial.STAR_CHARGE
-	text+="每星%s+%d攻。"%["每段" if s.plan[1]>1 else "",per_star]
-	if not song:text+="清空打断"+NAMES.get(s.plan[3],Orders.NAMES.get(s.plan[3],""))+"。"
+	text+="每颗星让%s伤害增加%d点。"%["每次" if s.plan[1]>1 else "",per_star]
+	if not song:text+="清空所有星可打断"+NAMES.get(s.plan[3],Orders.NAMES.get(s.plan[3],""))+"。"
 	return text
 
 static func _counter(s: Dictionary, book) -> String:
@@ -401,12 +451,12 @@ static func _counter(s: Dictionary, book) -> String:
 		if s.get("tactics",false):
 			match s.plan[3]:
 				"parry":return "本轮每次用牌击中它，你受2点反伤。护盾可挡。"
-				"venom":return "若失血再受3点毒伤。用护盾挡住攻击即可避开。"
-				"drain":return "若失血，下轮少1能。用护盾挡住攻击即可避开。"
-				"bind":return "若失血，下轮少抽2张。用护盾挡住攻击即可避开。"
-				"wipe":return "清空剩余邮戳。集齐一组邮戳能保住已蓄好的效果。"
-				"buff":return "挡住攻击不影响敌人蓄力。"
-			return "普通攻击，护盾可挡。" if s.plan[0]>0 else "本轮不攻击。"
+				"venom":return "若这招使你失血，再受到3点毒伤。"
+				"drain":return "若这招使你失血，下轮少1点能量。"
+				"bind":return "若这招使你失血，下轮少抽2张。"
+				"wipe":return "清空剩余邮戳。集满3枚触发的效果会保留。"
+				"buff":return "行动后，敌人获得1点力量。" if Orders.can_buff(s) else "敌人这轮无法获得力量。"
+			return "护盾可抵挡伤害。" if s.plan[0]>0 else "本轮不攻击。"
 		if s.enemy>=17:
 			var label=Orders.NAMES.get(upcoming(s)[3],"")
 			return "下轮出「"+label+"」。"+book.enemy(s.enemy).trait if label!="" else book.enemy(s.enemy).trait
@@ -419,15 +469,15 @@ static func _counter(s: Dictionary, book) -> String:
 		return book.enemy(s.enemy).trait
 	match s.base_enemy:
 		11:
-			if Formation.broken(s,1):return "钟槌已毁，钟鸣永久打断。"
+			if Formation.broken(s,1) and s.plan[3]=="bell":return "钟槌已毁，钟鸣无法发动。"
 			if s.plan[3]=="bell":
 				return "钟甲已破，钟鸣已打断。" if s.foe_block<=0 else "击破剩余%d点钟甲可打断钟鸣。"%s.foe_block
-			return "钟鸣时击破钟甲可打断，穿盾伤害不削甲。"
+			return "护盾可抵挡伤害。"
 		12:
 			if s.plan[3]=="wind":
 				var goal=Formation.wind_goal(s)
 				return "花色已齐，俯冲已打断。" if s.seen.size()>=goal else "本轮打出%d种花色可打断俯冲，已有%d种。"%[goal,s.seen.size()]
-			return "俯冲时打出%d种花色可打断。"%Formation.wind_goal(s)
+			return "护盾可抵挡伤害。"
 		13:
 			if s.need>=s.order.size():
 				return "面具已对齐，操丝不加攻，下轮不少能。"
@@ -437,7 +487,7 @@ static func _counter(s: Dictionary, book) -> String:
 			if Formation.broken(s,1) and Formation.broken(s,2):return "两副面具已破。按%s出牌仍可完成断线委托。"%("、".join(required))
 			if Formation.broken(s,1):return "操丝不再加攻。依次打出%s，否则下轮少1能。"%("、".join(required))
 			if Formation.broken(s,2):return "下轮不少能。依次打出%s可免敌人加攻。"%("、".join(required))
-			return "依次打出%s，否则操丝加攻，下轮少1能。"%"、".join(required)
+			return "依次打出%s牌，降低伤害，避免下轮少1点能量。"%"、".join(required)
 		14:
 			if Formation.broken(s,2) or Formation.broken(s,1):
 				var range_tip="%d至%d张"%[s.ticks-1,s.ticks+1] if Formation.broken(s,2) else "%d张"%s.ticks

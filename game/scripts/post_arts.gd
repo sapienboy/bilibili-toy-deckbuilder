@@ -101,6 +101,7 @@ static func seal(f,middle:int)->String:
 	s.art_count+=1
 	s.three_this_turn=true
 	var copy=f.book.art(s.hero).name
+	var turned=0
 	var hand_before=s.hand.size()
 	match s.hero:
 		0:
@@ -111,6 +112,7 @@ static func seal(f,middle:int)->String:
 			if s.talent==1:f._shield(3)
 		1:
 			var cargo=mini(4,s.cargo)
+			turned=cargo
 			s.cargo-=cargo
 			f._shield(cargo)
 			var damage=mini(s.block,Tune.courier(1,"cannon",12))
@@ -124,35 +126,38 @@ static func seal(f,middle:int)->String:
 			var note=f._seal_note
 			if note.is_empty():
 				var ink=mini(s.resource,Tune.courier(2,"splash",6))
+				var locked=f.Life.down(s)
 				f._damage(ink,true)
-				copy+=" · 墨伤"
+				copy+=" · 锁血，本次无伤害" if locked else " · 墨伤"
 			else:
 				if f._probe:f._lit=true
+				copy+=" · "+note.name+" "+Rhythm.copy_hint(f,note,1)
 				Rhythm.copy_note(f,note,1)
-				copy+=" · "+note.name+" "+note.text
 			if s.talent==0:f._shield(3)
 			if s.awakening==0:f._gain(1)
 		3:
 			s.win_bet=false
+			var public_top=not f._probe or not Rhythm.visible(f).is_empty()
 			f._draw(1)
 			if s.hand.size()>hand_before:
 				s.bets+=1
 				var index=s.hand.size()-1
 				var pulled=f.book.card(s.hand[index])
-				s.win_bet=pulled.cost==0
+				# 暗牌的费用只在真正抽到后结算，试瞄不让响铃伤害或护盾泄露牌顶。
+				s.win_bet=public_top and pulled.cost==0
 				if s.win_bet:
 					s.chips=mini(8,s.chips+Tune.courier(3,"flip",2))
 					if s.talent==0:f._draw(1)
 					if s.awakening==1:f._bell()
-				else:
+				elif public_top:
 					if not s.has("gratis"):s.gratis=[]
 					s.gratis.append(index)
 					if s.awakening==0:s.extra+=1
-				copy+=" · 抽牌，本轮免费" if f._probe else " · "+pulled.name+("，得筹" if s.win_bet else "，本轮免费")
+				copy+=" · 抽牌，本轮免费" if not public_top else " · "+pulled.name+("，得筹" if s.win_bet else "，本轮免费")
 			else:copy+=" · 手牌已满" if hand_before>=f.book.HAND_LIMIT else " · 牌堆已空"
 	var caught=s.hero!=3 or s.hand.size()>hand_before
 	f.PowerSet.art(f,0,caught)
-	f.Rel.ability(f,0,s.energy,caught)
+	f.Rel.ability(f,0,s.energy,caught,turned)
 	return copy
 
 static func buffs(s:Dictionary)->Array:

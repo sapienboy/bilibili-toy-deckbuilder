@@ -17,7 +17,7 @@ const MUTED=Color("c9dbca")
 const DYES=[Color("953727"),Color("1c5a58"),Color("523c70"),Color("924013")]
 const DeskSkin=preload("res://scripts/guild_skin.gd")
 var kit=Stationery.new()
-var _prints={}
+const Route=preload("res://scripts/passage_hud.gd")
 var _rings={}
 const LEAF=10
 
@@ -78,185 +78,34 @@ func deck_key(p,code:int)->bool:
 			if index<opts.size() and opts[index].has("card"):p.act("inspect",index)
 	return true
 
-func _texture(code:StringName, source:String):
-	if not _prints.has(code):
-		var image=Image.new()
-		if image.load_svg_from_string(source)!=OK:
-			return null
-		image.generate_mipmaps()
-		_prints[code]=ImageTexture.create_from_image(image)
-	return _prints[code]
-
-func _lantern(p,x:float,y:float,size:float):
-	var tex=_texture("lantern","""<svg xmlns="http://www.w3.org/2000/svg" width="224" height="320" viewBox="0 0 224 320">
-	<defs>
-	<radialGradient id="o"><stop offset="0" stop-color="#ffd67b"/><stop offset="1" stop-color="#f87935" stop-opacity="0"/></radialGradient>
-	<radialGradient id="a"><stop offset="0" stop-color="#fff8c4"/><stop offset=".64" stop-color="#ffb34a"/><stop offset="1" stop-color="#b73417"/></radialGradient>
-	</defs>
-	<ellipse cx="112" cy="151" rx="112" ry="144" fill="url(#o)"/>
-	<g stroke-linejoin="round" stroke-linecap="round">
-	<path d="M112 0V86M85 110Q112 58 139 110" stroke="#412315" stroke-width="8" fill="none"/>
-	<path d="M112 0V86M85 110Q112 58 139 110" stroke="#e5b858" stroke-width="3" fill="none"/>
-	<ellipse cx="112" cy="156" rx="60" ry="63" fill="url(#a)" stroke="#9e271c" stroke-width="5"/>
-	<g fill="none" stroke="#b63c25" stroke-width="2.6">
-	<path d="M89 100C53 140 50 173 89 211 M101 100Q73 155 101 214M111 100V214M123 100Q152 155 123 214M135 100C170 139 174 177 135 211"/>
-	<path d="M74 111Q112 131 150 111M59 133Q113 150 165 133M55 162Q112 179 170 162M64 188Q112 205 160 188"/>
-	</g>
-	<path d="M78 92H146V106H78ZM78 205H146V220H78Z" fill="#552a1a" stroke="#e7aa53" stroke-width="2"/>
-	<path d="M112 220l10 12-10 10-10-10Z" fill="#ffcc63" stroke="#9c390f" stroke-width="2"/>
-	<path d="M106 243Q115 255 94 304L104 299 101 310 112 298 117 301 124 291 130 297Q129 249 118 243Z" fill="#c54522" stroke="#813117" stroke-width="2"/>
-	<path d="M110 247L106 299M115 244L114 293M118 247L123 287" stroke="#ff9b50" stroke-width="2"/>
-	</g></svg>""")
-	if tex!=null:
-		p.draw_texture_rect(tex,Rect2(x-size*.35,y,size*.70,size),false)
-
-func _timber(p,top:float):
-	var id="desk_m" if p.portrait else "desk_w"
-	if not _prints.has(id):
-		var source=PackedStringArray(['<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="790"><defs><linearGradient id="w" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#965335"/><stop offset=".32" stop-color="#69412e"/><stop offset="1" stop-color="#361c20"/></linearGradient><radialGradient id="v" r=".72"><stop offset=".1" stop-color="#f6a95a" stop-opacity=".12"/><stop offset="1" stop-color="#160d1f" stop-opacity=".7"/></radialGradient></defs><rect width="1600" height="790" fill="url(#w)"/>'])
-		var random=RandomNumberGenerator.new()
-		random.seed=27039 if p.portrait else 9452
-		for i in 8:
-			var y=i*99
-			source.append('<path d="M0 %dh1600" stroke="#25151a" stroke-width="5"/><path d="M0 %dh1600" stroke="#f6a466" stroke-width="2" opacity=".58"/>'%[y,y+4])
-			for j in 17:
-				var v=y+random.randi_range(5,94)
-				var x=random.randi_range(-380,1470)
-				var w=random.randi_range(120,948)
-				source.append('<path d="M%d %dq%d %d %d 0t%d 0" stroke="%s" stroke-width="%d" opacity=".29" fill="none"/>'%[x,v,w*.24,random.randi_range(-12,12),w*.5,w*.5,"#d98a48" if j%3==0 else "#29121b",random.randi_range(1,3)])
-			for j in 4:
-				var gx=random.randi_range(-85,1557)
-				var gy=random.randi_range(22,80)+y
-				source.append('<path d="M%d %dq68-2 108 0c21 1 57 17 88 6q20-6 84-6m-198-2q47-1 80 0t51 0m-25-5q-40-11-70-1" stroke="#361817" stroke-width="2" opacity=".45" fill="none"/>'%[gx,gy])
-		source.append('<rect width="1600" height="790" fill="url(#v)"/></svg>')
-		_texture(id,"".join(source))
-	var h=p.h-top
-	var area=Rect2(0,top,p.w,h)
-	p.draw_texture_rect(_prints[id],area,false)
-	p.shade(area,Color("8b542b00"),Color("170b1dc5"))
-	p.draw_rect(Rect2(0,top-14,p.w,15),Color("582c1d"))
-	for j in [0,1]:
-		p.line(Vector2(0,top-11+j*9),Vector2(p.w,top-11+j*9),Color("d99445"),2.1)
-	for i in 15:
-		var pt=Vector2(p.w*(i+.5)/15.0,top-7)
-		p.dot(pt,4,Color("331f18"))
-		p.dot(pt-Vector2(1.3,1),2.8,GOLD)
-
-func _canopy(p):
-	var top=84 if not p.portrait else 96
-	var hero=p.v.d.hero
-	var hue=DYES[hero]
-	var side=p.w*.5
-	for dir in [-1,1]:
-		for i in 6:
-			var a=Vector2(side+dir*(side-5)*i/6.0,top-10)
-			var b=Vector2(side+dir*(side-5)*(i+1)/6.0,top-10)
-			var c=b+Vector2(18*dir,42+pow(i+1,2)*1.53)
-			var d=a+Vector2(18*dir,42+i*i*1.53)
-			var e=(c+d)*.5+Vector2(0,14)
-			var shade=hue.darkened((i%2)*.18)
-			match hero:
-				0:
-					e.y+=13
-					e.x+=22*dir
-				1:
-					e.y-=14
-					shade=[Color("175056"),Color("143a42")][i%2]
-				2:
-					e.y+=7
-					shade=[Color("602b71"),Color("43224f")][i%2]
-				3:
-					shade=[Color("bc4a1e"),Color("ca712a")][i%2]
-			p.poly(PackedVector2Array([a,b,c,e,d]),shade)
-			var center=(c+d)*.5-Vector2(0,14)
-			match hero:
-				0:
-					kit._small_mark(p,center,16,kit.METAL[hero])
-				1:
-					for k in [.18,.50,.82]:
-						var stud=c.lerp(d,k)-Vector2(0,12)
-						p.dot(stud,5,Color("713315"))
-						p.dot(stud-Vector2.ONE,3.2,GOLD)
-				2:
-					kit._lanyard(p,e,e+Vector2(0,18+i*3),15)
-					p.diamond(e+Vector2(0,19+i*3),6,kit.METAL[hero])
-				3:
-					if i%2==0:
-						kit._small_mark(p,center,15,Color("ffdd81"))
-					else:
-						p.dot(center,11,GOLD)
-						p.draw_rect(Rect2(center-Vector2.ONE*4,Vector2.ONE*8),shade)
-			p.line(c,e,GOLD,2.5)
-			p.line(e,d,GOLD,2.5)
-			p.line(c-Vector2(0,7),e-Vector2(0,7),Color("d68b55"),1.6)
-			p.line(e-Vector2(0,7),d-Vector2(0,7),Color("d68b55"),1.6)
-			p.dot(e+Vector2(0,5),4.5,GOLD)
-			p.line(a,d,Color("3d1915"),2)
-			p.line(a+Vector2(4,0),d+Vector2(4,0),Color("be5b39"),2)
-		if hero==3:_lantern(p,side+dir*(side-171),top+35,125)
-
 func _back(p,kind:String):
 	var area=Rect2(0,0,p.w,p.h)
+	var hero=int(p.v.d.hero)
 	p.scene_art(area,p.v.d.map_id)
-	p.draw_rect(area,Color("05122270"))
-	p.shade(area,Color("0b182bb4"),Color("0a132a5e"))
-	var hero=p.v.d.hero
-	if kind=="shop":_canopy(p)
-	var height=158 if kind=="deck" else (240 if kind=="shop" else 194)
-	for x in [81 if p.portrait else 87,p.w-(81 if p.portrait else 87)]:
-		var size=42 if kind=="deck" else (62 if p.portrait else 81)
-		if p.portrait:height=146 if kind=="deck" else 171
-		var focus=Vector2(x,height)
-		if not p.portrait:
-			p.shade(Rect2(x-100,80,199,421),Color(kit.CABIN[hero],.85),Color(kit.CABIN[hero],0))
-		kit._banner(p,focus,size,92 if p.portrait else 80)
-		if kind!="shop" and not p.portrait and hero==3:_lantern(p,x+(67 if x<200 else -67),72,121)
-	p.sparks(area,.62)
-	var y = 392 if p.portrait else 514
+	p.shade(area,Color("120d1c7c"),Color(Route.dye(hero,0),.92))
+	p.shade(Rect2(0.,74.,p.w,206.),Color("130c1cb3"),Color("100f1a00"))
+	if p._motion:p.sparks(area,.35)
 	if kind=="deck":
-		y=250 if p.portrait else 212
-	_timber(p,y)
-	p.draw_rect(Rect2(0,y,p.w,p.h-y),Color(kit.CABIN[hero],.34))
+		p.draw_rect(area,Color("090e1d5c"))
+		Route.rail(p,hero,761.)
+	elif kind=="card":Route.rail(p,hero,644.)
+	elif kind=="shop":Route.rail(p,hero,604.)
+	else:Route.rail(p,hero,690.)
 
 func _top(p,info,merchant:bool=false):
+	var title=info.title.replace(" · ","·")
 	var sub=info.subtitle
-	var title=info.title.replace(" · ","  ")
-	kit._header(p,"行商柜台" if merchant else title,sub)
-	var tall=p.portrait
-	if tall or merchant:
-		var wide=540 if merchant else 696
-		var r=Rect2((p.w-wide)*.5,118 if tall else 84,wide,77 if tall else 68)
-		if merchant:
-			kit._ribbon(p,r,kit.CABIN[p.v.d.hero],kit.METAL[p.v.d.hero])
-			for dir in [-1,1]:
-				kit._small_mark(p,r.get_center()+Vector2(dir*(wide*.5-39),0),16,kit.METAL[p.v.d.hero])
-		kit._brush(p,r.grow(-5),title,55 if tall else 48,CREAM)
+	if merchant:sub=p.v.region(p.v.d.map_id).name
+	elif info.kind=="relic":sub=""
+	kit._header(p,title,sub)
 	var note=info.text
 	if merchant:
-		note=("本区八折    " if p.v.legacy_perk(1) else "")+"点击查看效果，每件商品只能购买一次。"
-	var box=Rect2(47,192 if not merchant else 209,p.w-94,97 if not merchant else 64) if tall else Rect2(183,96 if not merchant else 155,p.w-366,81 if not merchant else 48)
-	if tall:
-		# Keep both wrapped lines inside the paired crests at the sides.
-		box=Rect2(153,193,594,102)
-	elif merchant:
-		box=box.grow_individual(-49,0,-49,0)
-	return [box,note]
+		note=("本区八折    " if p.v.legacy_perk(1) else "")+"点卡面或信物查看详情，再决定是否买下。"
+	return [Rect2(146.,89.,p.w-292.,76.),note]
 
 func _firm(p,r:Rect2,label:String,action:String,arg:int=-1,enabled:bool=true,accent:Color=VERDIGRIS):
-	var hovered=enabled and p.hover(r)
-	var accept=accent==VERDIGRIS
-	if accept:
-		accent=kit.LACQUER[p.v.d.hero]
-	var dye=Color("aa4623") if hovered else (accent if enabled else Color("52463d"))
-	if accept and enabled:
-		DeskSkin.ticket(p,r,p.v.d.hero,true)
-		if hovered:DeskSkin.cloth(p,r.grow_individual(-r.size.x*.1,-8.,-r.size.x*.1,-8.),p.v.d.hero,Color(1.,.97,.86,.45))
-	else:kit._ribbon(p,r,dye,GOLD if enabled else Color("90816e"))
-	if enabled:
-		kit._small_mark(p,Vector2(r.position.x+22,r.get_center().y),11,kit.METAL[p.v.d.hero])
-		kit._chevron(p,Vector2(r.end.x-25,r.get_center().y),10,GOLD)
-	p.txt(r.grow_individual(-33,-5,-39,-6),label,27 if p.portrait else 25,CREAM if enabled else Color("d9cab6"),1,true)
-	p.hit(r,action,arg,enabled)
+	var primary=accent in [VERDIGRIS,STAMP] or label.begins_with("收下")
+	Route.button(p,r,p.v.d.hero,label,action,arg,enabled,primary,25)
 
 func _accept(p,r:Rect2,opt:Dictionary,index:int):
 	var title = "带上信物" if opt.has("relic") else "加入牌组"
@@ -273,11 +122,10 @@ func _accept(p,r:Rect2,opt:Dictionary,index:int):
 	_firm(p,r,title,"choose",index,opt.enabled)
 
 func _pendant(p,c:Vector2,r:float,id:int,relic:bool=true,bright:bool=false):
-	# Relics sit in brass mounts. Atlas cells vary in height, so the optical crop uses the true row edges.
-	p.dot(c+Vector2(4,9),r+3,Color("180c1587"))
-	p.dot(c,r+1,Color("4c2f1e"))
-	p.dot(c,r*.966,Color("bb8246"))
-	p.dot(c,r*.898,DARK)
+	var h=p.v.d.hero
+	var edge=Route.dye(h)
+	p.dot(c+Vector2(1.,5.),r+2.,Color("10091785"))
+	p.dot(c,r+1.,Route.dye(h,0))
 	if relic:
 		if not p.relic_plates.round_plate(p,c,r*.882,id):
 			var extent=r*1.25
@@ -296,25 +144,19 @@ func _pendant(p,c:Vector2,r:float,id:int,relic:bool=true,bright:bool=false):
 			_rings[id]=[circle,uv]
 		var points=Transform2D(0,Vector2.ONE*r*.882,0,c)*_rings[id][0]
 		p.draw_polygon(points,PackedColorArray([Color.WHITE]),_rings[id][1],tex)
-	for radius in [.98,.896]:
-		p.draw_arc(c,radius*r,0,TAU,84,GOLD if not bright else CREAM,2.6,true)
-	p.draw_arc(c,r*.93,0,TAU,84,Color("5d331f"),3,true)
-	for i in 32:
-		var d=Vector2.from_angle(i*TAU/32)
-		if i%8==0:
-			p.diamond(c+d*r*.965,10,Color("5e311c"))
-			p.diamond(c+d*r*.965,6,GOLD)
-			p.diamond(c+d*r*.965,3,STAMP)
-		else:
-			p.dot(c+d*r*.929,2.25,GOLD)
-	if bright:
-		p.draw_arc(c,r+5,0,TAU,90,GOLD,3,true)
+	p.draw_arc(c,r*.888,0,TAU,88,Color(edge,.78),1.6,true)
+	p.draw_arc(c,r,0,TAU,88,CREAM if bright else edge,2.4 if bright else 1.7,true)
+	for signum in [-1.,1.]:
+		var node=c+Vector2(signum*r,0)
+		p.diamond(node,r*.064,edge)
+		p.diamond(node,r*.031,Route.dye(h,1))
+	if bright:p.draw_arc(c,r+4.,0,TAU,88,Color(edge,.64),2.,true)
 
 func _copies(p,r:Rect2,id:String,ink:Color=INK):
 	var basic=id.trim_suffix("+")
 	var deck=p.v.d.deck
 	var count=deck.count(basic)+deck.count(basic+"+")
-	var text="牌组里还没有这张牌" if count==0 else "已有同名牌 %d 张"%count
+	var text="已有同名牌 %d 张"%count if count else ""
 	p.txt(r,text,23 if p.portrait else 21,ink,1,true)
 
 func _face(p,id:String,r:Rect2,i:int,angle:float=0,dim:bool=false):
@@ -331,7 +173,7 @@ func _footer(p,info,secondary:Array):
 	var center=p.w*.5
 	var is_card=info.kind=="card"
 	if info.kind=="relic":
-		p.txt(Rect2(60,y,p.w-120,75),"点击图标查看效果，再选一件信物。",24,MUTED)
+		p.txt(Rect2(60,y,p.w-120,75),"点图标看详情，点下方按钮收下信物。",24,MUTED)
 		return
 	var scout=is_card and p.v.d.get("scouted_chapter",0)!=p.v.d.chapter
 	var width=344 if tall else 342
@@ -345,7 +187,7 @@ func _footer(p,info,secondary:Array):
 		var opt=info.options[secondary[i]]
 		_firm(p,Rect2(start+i*step,y,width,78 if tall else 64),opt.label,"choose",secondary[i],opt.enabled,Color("373b3d"))
 	if is_card and not tall:
-		p.txt(Rect2(42,y,355,63),"点选卡面可查看升级效果",21,CREAM)
+		p.txt(Rect2(42,y,355,63),"点卡面看详情和升级效果",21,CREAM)
 		p.txt(Rect2(p.w-395,y,354,63),"每章可换一次牌" if scout else "本章已换过牌",21,CREAM)
 
 func _cards(p,info,ids:Array):
@@ -356,22 +198,14 @@ func _cards(p,info,ids:Array):
 	for j in ids.size():
 		var i=ids[j]
 		var opt=info.options[i]
-		var data=p.book.card(opt.card)
-		var cx=800.0+(j-(ids.size()-1)*.5)*454
-		var y=202
-		var r=Rect2(cx-152,y,304,431)
-		var turn=(j-1)*.042
-		# The loose fan rests on a bundle of letters with a binding cord.
-		kit._tilt(p,r.get_center(),-turn*.68)
-		kit._torn(p,r.grow(9),882+j,kit.LETTERHEAD[p.v.d.hero])
-		kit._border(p,r.grow(9),true)
-		p.draw_rect(r.grow(-1),Color("7f4c30"),false,2)
-		kit._reset(p)
+		var cx=p.w*.5+(j-(ids.size()-1)*.5)*439.
+		var r=Rect2(cx-161.,169.,322.,455.)
+		p.box(r.grow(4.).grow_individual(0,0,0,5),Color("0f0c19a2"),Color.TRANSPARENT,15.)
 		_face(p,opt.card,r,i)
-		var label=Rect2(cx-174,666,348,40)
-		kit._torn(p,label,30+j,Color("f7e8c2"),.50)
-		_copies(p,label.grow(-3),opt.card,DYES[data.hero])
-		_accept(p,Rect2(cx-162,718,324,65),opt,i)
+		var line=Rect2(cx-190.,651.,380.,43.)
+		_copies(p,line,opt.card,CREAM)
+		_accept(p,Rect2(cx-162,700,324,67),opt,i)
+	Route.rule(p,Vector2(68.,788.),Vector2(p.w-68.,788.),Color(Route.dye(p.v.d.hero),.65))
 
 func _rank_tag(p,item:Dictionary,x:float,y:float):
 	var band=Rect2(x-60,y,120,38)
@@ -382,40 +216,23 @@ func _relics(p,info,ids:Array):
 	if p.portrait:
 		_manifest(p,info,ids)
 		return
-	var r=Rect2(57,448,1486,327)
-	kit._torn(p,r,812,kit.LETTERHEAD[p.v.d.hero])
-	kit._border(p,r,true)
-	p.draw_rect(r.grow(-11),Color("83431f80"),false,2)
+	var h=p.v.d.hero
 	for j in ids.size():
 		var i=ids[j]
 		var opt=info.options[i]
-		var x=r.position.x+r.size.x*(j+.5)/ids.size()
-		var y=326
-		if j!=0:
-			var x0=r.position.x+r.size.x*j/ids.size()
-			p.draw_dashed_line(Vector2(x0,r.position.y+24),Vector2(x0,r.end.y-25),Color("7a47367f"),1.8,10,true)
-		_hang(p,Vector2(x,y),134,174)
-		var hit=Rect2(x-168,y-137,336,362)
+		var x=p.w*.5+(j-(ids.size()-1)*.5)*480.
+		var hit=Rect2(x-162.,174.,324.,340.)
 		var hover=p.hover(hit)
-		_pendant(p,Vector2(x,y),139 if hover else 134,opt.relic,true,hover)
+		var r=Rect2(x-222.,380.,444.,301.)
 		var item=p.book.relic(opt.relic)
-		kit._brush(p,Rect2(x-209,482,418,62),opt.label,44,INK)
-		_rank_tag(p,item,x,443)
+		Route.sheet(p,r,h)
+		_pendant(p,Vector2(x,294.),133. if hover else 129.,opt.relic,true,hover)
+		kit._brush(p,Rect2(x-195.,465.,390.,59.),opt.label,41,Route.ACCENT[h])
+		_rank_tag(p,item,x,428.)
 		p.hit(hit,"relic_detail",opt.relic)
-		p.line(Vector2(x-161,550),Vector2(x+161,550),Color("86512c7d"),1.7)
-		p.diamond(Vector2(x,550),5,STAMP)
-		p.relic_terms.effect(p,Rect2(x-204,559,408,101),opt.desc,26,BROWN,1)
-		_accept(p,Rect2(x-169,677,338,67),opt,i)
-
-func _hang(p,c:Vector2,r:float,y:float):
-	for direction in [-1,1]:
-		var pin=Vector2(c.x+direction*131,y+3)
-		var ring=c+Vector2(direction*.72,-.68)*r
-		p.line(pin,ring,Color("381807"),5)
-		p.line(pin+Vector2(0,-1),ring-Vector2(0,1),GOLD,2.0)
-		p.dot(pin+Vector2(0,2),6,Color("4a2510"))
-		p.dot(pin,4.4,LOAN)
-		p.dot(pin-Vector2(1,1),2,GOLD)
+		Route.rule(p,Vector2(x-153.,532.),Vector2(x+153.,532.),Route.ACCENT[h])
+		p.relic_terms.effect(p,Rect2(x-194.,542.,388.,106.),opt.desc,25,INK,1)
+		_accept(p,Rect2(x-169.,709.,338.,69.),opt,i)
 
 func _shop_name(p,opt:Dictionary)->String:
 	if opt.has("card"):
@@ -443,46 +260,37 @@ func _shop(p,info,ids:Array):
 	if p.portrait:
 		_manifest(p,info,ids)
 		return
-	# Three objects, one long cabinet. The purchased lot remains on display with its sold seal.
+	var h=p.v.d.hero
 	for j in ids.size():
 		var idx=ids[j]
 		var opt=info.options[idx]
-		var x=800+(j-1)*471
+		var x=p.w*.5+(j-(ids.size()-1)*.5)*469.
 		var sold=opt.get("sold",false)
 		if opt.has("card"):
-			var card_rect=Rect2(x-133,227,266,382)
-			for side in [-1,1]:
-				var a=Vector2(x+side*65,250)
-				var b=Vector2(x+side*129,657)
-				p.line(a,b,Color("271614"),22)
-				p.line(a,b,Color("ba7752"),14)
+			var card_rect=Rect2(x-146.,171.,292.,413.)
 			_face(p,opt.card,card_rect,idx,0.,sold)
-			var slip=Rect2(x-176,618,352,46)
-			kit._torn(p,slip,970+j,Color("edd6a3"),.53)
-			_copies(p,slip,opt.card,DYES[p.v.d.hero])
+			_copies(p,Rect2(x-185.,614.,370.,52.),opt.card,CREAM)
 		else:
-			var note=Rect2(x-201,451,402,219)
-			kit._torn(p,note,901+j,kit.LETTERHEAD[p.v.d.hero])
-			kit._border(p,note,true)
-			p.draw_rect(note.grow(-11),Color("a6795287"),false,1.6)
-			var c=Vector2(x,340)
-			var itemhit=Rect2(x-146,218,292,305)
+			var note=Rect2(x-205.,357.,410.,309.)
+			Route.sheet(p,note,h)
+			var c=Vector2(x,279.)
+			var itemhit=Rect2(x-146,157,292,358)
 			if opt.has("relic"):
-				_pendant(p,c,125,opt.relic,true,p.hover(itemhit))
-				_rank_tag(p,p.book.relic(opt.relic),x,444)
+				_pendant(p,c,126. if p.hover(itemhit) else 122.,opt.relic,true,p.hover(itemhit))
+				_rank_tag(p,p.book.relic(opt.relic),x,410.)
 				p.hit(itemhit,"relic_detail",opt.relic)
 			else:
-				_pendant(p,c,122,8 if opt.kind=="upgrade" else 6,false)
-				kit._wax(p,c+Vector2(110,88),33,"改" if opt.kind=="upgrade" else "退")
-			_stock_name(p,Rect2(x-185,479,370,57),opt)
-			var copy=Rect2(x-168,539,336,103)
-			if opt.has("relic"):p.relic_terms.effect(p,copy,opt.desc,25,BROWN,1)
-			else:p.wrap(copy,opt.desc,25,BROWN,1)
-		if sold:
-			_sold(p,Vector2(x,403))
-		_accept(p,Rect2(x-171,698,342,71),opt,idx)
+				_pendant(p,c,120.,8 if opt.kind=="upgrade" else 6,false)
+			_stock_name(p,Rect2(x-182.,450.,364.,55.),opt)
+			Route.rule(p,Vector2(x-146.,510.),Vector2(x+146.,510.),Route.ACCENT[h])
+			var copy=Rect2(x-175.,524.,350.,105.)
+			if opt.has("relic"):p.relic_terms.effect(p,copy,opt.desc,24,INK,1)
+			else:p.wrap(copy,opt.desc,24,INK,1)
+		if sold:_sold(p,Vector2(x,355))
+		_accept(p,Rect2(x-171,681,342,72),opt,idx)
 		if not sold and not opt.enabled and opt.price>p.v.d.gold:
-			p.txt(Rect2(x-180,775,360,42),"售价 %d 邮贝"%opt.price,22,CREAM)
+			p.txt(Rect2(x-180,755,360,39),"售价 %d 邮贝"%opt.price,22,CREAM)
+	Route.rule(p,Vector2(68.,795.),Vector2(p.w-68.,795.),Color(Route.dye(h),.65))
 
 func _manifest(p,info,ids:Array):
 	var shop=info.kind=="shop"
@@ -549,7 +357,7 @@ func choice(p,info):
 		"relic":_relics(p,info,ids)
 		"shop":_shop(p,info,ids)
 	_footer(p,info,footer)
-	var center=175 if info.kind=="shop" else 136
+	var center=127
 	if info.kind in ["relic","shop"] and p.relic_terms.peek(p,center):return
 	if info.kind in ["card","shop"] and p.cards.terms.peek(p,center):return
 	p.wrap(header[0],header[1],25,CREAM,1,true)
@@ -573,7 +381,7 @@ func _gallery(p,info,ids:Array,start:int,chosen:int)->int:
 			p.box(card.grow(7),Color("f3c47445"),GOLD,13,3.)
 		p.cards.paint(p,info.options[index].card,card,active,false,over)
 		if active or over:
-			kit._ribbon(p,title,kit.LACQUER[p.v.d.hero] if active else Color("533628"),GOLD)
+			Route.frame(p,title,p.v.d.hero,active,true)
 			p.txt(title,"已选定" if active else "点选",22,CREAM,1,true)
 		else:
 			var center=title.get_center()
@@ -653,8 +461,7 @@ func _erase(p,opt,index:int,remaining:Array):
 	for code in remaining:
 		if p.book.card(code).suit==item.suit:suit+=1
 	var slip=Rect2(1283,213,251,357)
-	kit._torn(p,slip,517,kit.LETTERHEAD[p.v.d.hero])
-	kit._border(p,slip,true)
+	Route.sheet(p,slip,p.v.d.hero)
 	p.txt(Rect2(1298,239,221,43),"移除以后",28,STAMP,1,true)
 	for j in 3:
 		var y=305+j*77
@@ -679,8 +486,7 @@ func _proof(p,info,index:int,chosen:int):
 	if upgrade:after[opt.arg]=opt.upgraded
 	else:after.remove_at(opt.arg)
 	var tray=Rect2(981,149,585,608)
-	p.box(tray,Color("101927ec"),Color("aa7541"),16,2)
-	p.box(tray.grow(-7),Color.TRANSPARENT,Color("bd8f515c"),11,1)
+	Route.frame(p,tray,d.hero)
 	if upgrade:_upgrade(p,opt,index)
 	else:_erase(p,opt,index,after)
 	var note="先选一张牌，确认后生效" if chosen<0 else "点右侧卡面或按 I 看详情"

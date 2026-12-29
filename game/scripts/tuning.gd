@@ -91,13 +91,17 @@ static func effect(id:String,slot:int,code:String,amount:int,phrase:String)->int
 	if code in ["stake","bell","stamp","repeat","deal","inkling","hedge","steam","kindle","swing","bank_chip"]:limit=6
 	if code in ["feather","bird","fletch","swallow_pin","plume_gap","plume_draw","quill"]:limit=6
 	if code in ["coinbag","moon_debt","pocket","credit"]:limit=8
-	if code=="echo_left":limit=3
+	if code in ["echo_left","echo_right"]:limit=3
+	if code in ["blade_draw","page_draw","cheap_draw","price","page_ink","haul"]:limit=8
+	if code in ["briar","held_free","pages","read_pages","skewer","batter","change","market_guard","market_hit","unload"]:limit=12
+	if code=="bank":limit=24
 	if code in ["fire","ash","ice_heart","cinder","red_incense"]:limit=12
 	return register("card/"+id,"fx%d_%s"%[slot,code],label,amount,1,maxi(limit,amount))
 
 static func foe_hp(id:int,hp:int)->int:
 	if not enabled:return hp
-	return register("enemy/%d"%id,"hp","基础生命",hp,1,3000)
+	var minimum=3 if id==112 else (2 if id in range(11,17) or id in range(100,112) else 1)
+	return register("enemy/%d"%id,"hp","基础生命",hp,minimum,3000)
 
 static func part(id:int,idx:int,natural:int,title:String)->int:
 	if not enabled:return natural

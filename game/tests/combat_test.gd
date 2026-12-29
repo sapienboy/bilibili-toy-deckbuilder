@@ -122,7 +122,8 @@ func _energy_ring():
 	var snapshot=f.save_data()
 	f.preview(0)
 	expect(f.s==snapshot,"energy preview is read-only")
-	expect(f.play(0) and f.view().energy_capacity==4 and f.s.energy==3,"spending leaves an empty slot")
+	var one_cost=f.s.hand.find("0_01")
+	expect(one_cost>=0 and f.play(one_cost) and f.view().energy_capacity==4 and f.s.energy==3,"spending leaves an empty slot")
 	var legacy=f.save_data()
 	legacy.erase("energy_capacity")
 	var restored=Fight.new()
@@ -139,7 +140,7 @@ func _relics():
 	expect(f.s.energy==4 and f.s.block==10 and f.s.hand.size()==6 and f.s.open==1,"opener relics 0/6/15/16")
 	f = start(0,0,[1,2,9,17])
 	f.play(0)
-	expect(f.s.foe_hp==f.s.foe_max-6-3-3,"red + first hit")
+	expect(f.s.foe_hp==f.s.foe_max-5-3,"blade opener skips cinnabar")
 	f.play(0)
 	expect(f.s.block==5+3,"teal shield")
 	f.play(0)
@@ -207,7 +208,7 @@ func _statuses():
 	f=start()
 	f.s.resource=3
 	f.play(0)
-	expect(f.s.resource==0 and f.s.foe_hp==f.s.foe_max-6-7 and f.s.block==2,"sword passive")
+	expect(f.s.resource==0 and f.s.foe_hp==f.s.foe_max-5-7 and f.s.block==2,"sword passive")
 	f=start(1,1)
 	f.s.hand=["1_00","1_01"]
 	f.play(1)
@@ -263,7 +264,7 @@ func _postmarks():
 	for suit in [0,1,0]:f._stamp(suit)
 	expect(f.s.foe_hp==f.s.foe_max and f.s.postmark==[0,1],"blade waits")
 	f.play(0)
-	expect(f.s.foe_hp==f.s.foe_max-10 and not f.s.has("tide_bursts") and f.s.flashes==0,"only first printed hit")
+	expect(f.s.foe_hp==f.s.foe_max-9 and not f.s.has("tide_bursts") and f.s.flashes==0,"only first printed hit")
 	f=start()
 	for i in 3:f._stamp(i)
 	f.end_turn()
@@ -369,8 +370,12 @@ func _counter_progress():
 		var copy=Fight.new()
 		expect(copy.load_data(f.save_data()) and copy.view()[key]==1,"retain counter "+str(i))
 	var f=start(0,14)
+	f._damage(999,true,0)
+	expect(f.s.outcome=="" and f.end_turn() and f.s.phase==2,"clock must stand again")
 	f.s.foe_hp=1
-	f.s.played=2
+	f.s.foe_block=0
+	f.s.hand=["0_00"]
+	f.s.played=f.s.ticks-1
 	f.play(0)
 	expect(f.s.outcome=="win" and f.view().on_schedule==1,"killing blow on target")
 

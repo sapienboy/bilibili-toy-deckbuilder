@@ -6,7 +6,7 @@ const Fight=preload("res://scripts/stage_fight.gd")
 const HAND="abcdefghij"
 const TRACE="abcdddfegebhhbbcaaaa."
 
-static func start()->Dictionary:
+static func start(full:bool=false)->Dictionary:
 	var v=Voyage.new()
 	v.start(3,4,29815)
 	var d=v.d
@@ -19,6 +19,8 @@ static func start()->Dictionary:
 	d.talent=0
 	d.awakening=1
 	d.relics=[6,10,17,2,13,23] # 保留首轮多出来的能量，在第二轮继续试读档。
+	# 完整读写套件还要走到结案。第一管不再吃溢出伤害，多打一个回合，用报时鸟和第四击补足。
+	if full:d.relics.append_array([12,20])
 	d.deck=[]
 	for i in 4:d.deck.append_array(["3_40+","3_22+","3_42+","3_22+","3_32+"])
 	d.rows=v._chart()

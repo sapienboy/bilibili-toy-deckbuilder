@@ -1,4 +1,5 @@
 extends RefCounted
+const Life=preload("res://scripts/boss_life.gd")
 const Tune=preload("res://scripts/tuning.gd")
 const Pace=preload("res://scripts/keeper_pace.gd")
 ## Headless turn engine. All mutable state lives in s, including a portable RNG.
@@ -36,6 +37,7 @@ var _count_hits=false
 var _pressed=[]
 var _seal_note={}
 var _seal_result=""
+var _card_note=""
 var _printed_color=-1
 var _probe=false
 var _lit=false
@@ -299,6 +301,9 @@ func _valid(d:Dictionary) -> bool:
 		if not book.is_card(id,d.hero): return false
 	if not d.get("three_this_turn",false) is bool:return false
 	if d.enemy==Seal.ID and d.get("kept_suits")!=Seal.remaining(d.hand,book):return false
+	if d.has("read_pages") and (d.hero!=2 or not d.read_pages is int or d.read_pages<1 or d.read_pages>d.played):return false
+	if d.has("bank") and (d.hero!=1 or not d.bank is int or d.bank<1 or d.bank>24):return false
+	if d.has("returned_blade") and (d.hero!=0 or not d.returned_blade is bool or not d.returned_blade):return false
 	if d.has("recent_blade"):
 		if not book.is_card(d.recent_blade,0) or Links.last_blade(d)=="" or d.played<=0:return false
 		var blade=book.card(d.recent_blade)
@@ -402,6 +407,8 @@ func _begin():
 	s.last = -1
 	s.erase("last_free")
 	s.erase("recent_blade")
+	s.erase("returned_blade")
+	s.erase("read_pages")
 	s.free = 0
 	s.combo = ""
 	s.combos = 0
@@ -455,7 +462,7 @@ func _heal(n:int):
 		s.hp = mini(s.max_hp,s.hp+n)
 
 func _damage(n:int,piercing:bool=false,against:int=-1):
-	if n<=0 or s.outcome!="":
+	if n<=0 or s.outcome!="" or Life.down(s):
 		return
 	var index=s.target if against<0 else against
 	if Formation.hp(s,index)<=0:return
@@ -464,11 +471,13 @@ func _damage(n:int,piercing:bool=false,against:int=-1):
 		s.impacts+=1
 		if s.combos>0:s.combo_strike=true
 	var absorbed = 0 if piercing else mini(n,Formation.armor(s,index))
-	if _probe:_losses.append([index,n,absorbed,mini(n-absorbed,Formation.hp(s,index))])
+	var available=Life.current(s) if index==0 else Formation.hp(s,index)
+	var loss=mini(n-absorbed,available)
+	if _probe:_losses.append([index,absorbed+loss if index==0 and Life.reserve(s)>0 else n,absorbed,loss])
 	if index==0:
 		s.foe_block-=absorbed
 		s.ward=maxi(0,s.ward-absorbed)
-		s.foe_hp=maxi(0,s.foe_hp-n+absorbed)
+		s.foe_hp-=loss
 	else:
 		var member=s.sides[index-1]
 		member.block-=absorbed
@@ -476,6 +485,11 @@ func _damage(n:int,piercing:bool=false,against:int=-1):
 		if member.hp==0:member.block=0
 	if absorbed>0 and Formation.armor(s,index)==0:
 		Rel.broken_guard(self)
+	if index==0 and Life.down(s):
+		# 击破的是一管生命。保留已经破坏的部位，不发击杀奖励，不把穿盾算作破甲。
+		s.foe_block=0
+		s.ward=0
+		return
 	if Formation.hp(s,index)>0:return
 	Formation.defeat(s,book,index)
 	if Formation.won(s):
@@ -525,12 +539,12 @@ func _print_shield(n:int):
 	_shield(n)
 
 func _strike(base:int,times:int=1,piercing:bool=false):
-	if base<=0 or s.outcome!="":
+	if base<=0 or s.outcome!="" or Life.down(s):
 		return
 	var repeat = s.repeat
 	s.repeat = 0
 	for i in times+repeat:
-		if s.outcome!="":
+		if s.outcome!="" or Life.down(s):
 			return
 		var n = base+s.pow+s.temp+s.next
 		if not _pressed.is_empty() and _pressed[0]==Post.BLADE:
@@ -544,7 +558,7 @@ func _strike(base:int,times:int=1,piercing:bool=false):
 			n = floori(n*1.5)
 		var main_hit=s.target==0
 		_damage(n,piercing)
-		if main_hit and s.foe_hp>0 and Orders.can_parry(s):
+		if main_hit and s.foe_hp>0 and not Life.down(s) and Orders.can_parry(s):
 			_injury(2)
 
 func _gain(n:int):
@@ -758,7 +772,12 @@ func _apply_card_print(card:Dictionary,color:int,prior:Dictionary):
 		if fx[0]=="ex" or fx[2]=="left" or s.outcome!="" or not _when(fx[2]):continue
 		if _probe and (fx[2]!="" or _special_ready(fx[0],color)):_lit=true
 		if fx[0] in ["hit","multi","rain","surge"] and (fx[0]!="surge" or s.cargo>=6):prior.multi=true
-		if fx[0]=="returnhand":
+		if fx[0] in Rhythm.EFFECTS:
+			var note=Rhythm.note(self,fx[0],fx[1],prior)
+			if note!="":_card_note=note
+		if fx[0] in ["recall","reel"]:
+			Rhythm.return_blade(self,prior.sword_slot)
+		elif fx[0]=="returnhand":
 			# A reservation points at one *spent* copy. It only moves to the
 			# next hand when this turn closes, never back into its own combo.
 			s.returning.append(card.id)
@@ -767,11 +786,14 @@ func _apply_card_print(card:Dictionary,color:int,prior:Dictionary):
 func _play(index:int):
 	var marks=s.impacts
 	var scales_before=s.scales
-	var prior={"sealed_before":s.art_used,"hand":s.hand.size(),"reserved":s.returning.size(),"combos":s.combos,"last":s.last,"shield":s.block,"health":Formation.health_total(s)}
+	var prior={"down":Life.down(s),"chips":s.chips,"ink":s.resource,"sealed_before":s.art_used,"hand":s.hand.size(),"reserved":s.returning.size(),"combos":s.combos,"last":s.last,"shield":s.block,"health":Formation.health_total(s)}
 	_count_hits=true
 	s.last_break=""
 	var card=hand_card(index)
 	var id = _take(index)
+	if "recall" in card.tags or "reel" in card.tags:
+		prior.sword_slot=Rhythm.sword(s,book,"recall" in card.tags)
+	_card_note=""
 	_seal_result=""
 	_seal_note=Rhythm.margin(self) if s.hero==2 else {}
 	var return_color=s.get("echo_suit",-1)
@@ -822,7 +844,7 @@ func _play(index:int):
 			_gain(Tune.courier(0,"blade",1))
 		if s.drip>0:
 			_gain(s.drip)
-		if _has(2) and s.suits[0]==0:
+		if _has(2) and s.suits[0]==0 and s.played>0:
 			_damage(book.values.seal)
 	if color==1:
 		_shield(s.plate)
@@ -835,12 +857,15 @@ func _play(index:int):
 			_gain(book.values.ink)
 	if card.cost==0:
 		if s.hero==3:
+			if "stash" in card.tags and s.bells<2 and s.resource+Tune.courier(3,"bead",1)>=4 and not Rhythm.visible(self).is_empty():
+				_card_note="响铃先抽「%s」"%Rhythm.visible(self).name
 			_gain(Tune.courier(3,"bead",1))
 		if _has(13) and s.free==0:
 			_damage(Tune.relic(13,4))
 		_damage(s.zero)
 		s.free += 1
 	s.played += 1
+	if s.hero==2 and Rhythm.has_margin(card):s.read_pages=s.get("read_pages",0)+1
 	s.total_played += 1
 	s.suits[color] += 1
 	if s.hero==0 and color==0 and not exhaust and reserved_before==s.returning.size():
@@ -860,7 +885,13 @@ func _play(index:int):
 	var surge=Foes.surge_guard(s) if s.played==4 and s.outcome=="" else 0
 	s.foe_block+=surge
 	var response=Reply.after_card(self,color,scales_before)
+	if Life.down(s):
+		if "ante" in card.tags and prior.chips>0:_card_note="用尽%d筹"%prior.chips
+		elif "ram" in card.tags and prior.shield>0:_card_note="消耗%d点护盾"%prior.shield
+		elif s.hero==2 and prior.ink>s.resource:_card_note="消耗%d墨"%(prior.ink-s.resource)
 	var effects = [card.name]
+	if Life.down(s):effects.append("首领锁血" if prior.down else "首领倒地")
+	if _card_note!="":effects.append(_card_note)
 	if response!="":effects.append(response)
 	if not pending.is_empty():
 		effects.append("邮戳未生效" if mark_missed else Post.label(pending))
@@ -920,7 +951,7 @@ func _receive_hits(dmg:int,hits:int,index:int)->Dictionary:
 	var counter=0
 	var hp_lost=false
 	for i in hits:
-		if dmg<=0 or s.outcome!="" or Formation.hp(s,index)<=0:break
+		if dmg<=0 or s.outcome!="" or Formation.hp(s,index)<=0 or Life.down(s):break
 		count+=1
 		var sent=mini(s.cut,dmg)
 		s.cut-=sent
@@ -930,7 +961,7 @@ func _receive_hits(dmg:int,hits:int,index:int)->Dictionary:
 		if s.outcome!="":break
 		var thorns=s.resource if s.hero==1 else 0
 		var reflected=ceili(sent/2.0)+thorns
-		counter+=reflected
+		counter+=mini(reflected,Life.current(s)+s.foe_block) if index==0 and Life.reserve(s)>0 else reflected
 		# Reflections always go back to the attacker, never to the cursor.
 		_damage(reflected,false,index)
 		_shield(s.dock)
@@ -967,7 +998,7 @@ func _lead_status(hp_lost:bool):
 func _enemy_action(shown:Dictionary={}):
 	var initial_hp=s.hp
 	var taken_before=s.taken
-	var main=s.foe_hp>0
+	var main=s.foe_hp>0 and not Life.down(s)
 	var ambush=Marks.Orders.forecast(s,book)
 	var wounded=false
 	var rhythm=Reply.family(s)
@@ -994,7 +1025,7 @@ func _enemy_action(shown:Dictionary={}):
 		s.log=entry.intent
 		var budget=s.future
 		var available=s.extra
-		if s.outcome=="" and s.foe_hp>0:
+		if s.outcome=="" and s.foe_hp>0 and not Life.down(s):
 			_lead_status(stats.hp_lost)
 			if answers:
 				match rhythm:
@@ -1003,7 +1034,7 @@ func _enemy_action(shown:Dictionary={}):
 						s.extra-=1
 						s.log+=" · 回拨少抽1张"
 					4:
-						s.foe_hp=mini(s.foe_max,s.foe_hp+recovery)
+						s.foe_hp=mini(Life.ceiling_hp(s),s.foe_hp+recovery)
 						entry.healed=recovery
 						entry.recipient=0
 						s.log+=" · 汲潮回复%d生命"%recovery
@@ -1035,14 +1066,18 @@ func _enemy_action(shown:Dictionary={}):
 		"loss":maxi(0,initial_hp-s.hp),"reflected":counter,"ink":0,
 		"interrupted":first.interrupted,"ink_kill":false,"reflected_kill":reflected_kill or s.outcome=="win",
 		"actions":actions}
-	if not ambush.is_empty():s.last_attack.hazard=Marks.contact(s,ambush,wounded)
+	if not Life.down(s) and not ambush.is_empty():s.last_attack.hazard=Marks.contact(s,ambush,wounded)
 	if Trial.current(s) and s.base_enemy==14:s.last_attack.rhythm=s.played
 	if answers and rhythm==2 and s.outcome=="":s.last_attack.silk=true
-	if winding:s.last_attack["rewind"]=true
+	if winding and not Life.down(s):s.last_attack["rewind"]=true
 	if first.has("hit_values"):s.last_attack.hit_values=first.hit_values.duplicate()
 
+func ink_due()->int:
+	var live_hp=Life.current(s) if s.target==0 else Formation.hp(s,s.target)
+	return mini(s.resource+(3 if s.awakening==1 else 0),live_hp) if s.hero==2 and s.resource>0 and not Life.down(s) else 0
+
 func _resolve_turn(shown:Dictionary={}):
-	var ink=mini(s.resource+(3 if s.awakening==1 else 0),Formation.hp(s,s.target)) if s.hero==2 and s.resource>0 else 0
+	var ink=ink_due()
 	var ink_target=s.target
 	var killed=false
 	if ink>0:
@@ -1054,7 +1089,15 @@ func _resolve_turn(shown:Dictionary={}):
 				"loss":0,"reflected":0,"ink":ink,"interrupted":true,"ink_kill":true,
 				"reflected_kill":false,"ink_target":ink_target,"actions":[]}
 			return
-	_enemy_action(shown)
+	if Life.down(s):
+		# 卡牌打空或墨伤先到，均不再发动旧招、挂异常或清戳。
+		s.clean=false
+		s.log="首领倒地，本轮不再行动。"
+		s.last_attack={"kind":"guard","hits":0,"per_hit":0,"loss":0,"reflected":0,
+			"interrupted":true,"reflected_kill":false,"actions":[]}
+		if Trial.current(s) and s.base_enemy==14:s.last_attack.rhythm=s.played
+	else:_enemy_action(shown)
+	if Life.down(s):s.last_attack.fell=true
 	s.last_attack.ink=ink
 	s.last_attack.ink_target=ink_target
 	s.last_attack.ink_kill=killed
@@ -1090,7 +1133,7 @@ func end_turn() -> bool:
 		return false
 	_previews.clear()
 	s.combo = ""
-	var achievement = _count_counter()
+	var achievement = "" if Life.down(s) else _count_counter()
 	s.last_break=""
 	_resolve_turn()
 	_track_energy()
@@ -1100,6 +1143,7 @@ func end_turn() -> bool:
 	if s.outcome!="":
 		return true
 	s.hurt = s.taken>0
+	Rhythm.settle_cargo(s)
 	if s.hold<=0:
 		s.block=mini(s.block,maxi(s.get("keep_limit",0),Tune.relic(4,6) if _has(4) else 0))
 	s.erase("keep_limit")
@@ -1118,7 +1162,8 @@ func end_turn() -> bool:
 	var phase = s.phase
 	_begin()
 	if phase!=s.phase:
-		s.log = book.enemy(s.enemy).name+(" · "+Seal.STEPS[s.phase-1]+"。 " if s.enemy==Seal.ID else " · 第二阶段！")+s.log
+		var title=Seal.STEPS[s.phase-1] if s.enemy==Seal.ID else "第二阶段"
+		s.log=book.enemy(s.enemy).name+" · "+title+(" · "+s.log if s.last_attack.get("hits",0)>0 else "")
 	return true
 
 # Project using the actual enemy sequence. This includes multi-hit counters,
@@ -1156,10 +1201,10 @@ func _special_ready(code:String,color:int)->bool:
 		"deal":return s.chips>0
 		"borrow":return Links.last_blade(s)!=""
 		"stow":
-			var slot=Links.heaviest(book,s.hand,-1,s.get("sealed",-1))
+			var slot=Links.heaviest(book,s.hand,-1,s.get("sealed",-1),s.get("gratis",[]))
 			return slot>=0 and book.card(s.hand[slot]).cost>0
-		"swap":return not s.draw.is_empty() and Links.heaviest(book,s.hand,-1,s.get("sealed",-1))>=0
-	return false
+		"swap":return not s.draw.is_empty() and Links.heaviest(book,s.hand,-1,s.get("sealed",-1),s.get("gratis",[]))>=0
+	return Rhythm.special(self,code)
 
 # 同一张牌可在各敌人之间滑动。缓存只在本次决策内有效，不改变锁定或敌方出招。
 func outlook(index:int,target:int=-1)->Dictionary:
@@ -1176,6 +1221,7 @@ func outlook(index:int,target:int=-1)->Dictionary:
 	var keep_color=_printed_color
 	var keep_note=_seal_note
 	var keep_result=_seal_result
+	var keep_card_note=_card_note
 	var old_count=_count_hits
 	var old_pressed=_pressed
 	s=old.duplicate(true)
@@ -1209,12 +1255,16 @@ func outlook(index:int,target:int=-1)->Dictionary:
 	if s.outcome=="lose":lines.append("自身倒下")
 	var detail=Links.note(book,old,s,index)
 	if detail!="":lines.append(detail)
+	if _card_note!="":lines.append(_card_note)
+	if Life.down(s):lines.append("锁血至下轮" if Life.down(old) else "首领倒地")
 	if _seal_result!="":lines.append(_seal_result)
 	if lines.is_empty():lines.append(card.text)
-	var answer={"seal":_seal_result,"target":target,"damage":amount,"armor":armor,"loss":loss,"spill":spill+diverted,"spill_loss":spill,"ready":_lit,"text":" · ".join(lines),"shield":maxi(s.block-old.block,0)}
+	var answer={"knockdown":Life.down(s) and not Life.down(old),"locked":Life.down(old),"card_note":_card_note,"seal":_seal_result,"target":target,"damage":amount,"armor":armor,"loss":loss,"spill":spill+diverted,"spill_loss":spill,"ready":_lit,"text":" · ".join(lines),"shield":maxi(s.block-old.block,0)}
 	s=old
+	answer.subject=Rhythm.subject(self,index,card,_seal_result!="")
 	_printed_color=keep_color
 	_seal_result=keep_result
+	_card_note=keep_card_note
 	_seal_note=keep_note
 	_pressed=old_pressed
 	_count_hits=old_count
@@ -1232,7 +1282,7 @@ func preview_on(index:int,target:int)->String:
 func condition_ready(index:int,target:int=-1)->bool:
 	if not _can_play(index):return false
 	var fx=book.card(s.hand[index]).fx
-	if not s.has("echo_suit") and s.stamps.size()!=2 and not fx.any(func(op):return op[2] not in ["","left"] or op[0] in SPECIAL_CHECKS):return false
+	if not s.has("echo_suit") and s.stamps.size()!=2 and not fx.any(func(op):return op[2] not in ["","left"] or op[0] in SPECIAL_CHECKS or op[0] in Rhythm.EFFECTS):return false
 	return outlook(index,target).get("ready",false)
 
 func pile(which:String)->Array:
@@ -1332,6 +1382,7 @@ func _buffs(waiting:Array) -> Array:
 	if s.contract!="":entries.insert(1,"契约 · "+s.contract)
 	if s.talent>=0:entries.append(book.talent(s.hero,1,s.talent).name+" · "+book.talent(s.hero,1,s.talent).text)
 	if s.awakening>=0:entries.append(book.talent(s.hero,2,s.awakening).name+" · "+book.talent(s.hero,2,s.awakening).text)
+	if s.has("bank"):entries.append("压舱 · 敌人行动后，至多把%d点剩余护盾转成舱。"%s.bank)
 	entries.append_array(Arts.buffs(s))
 	entries.append_array(Weave.buffs(s))
 	if not waiting.is_empty() or not s.returning.is_empty():
@@ -1340,6 +1391,7 @@ func _buffs(waiting:Array) -> Array:
 	return entries
 
 func view() -> Dictionary:
+	var sword_slot=Rhythm.sword(s,book)
 	var status = []
 	var other = []
 	if s.cut>0: status.append("截%d"%s.cut)
@@ -1355,6 +1407,7 @@ func view() -> Dictionary:
 	if s.hero==2:
 		if s.slow>0:status.append("下轮盾+%d"%s.slow)
 		if s.delay>0:status.append("下轮穿盾%d"%s.delay)
+	if s.has("bank"):status.append("压舱%d"%s.bank)
 	if s.chips>0: status.append("筹%d"%s.chips)
 	if s.weak>0: other.append("虚弱%d"%s.weak)
 	if s.open>0: other.append("破绽%d"%s.open)
@@ -1376,7 +1429,10 @@ func view() -> Dictionary:
 		_previews[-1] = _project_loss()
 	var shown=_previews.get(-3,{}) if s.outcome=="" else {}
 	dmg=shown.get(0,dmg)
-	var hazard=Marks.current(contact,book,_previews.get(-2,{}))
+	var down=Life.down(s)
+	var hazard={} if down else Marks.current(contact,book,_previews.get(-2,{}))
+	var tactic=Foes.tactic(contact)
+	var late=Foes.late_rule(contact)
 	var hand_left=[]
 	for i in s.hand.size():
 		if not Marks.can_touch(s,i):continue
@@ -1386,6 +1442,7 @@ func view() -> Dictionary:
 	var result = {"hand":s.hand.duplicate(), "hero":s.hero,"hp":s.hp,"max_hp":s.max_hp,
 		"block":s.block,"enemy":s.enemy,"base_enemy":s.base_enemy,"foe_hp":s.foe_hp,"foe_max":s.foe_max,
 		"impacts":s.impacts,
+		"last_sword":s.spent[sword_slot] if sword_slot>=0 else "","bank":s.get("bank",0),"returned_blade":s.get("returned_blade",false),
 		"recent_blade":Links.last_blade(s),"returning":s.returning.duplicate(),"future":s.future,"extra":s.extra,"slow":s.slow,"delay":s.delay,
 		"known_top":s.known_top if s.draw and s.draw.back()==s.known_top else "",
 		"foe_block":s.foe_block,"energy":s.energy,"energy_capacity":s.energy_capacity,
@@ -1394,13 +1451,14 @@ func view() -> Dictionary:
 		"postmark":s.get("postmark",[]).duplicate(),"gratis":s.get("gratis",[]).duplicate(),"echo_suit":s.get("echo_suit",-1),
 		"resource":gauge,"status":" ".join(status),"foe_status":" ".join(other),
 		"intent":Foes.describe(live,dmg),"next_intent":Foes.forecast(contact),
-		"mechanic":Foes.hint(contact,book),"tactic":Foes.tactic(contact),"phase":s.phase,"log":s.log,
+		"mechanic":Foes.hint(contact,book,tactic,late),"late_rule":late,"tactic":tactic,
+		"counter":Foes.card_rule(contact),"order_complete":Orders.goal_hit(contact) if s.enemy>=100 and s.enemy<112 else false,"phase":s.phase,"log":s.log,
 		"outcome":s.outcome,"bonus_gold":s.bonus_gold,"combo":s.combo,
 		"incoming":_previews[-1],
 		"combo_count":s.triggers,"plays":s.total_played,"flashes":s.flashes,"chimes":s.chimes,
 		"marks":s.seen.duplicate(),"order":s.order.slice(s.need),"ticks":s.ticks,
 		"played":s.played,"stars":s.stars,"scales":s.scales,"ban":Foes.forbidden(s),
-		"pattern":s.plan[3],"hits":live[1],"per_hit":dmg,"cut":s.cut,"three_this_turn":s.get("three_this_turn",false),
+		"move_name":Foes.move_name(s.plan[3]),"pattern":s.plan[3],"hits":live[1],"per_hit":dmg,"cut":s.cut,"three_this_turn":s.get("three_this_turn",false),
 		"attack_kind":Orders.kind(s.plan[3]),"mechanic_progress":Orders.progress(s),
 		"next_danger":Orders.is_warning(Foes.upcoming(s)),"phase_warning":Foes.shifting(s),
 		"last_attack":s.last_attack.duplicate(true),"threat":hazard,"response":Reply.notice(contact),
@@ -1415,6 +1473,24 @@ func view() -> Dictionary:
 		result.ink_colors=Seal.hits_by_colour(s)
 		result.kept_suits=s.kept_suits.duplicate()
 		result.pure_stamp=s.get("stamp_in_ink",false)
+	if Menagerie.boss(s.enemy):
+		result.life_bar=Life.readout(s)
+		if down:
+			result.intent="倒地"
+			result.mechanic="本轮不再行动，也不再受伤。下轮起身，换上新的一管生命。"
+			result.tactic={}
+			result.response={}
+			result.hits=0
+			result.per_hit=0
+			result.pattern="down"
+			result.move_name="倒地"
+			result.late_rule=""
+			result.counter={}
+			result.attack_kind="guard"
+			result.mechanic_progress={}
+	# 只标记已锁定目标的确定墨伤，临时瞄准不提前改变当前招式。
+	var due=ink_due()
+	result.ink_stop=s.target if due>0 and due>=(Life.current(s) if s.target==0 else Formation.hp(s,s.target)) else -1
 	result.targets=Formation.describe(s,book,result,shown)
 	result.powers=Powers.active(book,s)
 	result.target=s.target

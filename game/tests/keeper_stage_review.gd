@@ -1,5 +1,5 @@
 extends SceneTree
-## 先用固定种子及出牌策略实走本次覆海首章直到第一次获胜，再定位 18 个战后场景展示六件信物。
+## 先用固定种子及出牌策略实走本次平潮首章直到第一次获胜，再定位 18 个战后场景展示四件信物。
 ## 后一组直接指定待选顺序，使用真实首胜登记，不代表航程掉率。
 ## 导航、详情、确认及领取均经真实输入。测试档只存在内存，不读写用户档案。
 ## godot --path game --audio-driver Dummy --script res://tests/keeper_stage_review.gd -- <绝对目录>
@@ -10,8 +10,8 @@ const Rules=preload("res://scripts/foundation.gd")
 const Gifts=preload("res://scripts/keeper_gifts.gd")
 const Tide=preload("res://scripts/tide_archive.gd")
 const Relics=preload("res://scripts/reliquary.gd")
-const Pilot=preload("res://tests/voyage_pilot.gd")
-const DEPARTURE=20261227
+const Pilot=preload("res://tests/courier_reader.gd")
+const DEPARTURE=10082
 const DESKS=[Vector2i(1920,1080),Vector2i(2560,1440)]
 
 class Plates extends "res://scripts/relic_portraits.gd":
@@ -170,10 +170,10 @@ func present(order:int,res:int):
 	check(d.page.get("enemy")==id and d.page.get("source")=="boss" and d.page.title==note.title and d.page.text==note.text,"守门人赠礼没有接上手记")
 	check(d.page.get("bequest",false)==(d.chapter==3),"赠礼与下一程不符")
 	check(d.page.options.size()==3 and d.page.options.all(func(o):return o.relic in Gifts.pool(id)),"赠礼不属于此守门人")
-	# 固定六件的顺序，让两种画幅恰好覆盖整组。其余内容保留实际赠礼页。
+	# 两次各选3件，顺次错开一个位置，覆盖四件。其余内容保留实际赠礼页。
 	var options=[]
 	for i in 3:
-		var relic=Gifts.pool(id)[res*3+i]
+		var relic=Gifts.pool(id)[res+i]
 		var item=p.book.relic(relic)
 		options.append(p.v._opt(item.name,item.text,"relic",relic,true,{"kind":"relic","relic":relic}))
 	d.page.options=options
@@ -190,14 +190,14 @@ func detail_matches(option:Dictionary):
 func first_receipt():
 	spot="1080_first"
 	p.screen="run"
-	p.crew=0
-	p.difficulty=5
+	p.crew=1
+	p.difficulty=1
 	p._motion=false
-	p._record={"rank_clears":{"0":4}}
-	p.v.start(0,5,DEPARTURE)
-	var pilot=Pilot.new(0,"","plan")
+	p._record={}
+	p.v.start(1,1,DEPARTURE)
+	var pilot=Pilot.new(1,"","plan")
 	var boss=-1
-	var six=[]
+	var pool=[]
 	# 固定种子与公开选牌规则，取本次实际抽到的海域、泊位、手牌和守门人。
 	# 每一战都从开局走到结算，中途不替换牌、生命、随机序列和战报。
 	for step in 90:
@@ -211,15 +211,15 @@ func first_receipt():
 			continue
 		if p.book.is_boss(page.enemy):
 			boss=page.enemy
-			six=Gifts.pool(boss)
+			pool=Gifts.pool(boss)
 			if not check(d.floor+1==d.stations and boss in p.book.boss_pool(d.map_id),"守门人或站点不对"):return
-			check(six.size()==6 and not six.any(func(g):return p.relic_open(g)),"首胜前已打开密匣")
+			check(pool.size()==Gifts.COUNT and not pool.any(func(g):return p.relic_open(g)),"首胜前已打开密匣")
 		p.fight.start(d,page.enemy,page.elite,page.battle_seed)
 		pilot.embark(d)
 		for turn in 420:
 			var state=p.fight.view()
 			if not state.outcome.is_empty():break
-			var token=pilot.move(p.fight,state)
+			var token="." if state.get("life_bar",{}).get("down",false) else pilot.move(p.fight,state)
 			if not check(pilot.apply(p.fight,state,token),"首胜出牌 "+token):return
 		if not check(p.fight.s.outcome=="win","首航落败，第%d站"%[d.floor+1]):return
 		p._battle_result=p.fight.view()
@@ -241,11 +241,11 @@ func first_receipt():
 			p.act("home")
 			await frame()
 			# 最后一遍仅有导入的航程，本地档案并没有这位首领的首胜。
-			if mode==2:p._record={"rank_clears":{"0":4}}
+			if mode==2:p._record={}
 			p.act("resume")
 			await frame()
 			if not check(p.screen=="run" and p.v.d==original,"重读赠礼丢失选项"):return
-		for id in six:
+		for id in pool:
 			check(p.library._relic_visible(p,id)==(mode<2 or id in offered),"错误放行或封锁 "+str(id))
 		for i in 3:
 			click("relic_detail",opts[i].relic)
@@ -259,7 +259,7 @@ func first_receipt():
 	click("choose",0)
 	await frame()
 	check(p.v.info().kind=="letter" and p.v.d.relics.back()==offered[0],"领取后没有接上开信")
-	for id in six:
+	for id in pool:
 		check(not p.relic_open(id) and p.library._relic_visible(p,id)==(id==offered[0]),"领取后泄露同组其他礼物")
 
 func proof(info:Dictionary):
@@ -378,7 +378,7 @@ func run():
 				if res==0:await first_receipt()
 				for i in count:await example(i,res)
 				check(seen.size()==count,"画像未覆盖")
-			check(inspected.size()==count*6,"信物未覆盖")
+			check(inspected.size()==count*Gifts.COUNT,"信物未覆盖")
 		check(p.missing.is_empty(),"缺字 "+"".join(p.missing.keys()))
 		vp.queue_free()
 		await process_frame

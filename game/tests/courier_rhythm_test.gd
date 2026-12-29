@@ -36,7 +36,7 @@ func sword():
 	f=saved(f)
 	var loss=f.outlook(0).loss
 	var hp=f.s.foe_hp
-	expect(f.condition_ready(0) and f.play(0) and hp-f.s.foe_hp==loss and loss==13,"return with exact preview")
+	expect(f.condition_ready(0) and f.play(0) and hp-f.s.foe_hp==loss and loss==12,"return with exact preview")
 	expect(f.s.last==0 and f.s.flashes==2 and not f.s.has("echo_suit"),"single use")
 	var miss=playfield(0,["0_01","0_01"])
 	miss.s.stamps=[2,0]
@@ -61,9 +61,11 @@ func captain():
 	expect(g.play(0) and g.s.block==5 and g.s.foe_block==0 and g.s.resource==2,"steal shield before hit")
 	expect(not g.condition_ready(0),"no free clean bonus turn one")
 	g.s.turn=2
+	g.s.clean=true
 	g._previews.clear()
 	expect(g.condition_ready(0),"held line")
 	g.s.hurt=true
+	g.s.clean=false
 	g._previews.clear()
 	expect(not g.condition_ready(0),"clean round broken")
 
@@ -76,7 +78,7 @@ func ink():
 	expect(f.play(3) and f.s.energy==4 and f.s.hand[0]=="2_06" and f.s.future==0 and f.s.resource==3,"take energy now")
 	expect(f.play(0) and f.s.future==0 and f.s.resource==7,"can still play the copied card")
 	f._pass_hand()
-	expect(f.s.slow==4 and f.s.delay==9 and f.s.future==0,"unplayed cards remain separate")
+	expect(f.s.slow==4 and f.s.delay==9 and f.s.hand.is_empty() and f.s.future==0,"unplayed cards remain separate")
 	var g=playfield(2,["2_06","2_22","2_02","2_53","2_05"])
 	g.s.resource=4
 	g.s.stamps=[1,2]
@@ -85,15 +87,15 @@ func ink():
 	expect(g.ability_info().slot==2 and g.play(4) and g.s.block==4,"skip locked and burning margins")
 	expect(not g.s.has("sealed") and g.s.hand[2]=="2_02","seal opens lock and keeps margin")
 	var prior=g.s.energy
-	expect(g.play(3) and g.s.block==11 and g.s.energy==prior,"next copy now reads newly unlocked energy")
-	var w=playfield(2,["2_19","2_07","2_00"])
+	expect(g.play(3) and g.s.block==15 and g.s.energy==prior-1,"right margin skips earlier energy and reads 点梦")
+	var w=playfield(2,["2_19","2_07","2_03"])
 	expect(not w.condition_ready(0) and not w.condition_ready(1),"blank future and no other left card")
 	w.s.extra=1
 	w._previews.clear()
 	expect(w.condition_ready(0),"stored draw activates margin bridge")
 
 func market():
-	var f=playfield(3,["3_01","3_08","3_10"])
+	var f=playfield(3,["3_23","3_08","3_10"])
 	expect(f.s.known_top==f.s.draw.back(),"show opening top")
 	f.s.draw=["3_12","3_00"]
 	f.s.known_top="3_00"

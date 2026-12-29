@@ -124,6 +124,22 @@ static func nameplate(p,r:Rect2,h:int,enemy:bool,hot:bool,small:bool=false):
 		p.diamond(first+axis*6.,1.95,pale)
 		p.diamond(last-axis*6.,1.95,pale)
 
+# 上层显示本管的实数，下层细漆条保留未上场的血。打空一管后不会把溢出伤害画到下一层。
+static func keeper_health(p,r:Rect2,h:int,ratio:float,bar:Dictionary,label:String):
+	var span=r.size.y
+	r.position.y-=1.
+	r.size.y=span*.84
+	health(p,r,h,ratio,true,[],label)
+	var slots=bar.count-1
+	var gap=5.
+	var width=(r.size.x-6.-gap*(slots-1))/slots
+	for i in slots:
+		var rail=Rect2(r.position.x+3.+(width+gap)*i,r.end.y+1.6,width,4.5)
+		p.poly(_path(rail,2.),Color("1a111d"))
+		if i<bar.count-bar.phase:
+			p.poly(_path(rail.grow(-.65),1.5),Color("ca5530"))
+			p.line(rail.position+Vector2(3,1.3),Vector2(rail.end.x-3.,rail.position.y+1.3),Color("ffd48f"),1.1)
+
 static func health(p,r:Rect2,h:int,ratio:float,enemy:bool,bounds:Array,label:String):
 	var color=Color("ba4336") if enemy else Color("237b70")
 	var light=Color("ff8466") if enemy else Color("61ddbf")

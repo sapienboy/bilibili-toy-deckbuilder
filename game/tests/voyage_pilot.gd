@@ -535,7 +535,7 @@ func _last_beacon(w,slot:int)->bool:
 	if w.enemy!=109 or slot not in range(w.hand.size()):return false
 	var suit=book.card(w.hand[slot]).suit
 	if suit<0:return false
-	if "留一张"+SUITS[suit]+"牌" not in w.mechanic:return false
+	if suit!=w.mechanic_progress.get("keep_suit",-1):return false
 	for i in w.hand.size():
 		if i!=slot and book.card(w.hand[i]).suit==suit:return false
 	return true
@@ -584,7 +584,7 @@ func _stars_rule(w,c,color:int)->float:
 		109:
 			if _last_beacon(w,w.hand.find(c.id)) or _last_beacon(w,x.removed):
 				return -38. if x.hand<w.hand.size() else -22.
-			return 4. if "留一张"+SUITS[c.suit]+"牌" in w.mechanic else 1.
+			return 4. if c.suit==w.mechanic_progress.get("keep_suit",-1) else 1.
 	if ready and not next_ready:return -34.
 	if not ready and next_ready:return 15.
 	return 0.

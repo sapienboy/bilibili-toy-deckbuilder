@@ -1,5 +1,5 @@
-extends "res://tests/battle_bookmark_review.gd"
-## Offscreen, in-memory inspection of the same relics in a real itinerary.
+extends "res://tests/interaction_review.gd"
+## 以现行航程、固定展柜和开场牌面复核信物的读写边界。展柜和转阶段样例不计入难度测试。
 ## The input helpers and save isolation come from interaction_review.gd.
 const Plates=preload("res://scripts/relic_portraits.gd")
 const Gifts=preload("res://scripts/keeper_gifts.gd")
@@ -13,7 +13,9 @@ func _sources():
 	var slots=[]
 	check(p.Foundation.RELICS==190 and Coast.GIFT==186 and Gifts.LIMIT==Coast.GIFT and Gifts.BASE==78,"186 bound entries and four earned on shore")
 	check(p.Reliquary.KEEPERS==Gifts.KEEPERS and Gifts.KEEPERS.size()==18,"eighteen public keepers")
-	for id in range(-1,p.Foundation.RELICS):
+	var items=p.Reliquary.catalogue()
+	check(items.size()==154 and items.size()==Gifts.BASE+18*Gifts.COUNT+4,"available folio and gifts")
+	for id in [-1]+items:
 		var page=Plates.source(id)
 		var area=Plates.crop(page[0],page[1],page[2])
 		if Coast.is_gift(id):
@@ -109,7 +111,13 @@ func _order(expected:int):
 	check(pos("owned").x>=0,"missing clasp")
 
 func _exercise_battle(touch:bool):
-	await load_scene("K3.8",0,true)
+	await setup(0,16)
+	p.v.d.map_id=5
+	p.v.d.relics=[2,5,6,8,9,11,13,15,17,18,22,29]
+	p.fight.start(p.v.d,16,false,9103)
+	p.board=preload("res://scripts/battle_view.gd").new()
+	p.board.arm_arrival()
+	await frame("",.01)
 	check(p.board._curtain.active(p.t),"fresh boss must own the screen")
 	check(p.v.d.relics.size()==12,"twelve relic bookmark")
 	check(pos("owned").x<0,"do not cover the keeper entrance")
@@ -127,7 +135,8 @@ func _exercise_battle(touch:bool):
 	check(not p.words.has(p.fight.view().intent) and not p.words.has(p.intel.strike_label(p.fight.view())),"no unsolicited intent")
 	if not p.portrait:
 		var tip=p.intel._area(p,p.fight.view(),[],0,false,true)
-		check(tip.position.x<60. and tip.end.y<=315.,"clasp tooltip obscures courier")
+		check(tip==p.relics._tip and tip.end.x<675. and tip.end.y<=315.,"clasp tooltip obscures courier "+str(tip))
+		check(tip.position.x<60. or p.hits.any(func(h):return h[1]=="condition" and h[0].end.x+10.==tip.position.x),"tip drifted away from the clasp")
 		check(p.texts.any(func(t):return t[0]==item.name and tip.encloses(t[1])),"label left its panel")
 		for hit in p.hits:
 			if hit[1] in ["buffs","power","aim","intent"]:check(not tip.intersects(hit[0]),"tooltip covers "+str(hit[1]))
@@ -204,30 +213,31 @@ func _exercise_battle(touch:bool):
 	button(hand,false,touch)
 	await frame()
 	check(p.fight.save_data()==encounter,"dragging back committed a card")
-	# Resolve the true end turns through the game so the phase performance
-	# starts at the same instant as on the authored route.
-	for code in Bookmark.open("K3.8").keys:
-		if code!=".":
-			check(Bookmark.move(p.fight,code),"K3.8 round")
-			continue
-		key(KEY_E)
-		await frame("",.63)
-		if p.fight.view().phase==2:break
+	# 把本管打空，再经真实的结束回合输入，验证换幕后信物匣重新可用。
+	p.fight._damage(999,true,0)
+	p.fight._previews.clear()
+	await frame()
+	key(KEY_E)
+	await frame("",.66)
 	check(p.board._curtain.active(p.t) and pos("owned").x<0,"do not cover the second phase")
-	await frame("phase_two",1.4)
+	await frame("phase_two",2.4)
 	_order(5)
 	click("owned",-1,touch)
 	await frame()
 	check(p.modal=="owned","clasp returns after phase change")
 	key(KEY_ESCAPE)
 	await frame()
-	await load_scene("G3.7",4)
+	await setup(3,0)
+	p.v.d.relics=[2,8,9,11,13,15]
+	await frame()
 	check(p.fight.view().hand.size()==10,"ten cards fixture")
 	_order(5)
 	click("hand",9,touch)
 	await frame("ten")
 	check(p.selected==9,"tenth card after inspection")
-	await load_scene("G1.7",7)
+	await setup(0,0)
+	p.v.d.relics=[2,8,9,11,13,15]
+	await frame()
 	key(KEY_F)
 	await frame()
 	check(pos("intercept").x<0 and pos("owned").x>=0,"keepsake no longer blocked by F")
@@ -239,15 +249,13 @@ func _exercise_battle(touch:bool):
 	_order(5)
 	click("help",-1,touch)
 	await frame()
-	p.act("overlay_page",8)
+	var controls_page=p.library.MANUAL.find_custom(func(entry):return "按 L 查看" in entry[1])
+	check(controls_page>=0,"no keepsake manual")
+	p.act("overlay_page",controls_page)
 	await frame("manual")
 	check("按 L 查看随身信物，左右键翻页" in "".join(p.words),"discoverable keyboard controls")
 	key(KEY_ESCAPE)
 	await frame()
-
-func _proceed(token:String):
-	var arg=int(token.substr(1)) if token.length()>1 else -1
-	check(p.v.act("voy_"+Bookmark.Review.COMMANDS[token[0]],arg),"K route diverged at "+token)
 
 func _hover_term(copy:String,label:String):
 	var notes=p.relic_terms
@@ -266,7 +274,7 @@ func _hover_term(copy:String,label:String):
 func _page(label:String,touch:bool):
 	spot=label
 	await frame(label)
-	_order(5)
+	_order(mini(5,p.v.d.relics.size()))
 	var data=p.v.save_data().duplicate(true)
 	if label in ["reward","shop","first_reward"]:
 		for opt in p.v.info().options:
@@ -305,34 +313,31 @@ func _page(label:String,touch:bool):
 
 func _exercise_route(touch:bool):
 	p.release_pointer()
-	# The version-six chart has its own archived inventory.
-	p.v._start_chart(3,2,157)
+	p.v.start(3,1,157)
 	p.crew=3
 	p.selected=-1
 	await _page("region",touch)
-	_proceed("r1")
+	var dec=p.v.info().options[0]
+	check(p.v.act(dec.action,dec.arg),"assigned sea")
 	await _page("first_reward",touch)
-	_proceed("l0")
-	_proceed("n1")
-	await _page("event",touch)
-	# Finish the sixth station, then collect the reward and shop at K3.7.
-	var state=Bookmark.open("K3.6")
-	p.v=state.voyage
-	p.fight=state.fight
-	for code in state.keys:
-		check(Bookmark.move(p.fight,code),"K3.6 finish")
-	check(p.v.finish_battle(p.fight.view()),"K3.6 report")
-	await _page("cards",touch)
-	_proceed("c0")
-	_proceed("b0")
-	await _page("reward",touch)
-	_proceed("l7")
+	dec=p.v.info().options[0]
+	check(p.v.act(dec.action,dec.arg),"accept first relic")
 	await _page("map",touch)
-	_proceed("n0")
+	p.v._event_page(2)
+	await _page("event",touch)
+	p.v._card_page(1)
+	await _page("cards",touch)
+	p.v._relic_page("chest")
+	await _page("reward",touch)
+	p.v.d.relics=range(8)
+	p.v.d.gold=240
+	p.v._make_shop()
+	p.v.d.stock[2].kind="upgrade"
+	p.v._shop_page()
 	await _page("shop",touch)
-	_proceed("$1")
+	check(p.v.act("voy_buy",1),"buy a ninth item")
 	await _page("bought",touch)
-	_proceed("$2")
+	check(p.v.act("voy_buy",2),"pick upgrade")
 	await _page("upgrade",touch)
 
 func _sealed(touch:bool):
@@ -364,20 +369,20 @@ func _sealed(touch:bool):
 	await frame()
 	p._record={"bosses":[11]}
 	await frame("partial")
-	check(_list_ids()==[80,81,82,83],"a first victory cannot open the neighbouring group")
+	check(_list_ids()==[80,81],"a first victory cannot open the neighbouring group")
 	click("catalog_page",9,touch)
 	await frame()
 	check(_list_ids()==[78,79],"gift group spans two catalogue pages")
 	p.act("catalog_page",7)
 	await frame()
 	check(_list_ids()==[56,57,58,59,60],"only the corresponding first-win relic opens")
-	p.act("catalog_page",23)
+	p.act("catalog_page",18)
 	await frame()
-	check(_list_ids().is_empty() and pos("catalog_page",24).x<0,"sealed last page")
-	check("信物 185 至 186  /  共 186 件" in p.words,"unseen shore objects left blank slots")
+	check(_list_ids().is_empty() and pos("catalog_page",19).x<0,"sealed last page")
+	check("信物 145 至 150  /  共 150 件" in p.words,"unseen shore objects left blank slots")
 	p._record.shore_gifts=[189]
 	await frame()
-	check(_list_ids()==[189] and "信物 185 至 187  /  共 187 件" in p.words,"only the one received gift enters the book")
+	check(_list_ids()==[189] and "信物 145 至 151  /  共 151 件" in p.words,"only the one received gift enters the book")
 	click("relic_detail",189,touch)
 	await frame()
 	_check_detail(189)
@@ -393,10 +398,11 @@ func _rack_sheet():
 	var side=roundi(52*p.zoom)
 	var seen=[]
 	move(Vector2(1,1))
-	for first in range(Gifts.BASE,p.Foundation.RELICS,5):
-		p.v.d.relics=range(first,mini(first+5,p.Foundation.RELICS))
+	var ids=p.Reliquary.catalogue().slice(Gifts.BASE)
+	for first in range(0,ids.size(),5):
+		p.v.d.relics=ids.slice(first,first+5)
 		await frame()
-		_order(5)
+		_order(p.v.d.relics.size())
 		var source=vp.get_texture().get_image() if out!="" else null
 		for h in p.hits:
 			if h[1]!="relic_detail":continue
@@ -407,7 +413,7 @@ func _rack_sheet():
 			var slot=id-Gifts.BASE
 			var start=Vector2i((h[0].position*p.zoom+p.offset).round())
 			proof.blit_rect(source,Rect2i(start,Vector2i.ONE*side),Vector2i(slot%12,floori(slot/12.))*side)
-	check(seen==range(78,190),"every gift reachable from the battle rack")
+	check(seen==ids,"every gift reachable from the battle rack")
 	if proof!=null:check(proof.save_png(out.path_join(prefix+"_rack.png"))==OK,"save HUD crops")
 
 func _held(touch:bool,proof:bool):
@@ -417,7 +423,7 @@ func _held(touch:bool,proof:bool):
 	spot="carried"
 	p._record={}
 	if proof:await _rack_sheet()
-	p.v.d.relics=[80,60,98,101,185,41,37,25,89]
+	p.v.d.relics=[80,60,98,102,183,41,37,25,87]
 	await frame()
 	_order(5)
 	var saved=p.v.d.duplicate(true)
@@ -438,10 +444,10 @@ func _held(touch:bool,proof:bool):
 		if hit[1]=="relic_detail":_folio_line(hit)
 	key(KEY_RIGHT)
 	await frame()
-	check(_list_ids()==[89],"carried ninth object")
-	click("relic_detail",89,touch)
+	check(_list_ids()==[87],"carried ninth object")
+	click("relic_detail",87,touch)
 	await frame()
-	_check_detail(89)
+	_check_detail(87)
 	key(KEY_ESCAPE)
 	await frame()
 	check(p.modal=="owned" and p.overlay_page==1,"return to carried second page")
@@ -459,14 +465,15 @@ func _archive(touch:bool,compact:bool=false):
 	var seen=[]
 	var per=p.library.relic_page_size(p)
 	check(per==8,"landscape catalogue page size")
-	var pages=ceili(p.Foundation.RELICS/float(per))
-	check(pages==24,"190 entries must occupy 24 pages")
+	var catalogue=p.Reliquary.catalogue()
+	var pages=ceili(catalogue.size()/float(per))
+	check(pages==20,"154 entries must occupy 20 pages")
 	for page in pages:
 		if page>0:click("catalog_page",page,touch)
-		await frame("catalog_%02d"%page if page in [0,7,9,10,12,15,23] or not compact else "")
+		await frame("catalog_%02d"%page if page in [0,7,9,10,12,15,19] or not compact else "")
 		check(pos("owned").x<0,"no run actions in catalogue")
 		check(p.cat_page==page and p.words.has("%02d   /   %02d"%[page+1,pages]),"wrong page counter")
-		check(p.words.has("信物 %d 至 %d  /  共 190 件"%[page*per+1,mini((page+1)*per,190)]),"missing item range")
+		check(p.words.has("信物 %d 至 %d  /  共 154 件"%[page*per+1,mini((page+1)*per,154)]),"missing item range")
 		check((pos("catalog_page",page+1).x>=0)==(page+1<pages),"next beyond final page")
 		check(p.hits.any(func(h):return h[1]=="catalog_page" and h[2]==page-1)==(page>0),"previous page boundary")
 		var ids=_list_ids()
@@ -479,24 +486,23 @@ func _archive(touch:bool,compact:bool=false):
 			_folio_line(h)
 			seen.append(int(h[2]))
 		for id in ids:
-			if touch and id not in [60,78,185] and not Coast.is_gift(id):continue
+			if touch and id not in [60,78,183] and not Coast.is_gift(id):continue
 			click("relic_detail",id,touch)
-			await frame("entry_%d"%id if id in [60,78,185] or Coast.is_gift(id) else "")
+			await frame("entry_%d"%id if id in [60,78,183] or Coast.is_gift(id) else "")
 			_check_detail(id)
 			key(KEY_ESCAPE)
 			await frame()
 			check(p.modal=="" and p.cat_page==page and _list_ids()==ids,"back lost catalogue position "+str(id))
-	check(seen==range(p.Foundation.RELICS),"catalogue coverage")
-	click("catalog_page",22,touch)
+	check(seen==catalogue,"catalogue coverage")
+	click("catalog_page",pages-2,touch)
 	await frame()
-	check(p.cat_page==22,"last page cannot turn back")
+	check(p.cat_page==pages-2,"last page cannot turn back")
 	p._record=record
 
 func _resize_folio():
-	# The real B3.8 itinerary holds 13 relics. Give the display a temporary
-	# third page to exercise the same page clamp after a landscape resize.
-	await load_scene("B3.8",0)
-	p.board.skip_intro(p.t)
+	# 临时展柜，调整尺寸和物件数量后应仍能回到有效页。
+	await setup(1,0)
+	p.v.d.relics=range(13)
 	await frame()
 	var saved=p.v.save_data()
 	var owned=p.v.d.relics

@@ -120,14 +120,18 @@ func contact():
 	expect(target==150 and f.s.max_hp==99 and f.s.hand.size()==7 and f.s.energy==5,"stats "+str([target,f.s.max_hp,f.s.hand.size(),f.s.energy]))
 	expect(view.per_hit==21 and f.s.plan[0]==18,"intent "+str([view.per_hit,f.s.plan]))
 	expect(f.s.hand.front()=="0_00" and f.play(0) and f.s.energy==3,"cost")
-	expect(target-f.s.foe_hp==30 and initial==6,"strike + token "+str([target-f.s.foe_hp,initial]))
+	expect(target-f.s.foe_hp==19 and initial==5,"blade opener ignores seal")
+	var other=rig()
+	other.s.hand=["0_01","0_00","0_00"]
+	expect(other.play(0) and other.play(0) and target-other.s.foe_hp==30,"first blade after tide adds edited seal")
+	expect(other.play(0) and target-other.s.foe_hp==49,"second blade does not repeat seal")
 	expect(model.book.card("0_00+").cost==0,"upgrade separate")
 	var old_life=f.s.hp
 	expect(f.end_turn() and f.s.hp==old_life-view.per_hit,"attack shown != contacted")
 	var code=model.signature()
 	var copy=JSON.stringify(model.document())
 	for bad in ["{}","[]","not json",copy.replace("19","99.5"),copy.replace("11","-55"),
-		copy.replace("card/0_00/fx0_a","script"),copy.replace("0.7.3","0.7.9"),copy.replace("whalefall.numeric.v2","whalefall.numeric.v1"),copy.replace("19","true"),copy.replace("0_00\"","2_00\"")]:
+		copy.replace("card/0_00/fx0_a","script"),copy.replace(Shelf.VERSION,"0.7.3"),copy.replace("whalefall.numeric.v2","whalefall.numeric.v1"),copy.replace("19","true"),copy.replace("0_00\"","2_00\"")]:
 		expect(not model.load_text(bad) and model.signature()==code,"bad file changed settings "+bad.left(30))
 	expect(model.undo() and model.changes.is_empty(),"one undo after import")
 	expect(model.undo(true) and model.signature()==code,"redo entire import")
@@ -159,7 +163,7 @@ func authored_stats():
 	sword.s.stamps=[1,0]
 	expect(not sword.ability(0) and sword.play(0),"prime second blade")
 	var before=sword.s.foe_hp
-	expect(sword.play(0) and before-sword.s.foe_hp==22,"extra sword damage")
+	expect(sword.play(0) and before-sword.s.foe_hp==21,"extra sword damage")
 	model.equip("hero/1")
 	var cannon=rig()
 	cannon.s.cargo=4

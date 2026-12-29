@@ -1,5 +1,6 @@
 extends RefCounted
 ## 航路、海域与信件共用纸张纤维和铜件。墨迹与地形按海域预印，航迹根据本局选择描绘。
+const Route=preload("res://scripts/passage_hud.gd")
 const Fight=preload("res://scripts/fight.gd")
 const Shore=preload("res://scripts/shore_return.gd")
 const ALONGSHORE=["kite_story","shore_story"]
@@ -233,52 +234,6 @@ func _wax(p,c:Vector2,r:float,label:String,col:Color=SEAL):
 	else:
 		p.icon_mail(c,r*.95,Color("f4bd75"))
 
-func _headline(p,w:float,h:float):
-	var hero=p.v.d.hero
-	var r=Rect2(0,0,w,h)
-	var gold=METAL[hero]
-	var hue=LACQUER[hero]
-	p.draw_rect(r,CABIN[hero])
-	p.shade(r,Color(hue,.64),Color("0f132420"))
-	match hero:
-		0:
-			var a=PackedVector2Array([Vector2(0,0),Vector2(196,0),Vector2(121,h-8),Vector2(0,h-8)])
-			p.poly(a,hue)
-			for i in range(7):
-				var point=Vector2(145+i*13,9)
-				p.line(point,point+Vector2(-55,56),Color("ffc69148"),2)
-			for j in 11:
-				var c=Vector2(w-175+j*32,7)
-				p.line(c,c+Vector2(-63,h-18),Color("ffbd8038"),3)
-		1:
-			for i in 18:
-				for y in [6,h-12]:
-					var c=Vector2((i+.42)*w/18.,y)
-					p.dot(c,3.85,Color("8c5033"))
-					p.dot(c-Vector2.ONE,2.3,gold)
-			for x in [24,186]:
-				p.draw_arc(Vector2(x,h*.5),58,-1.29,1.29,24,Color("b4f4f316"),9,true)
-		2:
-			for i in 35:
-				var c=Vector2(25+fmod(i*199,w),3+fmod(i*14,h-15))
-				p.dot(c,2.9+i%3,Color("d8b8ff18"))
-				if i%3==0:p.diamond(c,3.4,Color("f3bfff77"))
-			for i in 9:
-				p.draw_arc(Vector2(143+i*41,-36),63+i%4*.9,.38,2.77,22,Color("d69aff30"),1,true)
-		3:
-			for i in 42:p.line(Vector2(w*i/42.,0),Vector2(w*i/42.,h-8),Color("cf8b3521"),1)
-			for y in [10,h*.5,h-16]:p.line(Vector2(0,y),Vector2(w,y),Color("f8ad551b"),1)
-			for i in 7:
-				_small_mark(p,Vector2(w-130-i*30,24+sin(i*2)*11),14,Color("ffab3b33"))
-	p.line(Vector2(0,h-7),Vector2(w,h-7),gold.darkened(.15),2)
-	p.line(Vector2(0,h-3),Vector2(w,h-3),Color("7c4928"),1)
-	if w>1000 and p.v.d.relics.size()<=2:
-		for dir in [-1,1]:
-			var origin=Vector2(w*.5+dir*238,39)
-			_small_mark(p,origin,22,gold)
-			p.line(origin-Vector2(24*dir,0),origin-Vector2(56*dir,0),gold,1.7)
-			p.diamond(origin-Vector2(55*dir,0),5,gold)
-
 func _border(p,r:Rect2,light:bool=false):
 	var hero=p.v.d.hero
 	var dye=LACQUER[hero]
@@ -355,45 +310,10 @@ func _banner(p,c:Vector2,r:float,top:float):
 	_badge(p,c,r)
 
 func _small_button(p,r:Rect2,label:String,action:String):
-	var hovered=p.hover(r)
-	_ribbon(p,r,Color("a44a2b") if hovered else LACQUER[p.v.d.hero],METAL[p.v.d.hero])
-	p.txt(r.grow(-6),label,25,CREAM,1,true)
-	p.hit(r,action)
+	Route.button(p,r,p.v.d.hero,label,action,-1,true,false,24)
 
 func _header(p,title:String,sub:String=""):
-	var d=p.v.d
-	var tall=p.portrait
-	var width=p.w
-	var h=96 if tall else 84
-	_headline(p,width,h)
-	var left=p.relics.paint(p,h)
-	var name=p.book.hero(d.hero).name
-	var icon_center=Vector2(left+30,h/2.0-2)
-	p.dot(icon_center,31,Color("c79145"))
-	p.dot(icon_center,29,Color("563335"))
-	p.draw_arc(icon_center,32,0,TAU,42,GILT,1.4,true)
-	p.hero_art(Rect2(icon_center-Vector2(32,34),Vector2(65,68)),d.hero)
-	p.txt(Rect2(left+72,2,132,h*.42),name,26,CREAM,0,true)
-	var hp=Rect2(left+72,h*.42,132,h*.40)
-	p.txt(hp,"%d / %d"%[d.hp,d.max_hp],25,Color("ffcfad"),0,true)
-	var baseline=h-15.0
-	p.line(Vector2(hp.position.x,baseline),Vector2(hp.position.x+117,baseline),Color("0c161b"),6)
-	p.line(Vector2(hp.position.x,baseline),Vector2(hp.position.x+117*d.hp/float(d.max_hp),baseline),Color("f88360"),4)
-	var coin=Vector2(left+216,h*.60 if tall else h*.5-3)
-	p.dot(coin,14,Color("d88930"))
-	p.draw_arc(coin,14,0,TAU,24,GILT,2.3,true)
-	p.draw_rect(Rect2(coin-Vector2(4,4),Vector2(8,8)),Color("583d2c"))
-	p.txt(Rect2(coin.x+22,coin.y-19,103,38),"%d 邮贝"%d.gold,24,GILT,0)
-	if not tall:
-		var mid=p.w*.5+(45 if d.relics.size()>2 else 0)
-		_brush(p,Rect2(mid-177,9,354,60),title.replace(" · ","  "),39,CREAM)
-		p.txt(Rect2(width-530,15,128,46),sub,20,Color("e6cb93"),1)
-	else:
-		p.txt(Rect2(coin.x+22,3,106,37),CHAPTERS[d.chapter-1],23,GILT,0)
-	if p.v.d.stage!="map" and p.v.d.stage!="ending":
-		_small_button(p,Rect2(width-388,12,104,56),"海图","chart")
-	_small_button(p,Rect2(width-275,12 if not tall else 16,141,56 if not tall else 61),"牌组 "+str(d.deck.size()),"deck")
-	_small_button(p,Rect2(width-126,12 if not tall else 16,103,56 if not tall else 61),"菜单","pause")
+	Route.status(p,title,sub)
 
 func _medal(p,c:Vector2,r:float):
 	p.dot(c+Vector2(2,6),r+2,Color("26170970"))
@@ -672,14 +592,9 @@ func chart(p,info):
 		var len=11 if j%4==0 else 5
 		p.line(Vector2(x,sea.end.y-10),Vector2(x,sea.end.y-10-len),SEPIA,1.4)
 		p.line(Vector2(x,sea.position.y+10),Vector2(x,sea.position.y+10+len),SEPIA,1.4)
-	var desk=Vector2(775,170) if tall else Vector2(1493,150)
-	_medal(p,desk,43)
-	_badge(p,desk,37)
-	_badge(p,sea.get_center(),184 if tall else 214,.15)
-	_border(p,sea.grow(-16),true)
-	var hmeta=Rect2(59,116 if tall else 102,250,62)
-	_ribbon(p,hmeta,LACQUER[d.hero],METAL[d.hero])
-	_brush(p,hmeta.grow(-7),info.title,40,CREAM)
+	var hmeta=Rect2(57,102,249,59)
+	Route.frame(p,hmeta,d.hero,true,true)
+	_brush(p,hmeta.grow(-6.),info.title,35,CREAM)
 	var hint="第 %d / %d 站"%[mini(d.floor+1,info.rows.size()),info.rows.size()]
 	if overlay:hint+="   ·   本章航线"
 	else:hint+="   ·   点击亮起的图标前往"
@@ -725,10 +640,9 @@ func chart(p,info):
 				p.diamond(locs[i][j]-Vector2(0,r+4),9,COAST)
 	if overlay:
 		p.hits.clear()
-		_headline(p,p.w,84)
-		_brush(p,Rect2(545,10,510,58),"航 海 图",39,CREAM)
-		_small_button(p,Rect2(1410,12,155,56),"返回","back")
-		p.shade(Rect2(0,bottom,p.w,p.h-bottom),LACQUER[d.hero].darkened(.30),CABIN[d.hero])
+		Route.heading(p,d.hero,"航海图",78.)
+		_small_button(p,Rect2(1410,11,155,54),"返回","back")
+		Route.rail(p,d.hero,bottom)
 		p.itinerary.tools(p,self,true)
 		return
 	_header(p,"航 海 图",CHAPTERS[d.chapter-1])
@@ -743,40 +657,26 @@ func chart(p,info):
 			var x=message.end.x
 			p.diamond(Vector2(x,middle),6,GILT)
 			p.txt(Rect2(x+14,message.position.y,amount_width-12,slip-4),effect,fs-3,GILT,1,true)
-	# Lower ledge lists all currently reachable landing choices.
-	p.shade(Rect2(0,bottom,p.w,p.h-bottom),LACQUER[d.hero].darkened(.30),CABIN[d.hero])
-	p.line(Vector2(0,bottom+3),Vector2(p.w,bottom+3),GILT,2.3)
+	Route.rail(p,d.hero,bottom)
 	var count=info.options.size()
-	p.txt(Rect2(45,bottom+7,p.w-90,49),info.text,24,GILT,1)
+	p.txt(Rect2(45,bottom+8,p.w-90,47),info.text,24,Route.dye(d.hero),1)
+	var stride=minf(480.,(p.w-100.)/maxi(1,count))
 	for j in count:
 		var opt=info.options[j]
-		var caption=str(opt.arg+1)+"  "+opt.label if not tall else opt.label
-		if opt.get("detour",false):caption="近道 · "+caption
-		var width=(p.w-110)/count
-		var step = minf(150,356.0/count)
-		var at=Rect2(46,bottom+56+(356-step*count)*.5+j*step,810,step-3) if tall else Rect2(56+j*width,bottom+52,width-6,112)
-		if p.hover(at):
-			p.shade(at,Color("ebc77c22"),Color("edc17d07"))
-		if j:
-			if tall: p.line(at.position,Vector2(at.end.x,at.position.y),Color("b8946096"),1)
-			else: p.line(at.position+Vector2(0,16),Vector2(at.position.x,at.end.y-12),Color("b8946096"),1.3)
-		var cy=at.get_center().y
-		var x=at.position.x
 		var masked=Mist.visible(opt)
-		caption=str(opt.arg+1)+"  "+masked.label
+		var at=Rect2(p.w*.5+stride*(j-count*.5)+10.,bottom+60.,stride-20.,98.)
+		var lit=p.hover(at)
+		Route.frame(p,at,d.hero,lit)
+		var caption=str(opt.arg+1)+"  "+masked.label
 		if opt.get("detour",false):caption+="   ·   近道"
-		var width_needed=p._width(caption,31)+104.
-		var x0=at.get_center().x-width_needed*.5
-		marker(p,masked,Vector2(x0+30,cy),41.)
-		p.txt(Rect2(x0+91,cy-33,at.end.x-x0-133,66),caption,31,CREAM,0,true)
-		_chevron(p,Vector2(at.end.x-30,cy),14,GILT)
+		var mid=at.get_center()
+		var gold=Route.dye(d.hero)
+		var label_w=minf(p._width(caption,31)+12.,at.size.x-142.)
+		var aim=mid.x-(label_w+80.)*.5
+		marker(p,masked,Vector2(aim+30.,mid.y),34.)
+		p.txt(Rect2(aim+82.,mid.y-33,label_w,66),caption,31,gold if lit else CREAM,0,true)
+		_chevron(p,Vector2(at.end.x-30.,mid.y),11.,gold)
 		p.hit(at,"choose",j)
-
-func _choice_bar(p,r:Rect2,label:String,highlighted:bool):
-	_ribbon(p,r,Color("ac392b") if highlighted else LACQUER[p.v.d.hero],METAL[p.v.d.hero])
-	_small_mark(p,Vector2(r.position.x+36,r.get_center().y),15,METAL[p.v.d.hero])
-	p.txt(Rect2(r.position+Vector2(20,5),r.size-Vector2(68,10)),label,28,CREAM,1,true)
-	_chevron(p,r.end-Vector2(40,r.size.y*.5),17,GILT)
 
 func region(p,info):
 	var d=p.v.d
@@ -794,20 +694,14 @@ func region(p,info):
 	_brush(p,sky.grow(2),zone.name,79,Color("082032dd"),0)
 	_brush(p,sky,zone.name,78,CREAM,0)
 	p.txt(Rect2(84,h-68,p.w-168,51),zone.subtitle,31,GILT,0,true)
-	var letter=Rect2(28,h+31,p.w-56,p.h-h-56)
-	_torn(p,letter,431+id,LETTERHEAD[d.hero])
-	_border(p,letter,true)
+	Route.rail(p,d.hero,h+21.)
+	var note=Rect2(84,h+57,914,191)
+	p.wrap(note,info.text+"\n"+zone.text,27,CREAM,0)
+	Route.rule(p,Vector2(1030,h+76),Vector2(1030,p.h-62),Route.dye(d.hero))
 	var endorsed=not zone.boon.is_empty()
-	if tall:
-		p.wrap(letter.grow_individual(-52,-56,-52,-368 if endorsed else -195),info.text+"\n"+zone.text,32,INK,0)
-		if endorsed:p.txt(Rect2(79,p.h-304,p.w-158,78),zone.boon,31,BLUE,1,true)
-	else:
-		p.wrap(Rect2(86,h+84,842,145),info.text+"\n"+zone.text,26,INK,0)
-		p.line(Vector2(997,h+70),Vector2(997,p.h-70),Color("a86c3c69"),1.6)
-		if endorsed:p.txt(Rect2(1043,h+69,468,70),zone.boon,26,BLUE,1,true)
-	var bar=Rect2(109,p.h-174,p.w-218,92) if tall else Rect2(1050,h+156 if endorsed else h+111,459,83)
-	_choice_bar(p,bar,"启航",p.hover(bar))
-	p.hit(bar,"choose",chosen)
+	if endorsed:p.txt(Rect2(1065,h+68,456,58),zone.boon,25,Route.dye(d.hero),1,true)
+	var bar=Rect2(1112,h+151 if endorsed else h+108,365,85)
+	Route.button(p,bar,d.hero,"启航","choose",chosen,true,true,39)
 	_header(p,info.title,info.subtitle)
 
 func _specimen(p,c:Vector2,id:int,radius:float):
@@ -851,20 +745,17 @@ func _porthole(p,c:Vector2,radius:float,tex:Texture2D,origin:Vector2,extent:floa
 		var d=Vector2.from_angle(TAU*i/84.0)
 		pts.append(c+d*(radius-7))
 		uv.append((origin+d*extent)/size)
-	p.dot(c+Vector2(4,7),radius+6,Color("35180893"))
-	p.dot(c,radius+2,Color("9b5b32"))
+	var hero=int(p.v.d.hero)
+	var rim=Route.dye(hero)
+	p.dot(c+Vector2(0,6),radius+4.,Color("100c1aaa"))
+	p.dot(c,radius+1.,Route.dye(hero,0))
 	p.draw_polygon(pts,PackedColorArray([Color.WHITE]),uv,tex)
-	for a in [radius-9,radius+4]:
-		p.draw_arc(c,a,0,TAU,96,GILT,2.1,true)
-	for i in 24:
-		var spot=c+Vector2.from_angle(TAU*i/24.0)*(radius-3)
-		p.dot(spot,3.5,Color("60321a"))
-		p.dot(spot-Vector2.ONE,2.4,GILT)
+	p.draw_arc(c,radius-7.,0,TAU,96,Color(rim,.68),1.45,true)
+	p.draw_arc(c,radius+1.,0,TAU,96,rim,2.,true)
 	for i in [-1,1]:
 		var corner=c+Vector2(i*radius,0)
-		p.diamond(corner,18,Color("724223"))
-		p.diamond(corner,12,GILT)
-		p.diamond(corner,6,SEAL)
+		p.diamond(corner,8.,rim)
+		p.diamond(corner,4.,Route.dye(hero,1))
 
 func _letter(p,center:Vector2,size:float):
 	var r=Rect2(center-Vector2(1,.56)*size*.5,Vector2(1,.56)*size)
@@ -883,31 +774,6 @@ func _letter(p,center:Vector2,size:float):
 	_badge(p,center+Vector2(0,8),size*.141)
 	_reset(p)
 
-func _talent_order(p,r:Rect2,opt:Dictionary):
-	# 旧存档可能停在领悟页。按选项的原编号读现行文字，不改保存的选项。
-	var talent=p.book.talent(p.v.d.hero,p.v.d.chapter,opt.arg)
-	var x=r.position.x+142.
-	var y=r.position.y
-	var width=r.size.x-201.
-	p.txt(Rect2(x,y+12,width,52),talent.name,38,INK,0,true)
-	p.line(Vector2(x,y+70),Vector2(x+width,y+70),Color(SEPIA,.34),1.5)
-	# 每句话的第一处逗号分开动作与收益。小本生意有两个独立的条件。
-	var clauses=talent.text.split("。",false)
-	var pairs=[]
-	var column=0.
-	for clause in clauses:
-		var pair=clause.split("，",true,1)
-		pairs.append(pair)
-		column=maxf(column,p._width(pair[0],29)+22.)
-	for j in pairs.size():
-		var pair=pairs[j]
-		var row=y+79+j*48.
-		var beside=pairs.size()>1
-		p.txt(Rect2(x,row,column if beside else width,44),pair[0],29 if beside else 31,SEAL,0)
-		if pair.size()>1:
-			var dx=column if beside else 0.
-			p.txt(Rect2(x+dx,row+(0 if beside else 48),width-dx,44),pair[1]+"。",28,INK,0)
-
 # 签条左半只供查看。付款和领取都从右侧的独立朱印进入。
 func _offer_icon(p,r:Rect2,which:Dictionary):
 	if which.kind=="relic":
@@ -921,20 +787,17 @@ func _offer_icon(p,r:Rect2,which:Dictionary):
 func _offer_order(p,r:Rect2,opt:Dictionary,index:int,offers:Array):
 	var x=r.position.x
 	var y=r.position.y
-	var ink=LACQUER[p.v.d.hero]
-	_torn(p,r,150+index*800,LETTERHEAD[p.v.d.hero] if opt.enabled else Color("e2d4b8"))
-	_border(p,r,true)
-	var action=Rect2(r.end.x-130,y+22,108,r.size.y-44)
-	var w=action.position.x-x-40
+	var h=int(p.v.d.hero)
+	Route.frame(p,r,h,p.hover(r) and opt.enabled)
+	Route.page(p,r.grow_individual(-11.,-10.,-142.,-10.),h)
+	var action=Rect2(r.end.x-132.,r.get_center().y-36.,121.,72.)
+	var w=action.position.x-x-55.
 	var price=p.v._price_on_slip(Shore.entry(p.v.d,p.v.d.page.event_id)[2][index][3])
-	var glow=p.hover(action) and opt.enabled
-	p.box(action,ink.lightened(.10) if glow else (ink if opt.enabled else Color("81735f")),Color("bf8742"),8,2.)
-	p.box(action.grow(-5.),Color.TRANSPARENT,Color(CREAM,.5),5,1.)
-	p.txt(action.grow(-7.),"选这个" if opt.enabled else ("邮贝不足" if price.begins_with("付") else "生命不足"),26,CREAM,1,true)
-	p.hit(action,"choose",index,opt.enabled)
+	var copy="选这个" if opt.enabled else ("邮贝不足" if price.begins_with("付") else "生命不足")
+	Route.button(p,action,h,copy,"choose",index,opt.enabled,true,24)
 	p.txt(Rect2(x+24,y+9,w,45),opt.label,27,INK,0,true)
 	p.line(Vector2(x+25,y+55),Vector2(x+w+23,y+55),Color(SEPIA,.48),1.)
-	var row=Rect2(x+20,y+59,w+8,r.size.y-71)
+	var row=Rect2(x+22,y+59,w+4,r.size.y-76)
 	if offers.is_empty():
 		p.wrap(row.grow_individual(-5,-4,-8,-5),opt.desc,24,COAST,0)
 	elif offers.size()==1:
@@ -943,7 +806,7 @@ func _offer_order(p,r:Rect2,opt:Dictionary,index:int,offers:Array):
 		if p.hover(row):p.box(row,Color("77441114"),Color(SEPIA,.42),6.,1.4)
 		var slot=Rect2(row.position+Vector2(5,1),Vector2(82,70))
 		_offer_icon(p,slot,prize)
-		p.txt(Rect2(slot.position.x,slot.end.y-2,82,30),"看详情",18,SEAL,1,true)
+		p.txt(Rect2(slot.position.x,slot.end.y-2,82,30),"看详情",19,SEAL,1,true)
 		var info=Rect2(row.position+Vector2(99,0),Vector2(row.size.x-107,32))
 		var label="信物"
 		if card:
@@ -972,62 +835,44 @@ func _choice_order(p,r:Rect2,opt:Dictionary,index:int,seq:int,letter:bool):
 		if not offers.is_empty() or not p.v.event_offer(0).is_empty() or not p.v.event_offer(1).is_empty() or not p.v.event_offer(2).is_empty():
 			_offer_order(p,r,opt,index,offers)
 			return
-	var target=r
-	var hovered=p.hover(r) and opt.enabled
-	var ink=INK if opt.enabled else Color("615039")
-	var tint=LACQUER[p.v.d.hero].darkened(seq*.104) if opt.enabled else Color("7a725f")
-	var cut= (-.019 if seq==0 else (.012 if seq==1 else -.008))
-	if hovered:
-		r.position.x-=9
-		r.position.y-=4
-	_tilt(p,r.get_center(),cut)
-	_torn(p,r,150+seq*800,Color("ffebba") if hovered else (LETTERHEAD[p.v.d.hero] if opt.enabled else Color("c5bb9d")))
-	_border(p,r,true)
-	p.line(r.position+Vector2(17,11),Vector2(r.position.x+17,r.end.y-12),Color(tint,.68),2.2)
-	p.line(r.position+Vector2(23,12),Vector2(r.position.x+23,r.end.y-11),Color(tint,.46),1.2)
-	var badge=r.position+Vector2(80,r.size.y*.5)
-	if p.v.d.hero==0:
-		_wax(p,badge,37,opt.label.left(1) if letter else NUMBERS[seq],tint)
-	else:
-		p.dot(badge,38,tint)
-		p.draw_arc(badge,34,0,TAU,48,CREAM,2,true)
-		match p.v.d.hero:
-			1:
-				for j in 8:
-					var dir=Vector2.from_angle(TAU*j/8)
-					p.line(badge+dir*32,badge+dir*43,tint,5)
-					p.dot(badge+dir*41,4,Color("b5763c"))
-			2:
-				p.draw_arc(badge,44,-1.2,3.4,43,tint,2,true)
-				p.diamond(badge-Vector2(25,35),10,tint)
-				p.dot(badge+Vector2(-6,46),6,tint)
-			3:
-				for j in 4:
-					var spot=badge+Vector2.from_angle(-2.43+j*.55)*47
-					p.dot(spot,10,tint)
-		p.txt(Rect2(badge-Vector2(25,27),Vector2(50,54)),opt.label.left(1) if letter else NUMBERS[seq],32,CREAM,1,true)
-	var x=r.position.x+142
-	var width=r.size.x-201
-	var y=r.position.y
+	var h=int(p.v.d.hero)
+	var lit=opt.enabled and p.hover(r)
+	var tint=Route.dye(h) if opt.enabled else Color("bcada6")
+	var foreground=CREAM if opt.enabled else Color("bcada6")
+	Route.frame(p,r,h,lit)
+	var center=r.get_center()
+	var x=r.position.x+102.
+	var w=r.size.x-150.
+	var at=Vector2(r.position.x+51.,center.y)
+	p.dot(at,26.,Color(Route.dye(h,0),.86))
+	p.draw_arc(at,26.,0,TAU,42,Color(tint,.75),1.3,true)
+	p.txt(Rect2(at-Vector2(24.,25.),Vector2(48.,50.)),opt.label.left(1) if letter else NUMBERS[seq%3],30,tint,1,true)
 	var cost=" · %d 邮贝"%opt.price if opt.has("price") else ""
+	var label=opt.label+cost
+	var text=opt.desc
 	if opt.action=="voy_talent":
-		_talent_order(p,r,opt)
-	elif opt.action=="voy_event":
-		var paid=opt.desc.begins_with("付") or opt.desc.begins_with("失去")
-		var detail=opt.desc
-		if not opt.enabled and paid:detail+=(" · 邮贝不足" if detail.begins_with("付") else " · 生命不足")
-		var quiet=detail.is_empty()
-		p.txt(Rect2(x,y+(0 if quiet else 12),width,r.size.y*(1. if quiet else .52)),opt.label,36 if quiet else 34,ink,0,true)
-		if not quiet:
-			var price_ink=(Color("8f2a22") if paid else Color("235552")) if opt.enabled else Color("675546")
-			p.txt(Rect2(x,y+r.size.y*.56,width,r.size.y*.34),detail,26,price_ink,0)
+		var talent=p.book.talent(h,p.v.d.chapter,opt.arg)
+		var clauses=talent.text.split("，",true,1)
+		var pos=r.position.y
+		p.txt(Rect2(x,pos+15.,w,52.),talent.name,38,tint,0,true)
+		Route.rule(p,Vector2(x,pos+74.),Vector2(x+w-8.,pos+74.),Color(tint,.74))
+		p.txt(Rect2(x,pos+84.,w,45.),clauses[0],29,Route.dye(h,4),0)
+		if clauses.size()>1:p.txt(Rect2(x,pos+134.,w,46.),clauses[1],28,CREAM,0)
+		if opt.enabled:_chevron(p,Vector2(r.end.x-29.,center.y),11.,tint)
+		p.hit(r,"choose",index,opt.enabled)
+		return
+	var paid=text.begins_with("付") or text.begins_with("失去")
+	if not opt.enabled and paid:text+=(" · 邮贝不足" if text.begins_with("付") else " · 生命不足")
+	if text.is_empty():
+		p.txt(Rect2(x,r.position.y,w,r.size.y),label,36,tint,0,true)
 	else:
-		p.txt(Rect2(x,y+14,width,r.size.y*.37),opt.label+cost,32,ink,0,true)
-		p.wrap(Rect2(x,y+r.size.y*.45,width,r.size.y*.47),opt.desc,25,Color("513623") if opt.enabled else Color("5b503e"))
-	if opt.enabled:
-		_chevron(p,Vector2(r.end.x-32,badge.y),12,tint)
-	_reset(p)
-	p.hit(target,"choose",index,opt.enabled)
+		var y=r.position.y+14.
+		var fh=minf(51.,(r.size.y-24.)*.43)
+		p.txt(Rect2(x,y,w,fh),label,34 if r.size.y>129. else 29,tint,0,true)
+		var ink=Color("ffb59d") if paid and opt.enabled else foreground
+		p.wrap(Rect2(x,y+fh+1.,w,r.size.y-30.-fh),text,25,ink,0)
+	if opt.enabled:_chevron(p,Vector2(r.end.x-29.,center.y),11.,tint)
+	p.hit(r,"choose",index,opt.enabled)
 
 func _lampfish(p,center:Vector2,frame:int,tall:bool):
 	var radius=143. if tall else 158.
@@ -1062,15 +907,11 @@ func story(p,info):
 	for i in info.options.size():
 		if info.options[i].get("foot",false): tail.append(i)
 		else: main.append(i)
-	var paper=Rect2(59,452,775,370) if tall else Rect2(62,492,694,354)
+	var paper=Rect2(58.,478.,692.,357.)
 	var cx=paper.get_center().x
 	var y=paper.position.y
 	var focus=Vector2(cx,302 if tall else 287)
 	var motif=info.kind
-	if not tall:
-		_banner(p,Vector2(88,209),61,80)
-	elif motif!="story":
-		_banner(p,Vector2(108,213),69,96)
 	if motif=="story":
 		p.enemy_art(Rect2(focus-Vector2(227,188),Vector2(465,403)),info.enemy)
 	elif motif=="letter":
@@ -1087,38 +928,27 @@ func story(p,info):
 		var samples=[8,6,1,9,10,15,2,2,10,11,0,6,1,1,1,1,4,4,3,1,5,9,14,6]
 		_specimen(p,focus-Vector2(0,14),samples[info.event_id%samples.size()],156 if tall else 163)
 	else:
-		if motif=="talent":
-			_medal(p,focus,167)
 		p.hero_art(Rect2(focus-Vector2(230,183),Vector2(460,403)),d.hero)
-	_tilt(p,paper.get_center(),-.035)
-	_torn(p,paper,342,LETTERHEAD[d.hero],1.4)
-	_border(p,paper,true)
-	p.draw_rect(paper.grow(-13),Color("9b654c83"),false,1.4)
-	p.draw_rect(paper.grow(-19),Color("9b654c53"),false,1.0)
-	p.line(Vector2(cx-254,y+134),Vector2(cx+254,y+134),Color("995a399e"),1.5)
-	p.diamond(Vector2(cx,y+134),5,SEAL)
-	p.txt(Rect2(paper.position.x+45,y+26,paper.size.x-90,43),info.subtitle,22,SEPIA)
-	_brush(p,Rect2(paper.position.x+47,y+61,paper.size.x-94,68),info.title.replace(" · ","  "),52,Color("392e25"))
-	p.wrap(Rect2(paper.position.x+57,y+145,paper.size.x-114,paper.size.y-180),info.text,27,INK)
-	_badge(p,Vector2(paper.end.x-34,y+23),60)
-	_reset(p)
-	var top_y=859 if tall else 130
-	var end_y=p.h-(142 if tail.size() else 67)
-	var step=minf(200 if tall else 199,(end_y-top_y)/main.size())
-	if motif=="talent":step=222.
+	Route.sheet(p,paper,d.hero)
+	var ink=Route.ACCENT[d.hero]
+	p.txt(Rect2(paper.position.x+44,y+27,paper.size.x-88,39),info.subtitle,23,ink)
+	_brush(p,Rect2(paper.position.x+46,y+62,paper.size.x-92,67),info.title.replace(" · ","  "),48,INK)
+	Route.rule(p,Vector2(cx-235.,y+134.),Vector2(cx+235.,y+134.),ink)
+	p.wrap(Rect2(paper.position.x+51,y+143,paper.size.x-102,paper.size.y-182),info.text,26,INK)
+	var top_y=131.
+	var end_y=p.h-(146. if tail.size() else 54.)
+	var step=minf(220.,(end_y-top_y)/maxi(1,main.size()))
 	var start_y=top_y+(end_y-top_y-step*main.size())*.5
-	var rw=777 if tall else 670
-	var dx=60 if tall else 838
+	var rw=716.
+	var dx=820.
 	for j in main.size():
 		var i=main[j]
-		var r=Rect2(dx+[0,19,5][j],start_y+j*step,rw-[0,41,14][j],step-27)
-		if motif in ["talent","event"]:r=Rect2(dx,start_y+j*step,rw,step-27)
+		var r=Rect2(dx,start_y+j*step+10.,rw,step-20.)
 		_choice_order(p,r,info.options[i],i,j,motif=="letter")
 	for k in tail.size():
 		var i=tail[k]
 		var opt=info.options[i]
 		var bx=dx+rw*.5+(k-(tail.size()-1)*.5)*330
 		var bar=Rect2(bx-154,p.h-124,308,73)
-		_choice_bar(p,bar,opt.label,p.hover(bar))
-		p.hit(bar,"choose",i,opt.enabled)
+		Route.button(p,bar,d.hero,opt.label,"choose",i,opt.enabled,true,27)
 	_header(p,CHAPTERS[d.chapter-1]+" · "+p.v.region(d.map_id).name,"第 %d / %d 站"%[d.floor+1,d.get("stations",8)])
