@@ -201,7 +201,7 @@ static func amount(s: Dictionary, raw: int, hits: int, plus: int=0, weakness: in
 	if s.get("tactics",false):
 		if s.elite:scale*=1.08
 		elif s.base_enemy>=11:scale*=1.05
-		elif Menagerie.deeper(s.enemy):scale*=1.09
+		elif Menagerie.deeper(s.enemy):scale*=Trial.OFFSHORE_STRIKE[clampi(s.chapter-1,0,2)]
 	var calm = 9 if s.base_enemy>=11 else 6
 	if s.base_enemy>=15 and s.difficulty>0:calm=4
 	var growth=2.
@@ -219,7 +219,7 @@ static func amount(s: Dictionary, raw: int, hits: int, plus: int=0, weakness: in
 		impact = floori(impact*0.75)
 	return maxi(1,impact)
 
-# 精英拿手的一招有额外六伤。先按原本的段数分摊，再结算截击。
+# 精英的危招随航程加压。先按原本的段数分摊，再结算截击。
 # 避免三段攻击重复加成，或打断招式后凭空冒出一段伤害。
 # -1 表示当前没有这项威胁，0 表示玩家已经避开。
 static func elite_force(s:Dictionary)->int:

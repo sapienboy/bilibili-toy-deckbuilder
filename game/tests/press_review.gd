@@ -115,6 +115,8 @@ func _cases():
 	await frame("",.07)
 	await frame("ink_preview")
 	check(p.board._forecast.get("damage",0)==14 and p.board._forecast.get("shield",0)==4,"printed preview")
+	check(p.board._ready_cards.get(1)=="合印" and p.board._ready_rows.get(1)==[1],"missing spend or seal on the cover")
+	check(p.board._forecast.subject.get(2)=="拓梦","wrong copied card")
 	_print_page("letter-in-hand")
 	move(Vector2(2,2))
 	p.v._relic_page("boss")

@@ -17,14 +17,14 @@ func _move(pilot,f,w:Dictionary,left:bool)->String:
 	var key=TRACE[cursor]
 	cursor+=1
 	if w.get("life_bar",{}).get("down",false):
-		if w.turn!=5 or w.foe_hp!=177 or w.hp!=56:_fail("首管没有停在第二管边界")
+		if w.turn!=5 or w.foe_hp!=177 or w.hp!=53:_fail("首管没有停在第二管边界")
 		if key!=".":
 			if key!="a" or w.hand[0]!="1_01" or w.energy!=1:_fail("第五轮没有在锁血后稳舵")
 			prepared=true
 		elif w.bank!=4 or w.block!=8:_fail("稳舵没有准备压舱")
 	if w.turn==6 and w.played==0 and (w.cargo!=6 or w.phase!=2 or w.life_bar.health!=177):
 		_fail("第二管生命或压舱没有正确交接")
-	if cursor==TRACE.length() and (w.hp!=36 or w.life_bar.health!=23 or w.turn!=8 or w.hand[1]!="1_30"):
+	if cursor==TRACE.length() and (w.hp!=33 or w.life_bar.health!=23 or w.turn!=8 or w.hand[1]!="1_30"):
 		_fail("鱼骨锯收尾前状态已变")
 	return key
 
@@ -42,9 +42,9 @@ func _fight(v,pilot,page:Dictionary,left:bool)->Dictionary:
 		return _fail("开手、信物或牌组不一致")
 	if not replay.won or replay.settled!=v.d.max_hp or not prepared or cursor!=TRACE.length():
 		return _fail("未完成重放")
-	if not baseline.won or baseline.after!=10 or baseline.rounds!=9 or replay.after!=36 or replay.rounds!=8:
+	if not baseline.won or baseline.after!=7 or baseline.rounds!=9 or replay.after!=33 or replay.rounds!=8:
 		return _fail("两路战损需要重查")
-	print("同档对照 · 照常9轮余10，稳舵压舱后8轮余36，结算后 ",replay.settled)
+	print("同档对照 · 照常9轮余7，稳舵压舱后8轮余33，结算后 ",replay.settled)
 	ran=true
 	return replay
 

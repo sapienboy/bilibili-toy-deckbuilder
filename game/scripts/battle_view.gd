@@ -56,6 +56,7 @@ var _handoff={}
 var _last_ability={}
 var _forecast={}
 var _ready_cards={}
+var _ready_rows={}
 var turn_ready=0.
 var _last_fight = -1
 
@@ -824,8 +825,10 @@ func _message(s:Dictionary,fight,pick:int,_selected:Dictionary)->String:
 	if _forecast.get("knockdown",false):return "首领倒地 · "+(note if note!="" else "本轮不再行动")
 	if s.get("life_bar",{}).get("down",false):
 		return (note if "锁血" in note else "本轮锁血 · "+note) if note!="" else "首领倒地，本轮锁血 · 结束回合后起身"
+	if note=="":note=_forecast.get("benefit","")
 	if _forecast.get("seal","")!="":return (note+" · " if note!="" else "三色合印 · ")+_forecast.seal
 	if note!="":return note
+	if _forecast.get("missing","")!="":return _forecast.missing
 	if pick<0:return "" if str(s.log).begins_with("瞄准") else s.log
 	if not fight.has_method("outlook") or _forecast.get("damage",0)>0 or _forecast.get("shield",0)>0:return ""
 	var line:String=fight.preview_on(pick,_aim.focus)
@@ -845,14 +848,14 @@ func _readout(p,s:Dictionary,area:Rect2):
 		if _aim.focus in range(s.get("targets",[]).size()):name=s.targets[_aim.focus].name
 		if data.get("damage",0)>0:
 			title="%s  ·  %d伤"%[name,data.damage]
-			note="抵挡%d  扣血%d"%[data.armor,data.loss] if data.armor else ("击破" if "击破" in data.text else ("击倒" if "击倒" in data.text else ("条件已满足" if data.ready else "预计伤害")))
+			note="抵挡%d  扣血%d"%[data.armor,data.loss] if data.armor else ("击破" if "击破" in data.text else ("击倒" if "击倒" in data.text else "预计伤害"))
 			if data.spill:note+="  转火%d"%data.spill
 			if data.get("knockdown",false):note="本管扣血%d · 倒地"%data.loss
 		elif data.get("shield",0)>0:
 			title="获得%d点护盾"%data.shield
-			note="额外条件已满足" if data.ready else "本次出牌"
+			note="本次出牌"
 		else:
-			title="额外条件已满足" if data.get("ready",false) else "角色状态  ·  B"
+			title="角色状态  ·  B"
 			note="查看成长与能力"
 			if not data.has("damage"):note=data.text.get_slice("。",0)
 	if data.get("locked",false):
@@ -955,6 +958,11 @@ func _controls(p,s:Dictionary,pick:int,selected:Dictionary,top:float,bottom:floa
 		_lever(p,Rect2(x,mid-39,204,76),play_label,"play",1,can_play)
 		_lever(p,_end_zone(p),"结束回合","end",2 if not some_legal else 0,live)
 
+func _held_line(card:Dictionary)->Array:
+	for j in card.fx.size():
+		if card.fx[j][2]=="left":return [j]
+	return []
+
 func _slot(p,s:Dictionary,slot:Dictionary,pick:int,focus:int)->void:
 	var i=slot.index
 	var visible=slot.face
@@ -992,10 +1000,13 @@ func _slot(p,s:Dictionary,slot:Dictionary,pick:int,focus:int)->void:
 	else:
 		var flag=""
 		if _ready_cards.has(i) and (_ready_cards[i]=="留手" or not overdraw):flag=_ready_cards[i]
-		if i in _forecast.get("subject",{}):
+		var rows=_ready_rows.get(i,[])
+		if _available(s,i) and i in _forecast.get("subject",{}):
+			# This is a recipient, not a second proposed play. Mark the exact
+			# line that will be copied, even if the other line is also playable.
 			flag=_forecast.subject[i]
-		elif _forecast.is_empty() and _last_ability.get("slot",-1)==i and s.hero==2 and flag not in ["合印","留手"]:flag="拓梦"
-		p.cards.paint_hand(p,card,visible,i,selected,overdraw and not selected and not hover,hover,flag)
+			rows=_held_line(p.book.card(card)) if flag in ["照抄","拓梦"] else []
+		p.cards.paint_hand(p,card,visible,i,selected,overdraw and not selected and not hover and flag=="",hover,flag,rows)
 	p.set_print_transform(p.offset,0,Vector2.ONE*p.zoom)
 
 # Cards are always printed at the same dimensions, including while dragged.
@@ -1342,16 +1353,22 @@ func paint(p, fight, selected: int) -> void:
 	var visible=_handoff.get("prior",s)
 	var reading=lift_index if lift_index>=0 else pick
 	_ready_cards.clear()
+	_ready_rows.clear()
 	_forecast={}
-	if _handoff.is_empty() and fight.has_method("condition_ready") and s.outcome=="":
+	if _handoff.is_empty() and fight.has_method("outlook") and s.outcome=="":
 		var ending=p.hover(_end_zone(p)) and not p.lifting
 		for i in s.hand.size():
-			if not ending and i in s.get("gratis",[]):_ready_cards[i]="免费"
-			elif ending:
-				if not _available(s,i) or (i==s.kindled and s.threat.get("pending",false)):continue
-				if s.waiting.any(func(op):return op[0]==s.hand[i]):_ready_cards[i]="留手"
+			if not _available(s,i):continue
+			if ending:
+				if i==s.kindled and s.threat.get("pending",false):continue
+				var held=_held_line(p.book.card(s.hand[i]))
+				if not held.is_empty():
+					_ready_cards[i]="留手"
+					_ready_rows[i]=held
 			elif fight.condition_ready(i,_aim.focus):
-				_ready_cards[i]="合印" if fight.outlook(i,_aim.focus).get("seal","")!="" else "触发"
+				var data=fight.outlook(i,_aim.focus)
+				_ready_cards[i]="合印" if data.get("seal","")!="" else "触发"
+				_ready_rows[i]=data.get("active_rows",[])
 		if reading in range(s.hand.size()):_forecast=fight.outlook(reading,_aim.focus)
 	_tray(p,visible,fight,pick,card if _available(visible,pick) else {},y,_last_ability)
 	_controls(p,visible,pick,card,top,p.h,_last_ability)

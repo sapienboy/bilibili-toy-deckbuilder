@@ -8,7 +8,9 @@ const Foes=preload("res://scripts/foes.gd")
 const Seal=preload("res://scripts/day_seal.gd")
 const Menagerie=preload("res://scripts/menagerie.gd")
 const Gifts=preload("res://lab/gift_fields.gd")
-const VERSION="0.8.0"
+const VERSION="0.8.1"
+# 0.8.0 and 0.8.1 share the same field IDs and limits. Keep the original draft path.
+const READABLE=[VERSION,"0.8.0"]
 const FORMAT="whalefall.numeric.v2"
 const DIRECTORY="user://tuning"
 const DRAFT=DIRECTORY+"/draft-080-couriers.json"
@@ -282,8 +284,8 @@ func decode(raw:String)->Dictionary:
 	var parsed=JSON.new()
 	if parsed.parse(raw.trim_prefix("\ufeff"))!=OK:return _reject("文件内容有误，未导入。")
 	var data=parsed.data
-	if not data is Dictionary or data.get("format")!=FORMAT or data.get("base")!=VERSION:
-		return _reject("请选择鲸落邮局 "+VERSION+" 工坊导出的方案。")
+	if not data is Dictionary or data.get("format")!=FORMAT or data.get("base") not in READABLE:
+		return _reject("请选择鲸落邮局 0.8.0 或 "+VERSION+" 工坊导出的方案。")
 	if data.size()!=4 or not data.get("values") is Dictionary or not _bench_valid(data.get("bench")):
 		return _reject("方案格式或试战安排无效。")
 	var result={}
@@ -294,6 +296,7 @@ func decode(raw:String)->Dictionary:
 		if not _integer(number) or number<f.lo or number>f.hi:return _reject(index[f.group].name+"的数值超出范围，未导入。")
 		if int(number)!=f.base:result[key]=int(number)
 	data.values=result
+	data.base=VERSION
 	return data
 
 func read_file(path:String)->Dictionary:

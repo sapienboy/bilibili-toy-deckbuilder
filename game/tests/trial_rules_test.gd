@@ -115,14 +115,15 @@ func elite_moves():
 				var baseline=s.duplicate(true)
 				baseline.erase("rules")
 				var added=(Foes.attack(s)-Foes.attack(baseline))*s.plan[1]
-				check(added==(6 if mode==0 else 0),"精英反制 "+str([id,team,mode,added]))
+				var budget=[6,8,10][s.chapter-1]
+				var expected=budget-budget%maxi(1,s.plan[1]) if mode==0 else 0
+				check(added==expected,"精英反制 "+str([id,team,mode,added,expected]))
 				check(Foes.elite_force(s)*s.plan[1]==added,"精英意图与伤害不符")
 				check(not Trial.elite_opening(id).is_empty() and ("伤" in Foes.hint(s,book) or "打断整招" in Foes.hint(s,book)),"精英预告不全")
 				check("穿盾" not in Foes.hint(previous,book),"旧版平潮精英穿盾")
 				for level in range(1,6):
 					s.difficulty=level
-					var extra=6 if mode==0 else 0
-					check(Foes.elite_force(s)*s.plan[1]==extra,"精英额外伤害与拆招不符")
+					check(Foes.elite_force(s)*s.plan[1]==expected,"精英额外伤害与拆招不符")
 				s.difficulty=1
 				check(("已加" in Foes.hint(s,book) or "可打断整招" in Foes.hint(s,book))==(mode==0),"精英首击描述错位 "+str(id))
 

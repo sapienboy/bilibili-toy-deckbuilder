@@ -130,6 +130,8 @@ func contact():
 	expect(f.end_turn() and f.s.hp==old_life-view.per_hit,"attack shown != contacted")
 	var code=model.signature()
 	var copy=JSON.stringify(model.document())
+	var prior=model.decode(copy.replace(Shelf.VERSION,"0.8.0"))
+	expect(prior.get("base")==Shelf.VERSION and prior.get("values")==model.document().values and prior.get("bench")==model.document().bench,"0.8.0 workshop draft")
 	for bad in ["{}","[]","not json",copy.replace("19","99.5"),copy.replace("11","-55"),
 		copy.replace("card/0_00/fx0_a","script"),copy.replace(Shelf.VERSION,"0.7.3"),copy.replace("whalefall.numeric.v2","whalefall.numeric.v1"),copy.replace("19","true"),copy.replace("0_00\"","2_00\"")]:
 		expect(not model.load_text(bad) and model.signature()==code,"bad file changed settings "+bad.left(30))

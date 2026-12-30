@@ -38,8 +38,8 @@ func _pick(v,pilot,page:Dictionary,starter:bool)->Dictionary:
 	return pick
 
 const INPUTS={
-	"0/2":["cc.baac.ace.aaa.ad.b.eb.bb",47,14,8],
-	"0/3":["dac.feea.bdacbc.aadb.c.eaa.bbcf.eaa.aab",4,3,9],
+	"0/2":["cc.baac.ace.aaa.ad.b.eb.bb",47,11,8],
+	"0/3":["dac.feea.bdacbc.aadb.c.eaa.abcffc.beac.a",45,11,9],
 	"3/3":["ccbcafcdab.edfcdeb.baeb.baacacb.bfge.adbb.babe.dcdcbed.cfeea",5,11,9]
 }
 var manual=""

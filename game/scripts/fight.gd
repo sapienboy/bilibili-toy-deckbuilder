@@ -40,7 +40,8 @@ var _seal_result=""
 var _card_note=""
 var _printed_color=-1
 var _probe=false
-var _lit=false
+const Feedback=preload("res://scripts/card_feedback.gd")
+var _feedback
 var _losses=[]
 
 func start(run_data:Dictionary, enemy:int, elite:bool, battle_seed:int):
@@ -542,6 +543,9 @@ func _strike(base:int,times:int=1,piercing:bool=false):
 	if base<=0 or s.outcome!="" or Life.down(s):
 		return
 	var repeat = s.repeat
+	if _probe and _losses.is_empty():
+		if repeat>0:_feedback.first_hit_bonus="这次牌击多打%d次"%repeat
+		elif s.next>0:_feedback.first_hit_bonus="这次牌击首段多%d点伤害"%s.next
 	s.repeat = 0
 	for i in times+repeat:
 		if s.outcome!="" or Life.down(s):
@@ -568,11 +572,13 @@ func _gain(n:int):
 	if s.hero==0:
 		while s.resource>=4 and s.outcome=="":
 			s.resource -= 4
+			if _probe:_feedback.automatic="凑齐4锋，自动追斩"
 			_flash()
 	if s.hero==3:
 		while s.resource>=4 and s.bells<2 and s.outcome=="":
 			s.resource -= 4
 			s.bells += 1
+			if _probe:_feedback.automatic="凑齐4铃，自动响铃"
 			_bell()
 		if s.bells>=2:
 			s.resource = mini(3,s.resource)
@@ -640,7 +646,6 @@ func _pay_postmark(major:int,amount:int,pure:bool,middle:int=-1):
 	if major<0:
 		s.total_3colors+=1
 		_seal_result=Arts.seal(self,middle)
-		if _probe:_lit=true
 		if _first(11):_heal(Tune.relic(11,4))
 	_damage(s.combo_damage)
 	s.combo_damage = 0
@@ -768,9 +773,20 @@ func play(index:int) -> bool:
 
 func _apply_card_print(card:Dictionary,color:int,prior:Dictionary):
 	_printed_color=color
-	for fx in card.fx:
-		if fx[0]=="ex" or fx[2]=="left" or s.outcome!="" or not _when(fx[2]):continue
-		if _probe and (fx[2]!="" or _special_ready(fx[0],color)):_lit=true
+	# Some bells draw a card before the second line. The printed condition
+	# always refers to the card visible when the player committed the play.
+	var face=Rhythm.visible(self) if s.hero==3 else {}
+	if _probe:_feedback.prepare(self)
+	for line in card.fx.size():
+		var fx=card.fx[line]
+		if fx[0]=="ex" or fx[2]=="left" or s.outcome!="":continue
+		var allowed=false
+		if fx[2] in ["top_paid","top_free","shown","no_show"]:
+			allowed=Rhythm.top_matches(face,fx[2])
+		elif not _probe or not _feedback.uncertain(fx[2]):
+			allowed=_when(fx[2])
+		if _probe:_feedback.before(self,fx,allowed,prior,face)
+		if not allowed:continue
 		if fx[0] in ["hit","multi","rain","surge"] and (fx[0]!="surge" or s.cargo>=6):prior.multi=true
 		if fx[0] in Rhythm.EFFECTS:
 			var note=Rhythm.note(self,fx[0],fx[1],prior)
@@ -782,6 +798,7 @@ func _apply_card_print(card:Dictionary,color:int,prior:Dictionary):
 			# next hand when this turn closes, never back into its own combo.
 			s.returning.append(card.id)
 		else:_effect(fx[0],fx[1],color)
+		if _probe:_feedback.after(self,card,line)
 
 func _play(index:int):
 	var marks=s.impacts
@@ -823,17 +840,22 @@ func _play(index:int):
 	_pressed=s.get("postmark",[])
 	s.erase("postmark")
 	var pending=_pressed
+	var mark_effective=true
 	_apply_card_print(card,color,prior)
 	if not _pressed.is_empty() and s.outcome=="":
 		match _pressed[0]:
 			Post.STAR:
+				var before_star=s.hand.size()
 				_draw(Post.value(_pressed))
+				mark_effective=s.hand.size()>before_star
 				_pressed=[]
 			Post.THREE:
 				# 旧存档已经存下的回能仍兑现一次，新合印不会再生成它。
 				s.energy+=Post.value(_pressed)
 				_pressed=[]
 	var mark_missed=not _pressed.is_empty()
+	if _probe and not pending.is_empty() and not mark_missed and mark_effective:
+		_feedback.mark=Post.NAME[pending[0]]+" · "+Post.label(pending)
 	_pressed=[]
 	PowerSet.after_text(self,card,color)
 	Arts.settle_stance(self)
@@ -1184,27 +1206,6 @@ func _project_loss() -> int:
 	s = old
 	return loss
 
-# 条件灯在牌面实际执行的那一步判断，沿用扣费、移出手牌和前项结算后的状态。
-const SPECIAL_CHECKS=["lit","alt","pump","surge","stake","deal","borrow","stow","swap","echo_left","peel","quill","fletch","stitch"]
-func _special_ready(code:String,color:int)->bool:
-	match code:
-		"lit":return s.resource>0
-		"alt":return s.last>=0 and s.last!=color
-		"pump":return s.cargo>=4
-		"surge":return s.cargo>=6
-		"echo_left":return not Rhythm.margin(self).is_empty()
-		"peel":return Formation.armor(s,s.target)>0
-		"quill":return s.feather>0 and s.open>0
-		"fletch":return s.feather>0
-		"stitch":return s.feather>=2
-		"stake":return s.chips>=2
-		"deal":return s.chips>0
-		"borrow":return Links.last_blade(s)!=""
-		"stow":
-			var slot=Links.heaviest(book,s.hand,-1,s.get("sealed",-1),s.get("gratis",[]))
-			return slot>=0 and book.card(s.hand[slot]).cost>0
-		"swap":return not s.draw.is_empty() and Links.heaviest(book,s.hand,-1,s.get("sealed",-1),s.get("gratis",[]))>=0
-	return Rhythm.special(self,code)
 
 # 同一张牌可在各敌人之间滑动。缓存只在本次决策内有效，不改变锁定或敌方出招。
 func outlook(index:int,target:int=-1)->Dictionary:
@@ -1227,7 +1228,7 @@ func outlook(index:int,target:int=-1)->Dictionary:
 	s=old.duplicate(true)
 	s.target=target
 	_probe=true
-	_lit=false
+	_feedback=Feedback.new()
 	_losses=[]
 	_play(index)
 	var lines=PackedStringArray()
@@ -1259,7 +1260,9 @@ func outlook(index:int,target:int=-1)->Dictionary:
 	if Life.down(s):lines.append("锁血至下轮" if Life.down(old) else "首领倒地")
 	if _seal_result!="":lines.append(_seal_result)
 	if lines.is_empty():lines.append(card.text)
-	var answer={"knockdown":Life.down(s) and not Life.down(old),"locked":Life.down(old),"card_note":_card_note,"seal":_seal_result,"target":target,"damage":amount,"armor":armor,"loss":loss,"spill":spill+diverted,"spill_loss":spill,"ready":_lit,"text":" · ".join(lines),"shield":maxi(s.block-old.block,0)}
+	var answer={"knockdown":Life.down(s) and not Life.down(old),"locked":Life.down(old),"card_note":_card_note if detail=="" else detail,"seal":_seal_result,"target":target,"damage":amount,"armor":armor,"loss":loss,"spill":spill+diverted,"spill_loss":spill,"text":" · ".join(lines),"shield":maxi(s.block-old.block,0)}
+	answer.merge(_feedback.finish(self,old))
+	_feedback=null
 	s=old
 	answer.subject=Rhythm.subject(self,index,card,_seal_result!="")
 	_printed_color=keep_color
@@ -1280,9 +1283,8 @@ func preview_on(index:int,target:int)->String:
 	return str(outlook(index,target).get("text",""))
 
 func condition_ready(index:int,target:int=-1)->bool:
-	if not _can_play(index):return false
-	var fx=book.card(s.hand[index]).fx
-	if not s.has("echo_suit") and s.stamps.size()!=2 and not fx.any(func(op):return op[2] not in ["","left"] or op[0] in SPECIAL_CHECKS or op[0] in Rhythm.EFFECTS):return false
+	# Reuse the exact preview for this seat. Losing a preliminary whitelist
+	# means newly added resource conversions no longer need a second registration.
 	return outlook(index,target).get("ready",false)
 
 func pile(which:String)->Array:

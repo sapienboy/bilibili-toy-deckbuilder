@@ -88,7 +88,7 @@ const EFFECTS={
 	"tines":"花1舱再攻击2次，每次#点伤害","maw":"造成等同目标护盾值的伤害。目标无盾则耗尽棘，每点造成#点伤害",
 	"lotus":"花3烬回复#点生命，不足则施加6墨"
 }
-const CONDITIONS={"before_art":"本轮尚未合印","no_dream":"无梦种"}
+const CONDITIONS={"before_art":"本轮尚未合印时","no_dream":"无梦种"}
 const TERMS={}
 
 static func when(s:Dictionary,test:String)->bool:

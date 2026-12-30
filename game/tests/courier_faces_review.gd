@@ -2,6 +2,7 @@ extends "res://tests/interaction_review.gd"
 ## 定向看同一张牌的原版、升级版、重复副本和右侧提示。不访问玩家档。
 func touch_input()->bool:return false
 func _cases():
+	p.cards=preload("res://tests/card_light_review.gd").Stock.new()
 	for edge in [Vector2i(1920,1080),Vector2i(2560,1440)]:
 		vp.size=edge
 		p.size=edge
@@ -38,11 +39,14 @@ func _cases():
 				await frame("watch",.22)
 				check(p.board._forecast.get("card_note","")=="卸2舱 · 抽2张","upgraded watch forecast")
 			if h>=2:
-				check(p.words.has(word) and note.subject.get(2)==word,"mark the exact copy")
+				check(note.subject=={2:word} and p.cards.marks[2][0]==word and p.cards.marks[3][0]!=word,"mark the exact copy")
+				check(p.cards.labels.is_empty(),"effect labels cannot replace the printed type")
 				move(pos("hand",4))
 				await frame("",.14)
 				await frame("reverse",.22)
-				if h==2:check(p.board._forecast.get("subject",{}).get(3)=="照抄","rightmost page")
+				if h==2:
+					check(p.board._forecast.get("subject",{})=={3:"照抄"} and p.cards.marks[3]==["照抄",[1]],"rightmost page")
+					check(p.cards.labels.is_empty(),"copying on the right must leave the footer alone")
 			check(snapshot==f.save_data(),"hover changed battle")
 			move(Vector2(20,320))
 			await frame()

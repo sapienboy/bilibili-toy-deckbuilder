@@ -16,11 +16,13 @@ const LATE=[.88,1.3224,1.392,1.47,1.615,1.69]
 const PARTNER=[.8,1.,1.07,1.15,1.23,1.27]
 # 新航程把主要压力留给危招和构筑。旧档继续按原海图的倍率。
 const SEAS_HP=[.84,1.,1.02,1.04,1.06,1.08]
-const SEAS_STRIKE=[.88,1.16,1.19,1.22,1.25,1.28]
-const SEAS_LATE=[.88,1.3224,1.34,1.36,1.39,1.41]
+const SEAS_STRIKE=[.88,1.16,1.21,1.26,1.31,1.36]
+const SEAS_LATE=[.88,1.3224,1.39,1.46,1.53,1.60]
 const SEAS_PARTNER=[.8,1.,1.04,1.08,1.12,1.16]
 const PURSUIT=[0,4,4,5,5,5]
-const ELITE_PRESSURE=6
+# The budget applies once per move. Partial points never become extra hits.
+const ELITE_PRESSURE=[6,8,10]
+const OFFSHORE_STRIKE=[1.12,1.17,1.21]
 # 星海按剩星逐颗结算。放掉一颗就少一份，不设额外的重击门槛。
 const STAR_CHARGE=3
 # 精英首招按 30–47 排列。轮换花色按第一轮算，后续意图随轮次更新。
@@ -39,10 +41,14 @@ static func current(state:Dictionary)->bool:
 	return Orders.current(state)
 
 # 精英的额外伤害按攻击次数分摊，和基础伤害一起受护盾抵挡。
+static func elite_attack_bonus(s:Dictionary)->int:
+	var amount=ELITE_PRESSURE[clampi(s.chapter-1,0,2)]
+	return floori(float(amount)/maxi(1,s.plan[1]))
+
 static func elite_force(s:Dictionary)->int:
 	if not s.get("elite",false) or not current(s) or s.foe_hp<=0:return -1
 	var step=Orders.assessment(s)
-	if not step.is_empty() and s.enemy in range(30,48):return 0 if step.met else floori(float(ELITE_PRESSURE)/maxi(1,s.plan[1]))
+	if not step.is_empty() and s.enemy in range(30,48):return 0 if step.met else elite_attack_bonus(s)
 	var countered=false
 	match s.plan[3]:
 		"reef":countered=s.block>=s.foe_block
@@ -64,7 +70,7 @@ static func elite_force(s:Dictionary)->int:
 		"rime":countered=Orders.echoes(s)==0
 		"lamp":countered=s.last==2
 		_:return -1
-	return 0 if countered else floori(float(ELITE_PRESSURE)/maxi(1,s.plan[1]))
+	return 0 if countered else elite_attack_bonus(s)
 
 # 危招尚未拆解时按招式加攻，敌方没有绕开护盾的通道。
 static func exposure(s:Dictionary)->int:

@@ -4,6 +4,7 @@ extends RefCounted
 
 const RANK_NAMES=preload("res://scripts/foundation.gd").RARITIES
 const SUIT_NAMES = ["刃", "潮", "星"]
+const Light=preload("res://scripts/card_light.gd")
 const HUD=preload("res://scripts/sea_hud.gd")
 
 const MASK = Color(0.008, 0.028, 0.051, 0.94)
@@ -46,9 +47,10 @@ func read_notes(p,id:String,card:Rect2,index:int=-1):
 
 # 牌角、桌面与飞行中的邮戳共用同一张圆印。牌面状态只管本张的费用和条件。
 var _flag=""
+var _lit_spans=[]
 var _free_card=false
 
-const KEPT_PAIRS=["每张","每轮","每次","手牌","剩余","本轮","纯色","响铃","生命","下轮",
+const KEPT_PAIRS=["每有","收回","每点","剩盾","上张","手中","攻击","手里","减少","能量","连出","照抄","消耗","一半","取整","向上","留手","还有","装入","追加","费用","下次","每张","每轮","每次","手牌","剩余","本轮","纯色","响铃","生命","下轮",
 	"打出","回合","额外","起手","护盾","本战","失去","连招","集戳","敌人","破绽","移除",
 	"抽牌","剩盾","付费","零费","敌攻","上限","触发","立即","获得","穿盾","相同","牌堆",
 	"下击","首张","扣除","刃牌","潮牌","星牌","首次","合印","追斩","顺爪","燕返","棘甲","洗牌",
@@ -70,6 +72,8 @@ func _fit_copy(p,raw:String,field:Rect2,fs:float)->Array:
 		if n+1==count or ch in punctuation:loss=0
 		elif after in punctuation or ch in "+×-" or after=="×":loss=1000
 		elif ch in keep and after in "0123456789烬棘戳段封伤盾层次轮张点倍筹铃墨锋羽星梦舱能血力颗攻":loss=1000
+		elif ch in "花抽耗每第" and after in keep:loss=1000
+		elif after=="时" and n+2<count and raw[n+2]=="，":loss=60
 		elif ch+after in KEPT_PAIRS:loss=46
 		elif ch in "得抽打施回留加有至每或和能第失清烧少":loss=14
 		elif ch=="则" or after in "每另并再":loss=1.8
@@ -119,7 +123,7 @@ func _fit_copy(p,raw:String,field:Rect2,fs:float)->Array:
 			# Keep one more point of type on a crowded fan, even where a
 			# larger print would leave room to prefer a clause boundary.
 			var penalty=minf(upper*.23,.87*energy[count]/lines)
-			if upper<=20:penalty=minf(.94,penalty*.47)
+			if upper<=20:penalty=minf(.94 if size<=14 else 1.9,penalty*.56)
 			var value=size-penalty
 			if value>best:
 				var rows=[]
@@ -132,6 +136,10 @@ func _fit_copy(p,raw:String,field:Rect2,fs:float)->Array:
 				result=[rows,size]
 			if value>size-.95:break
 	return result
+
+func _ink_line(p,face:Font,origin:Vector2,line:String,px:int,color:Color,marks:Array,offset:int):
+	Light.wash(p,face,origin,line,px,offset,_lit_spans,_flag)
+	terms.record(p,face,origin,line,px,color,marks,offset,_paper_id,_paper_rect)
 
 func _print_text(p,raw:String,field:Rect2,fs:float)->void:
 	if not p.has_method("_width"):
@@ -159,10 +167,10 @@ func _print_text(p,raw:String,field:Rect2,fs:float)->void:
 		line_box=field.grow_individual(4,0,4,0)
 	var spans=terms.scan(raw)
 	var cursor=0
-	var drawing=p.get("ink_run")!=null and not spans.is_empty()
+	var drawing=p.get("ink_run")!=null and (not spans.is_empty() or not _lit_spans.is_empty())
 	var saved=p.ink_run if drawing else Callable()
 	for line in result[0]:
-		if drawing:p.ink_run=terms.record.bind(spans,cursor,_paper_id,_paper_rect)
+		if drawing:p.ink_run=_ink_line.bind(spans,cursor)
 		p.txt(Rect2(line_box.position.x,y,line_box.size.x,leading),line,size,INK,1)
 		if drawing:p.ink_run=saved
 		cursor+=line.length()
@@ -210,14 +218,6 @@ func _imprint(p,r:Rect2,hero:int,kind:String,unit:float)->void:
 	var f=23. if p.get("pocket")==true and absf(r.size.x-220.)<.1 else minf(r.size.y*.55,unit*.090)
 	var mid=r.get_center()-Vector2(0,r.size.y*.154)
 	var dye=Color(_stock.PRINT[hero])
-	if _flag!="":
-		var ink=Color("ffdd89") if _flag not in ["拓梦","照抄"] else Color("ffd9fc")
-		var lh=f*1.31
-		var gap=f*.3
-		p.txt(Rect2(mid-Vector2(2.48*f,lh*.5),Vector2(f*2.08,lh)),kind,f*.94,CREAM,1)
-		_star(p,mid,f*.32,ink)
-		p.txt(Rect2(mid+Vector2(gap,-lh*.5),Vector2(f*2.23,lh)),_flag,f,ink,1,true)
-		return
 	for dir in [-1.,1.]:
 		var side=Vector2(dir,0)
 		p.line(mid+side*f*1.81,mid+side*f*2.95,Color(dye,.6),maxf(.8,f*.06))
@@ -225,7 +225,7 @@ func _imprint(p,r:Rect2,hero:int,kind:String,unit:float)->void:
 	_die(p,mid-Vector2(f*1.18,0),f*.87,kind,dye)
 	p.txt(Rect2(mid-Vector2(f*.5,r.size.y*.46),Vector2(f*2.15,r.size.y*.92)),kind,f,CREAM,1)
 
-func paint_hand(p,id:String,r:Rect2,index:int,selected:bool=false,dimmed:bool=false,hovered:bool=false,flag:String=""):
+func paint_hand(p,id:String,r:Rect2,index:int,selected:bool=false,dimmed:bool=false,hovered:bool=false,flag:String="",active:Array=[]):
 	# The index belongs to this physical copy. Never infer the mark from
 	# the name of a card or attach it to the outgoing/discard animation.
 	var state=p.fight.s
@@ -235,10 +235,12 @@ func paint_hand(p,id:String,r:Rect2,index:int,selected:bool=false,dimmed:bool=fa
 	if locked or fire or clasp.get("slot",-1)==index:
 		_marks={"locked":locked,"fire":fire,"clasp":clasp if clasp.get("slot",-1)==index else {}}
 	_flag=flag
+	_lit_spans=Light.spans(p.book.card(id),active) if flag!="" and id!="wet" else []
 	_free_card=index in state.get("gratis",[])
 	paint(p,id,r,selected,dimmed,hovered)
 	_free_card=false
 	_flag=""
+	_lit_spans=[]
 	_marks={}
 
 func paint(p, id: String, r: Rect2, selected: bool = false, dimmed: bool = false, hovered: bool = false) -> void:
@@ -307,14 +309,7 @@ func paint(p, id: String, r: Rect2, selected: bool = false, dimmed: bool = false
 	var cost_r = minf(w*.121,h*.103)
 	_cost(p, Vector2(x + cost_r * 1.080, y + cost_r * 1.082), cost_r, 0 if _free_card else int(card.cost), hero)
 	stamp(p,Vector2(r.end.x-cost_r*1.08,y+cost_r*1.082),cost_r,int(card.suit))
-	if _flag!="":
-		var pulse=.77+.21*sin(p.t*5.) if moving else 1.
-		var shine=Color("ffd77b") if _flag not in ["拓梦","照抄"] else Color("efbeff")
-		var top=Vector2(x+w*.5,body_top-1.)
-		for dir in [-1.,1.]:
-			var tip=top+Vector2(dir*w*.408,0.)
-			p.line(top,tip,Color(shine,pulse*.26),unit*.026)
-			p.line(top,tip,Color(shine,pulse),maxf(1.,unit*.008))
-			_star(p,tip,unit*.039*pulse,Color("fff6cb"))
+	Light.rim(p,r,_flag,unit)
+	Light.glint(p,Vector2(x+cost_r*1.08,y+cost_r*1.082),unit,_flag)
 	if dimmed:
 		p.box(r.grow(-trim), Color(0.02,0.04,0.09,0.32), Color.TRANSPARENT, corner)

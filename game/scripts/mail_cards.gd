@@ -15,41 +15,41 @@ const Rhythm=preload("res://scripts/courier_rhythm.gd")
 const SUITS = ["刃","潮","星"]
 const RESOURCE = ["锋","棘","墨","铃"]
 const INTRO = {
-	"first":"本轮首张", "edge":"上张为刃", "sea":"上张为潮", "sky":"上张为星",
+	"first":"若是本轮首张牌", "edge":"若上张是刃牌", "sea":"若上张是潮牌", "sky":"若上张是星牌",
 	"fin":"打出后集齐三戳", "low":"生命不超过一半", "kill":"目标生命不超过一半",
-	"late":"本轮已出2张或更多", "hurt":"上轮失血", "att":"主敌进攻",
-	"idle":"主敌不攻击", "crack":"敌有破绽", "foil":"目标有盾",
-	"rich":"至少2@", "heavy":"至少5@", "bare":"自身无盾", "safe":"已有护盾",
-	"left":"留到轮末", "cross":"本轮已集齐三色", "dry":"能量为零", "tiny":"剩余手牌少于3张"
+	"late":"本轮已出至少2张牌时", "hurt":"上轮失血", "att":"主敌将攻击时",
+	"idle":"主敌不攻击时", "crack":"敌方有破绽时", "foil":"目标有护盾时",
+	"rich":"至少有2@时", "heavy":"至少5@", "bare":"自己没有护盾时", "safe":"自己有护盾时",
+	"left":"留到轮末", "cross":"本轮已合印时", "dry":"能量为零", "tiny":"剩余手牌不超过2张时"
 }
 const EFFECTS = {
-	"a":"造成#点伤害", "b":"获得#点护盾", "hit":"造成#伤害×2",
-	"multi":"造成#伤害×3", "rain":"造成#伤害×5",
-	"pierce":"造成#点穿盾伤害", "draw":"抽#张牌", "open":"使敌方破绽#轮", "weak":"使敌方虚弱#轮",
+	"a":"造成#点伤害", "b":"获得#点护盾", "hit":"攻击2次，每次#点伤害",
+	"multi":"攻击3次，每次#点伤害", "rain":"攻击5次，每次#点伤害",
+	"pierce":"造成#点穿盾伤害", "draw":"抽#张牌", "open":"使敌方获得#轮破绽", "weak":"使敌方虚弱#轮",
 	"e":"恢复#点能量", "future":"下轮多#点能量", "fresh":"下轮多抽#张牌",
-	"temp":"本轮力量+#", "pow":"本战增加#点力", "steal":"本战敌人攻击降低#点",
+	"temp":"本轮获得#点力量", "pow":"本战增加#点力", "steal":"本战敌人攻击降低#点",
 	"heal":"恢复#点生命", "pay":"失去#点生命", "ex":"本战移除",
-	"fuel":"获得#@", "hold":"剩盾保留#轮", "slow":"下轮获得#点护盾", "wait":"下轮造成#点穿盾伤害",
-	"combo":"下次连招多造成#点伤害", "next":"下次牌击多造成#点伤害",
-	"stamp":"再盖#枚同色戳", "repeat":"下次牌击多打#段",
-	"red":"每点锋追加#点伤害", "silk":"每点锋获得#点护盾", "spend":"耗尽锋，每点造成#点伤害",
-	"sword":"本轮每出过1张刃，追加#点伤害", "speed":"本战每次追斩多造成#点伤害",
+	"fuel":"获得#@", "hold":"剩余护盾保留#轮", "slow":"下轮获得#点护盾", "wait":"下轮造成#点穿盾伤害",
+	"combo":"下次连招多造成#点伤害", "next":"下次牌击的首段多#点伤害",
+	"stamp":"再盖#枚同色戳", "repeat":"下次牌击多打#次",
+	"red":"每有1锋，追加#点伤害", "silk":"每点锋获得#点护盾", "spend":"耗尽锋，每点追加#点伤害",
+	"sword":"本轮每打过1张刃牌，追加#点伤害", "speed":"本战每次追斩多造成#点伤害",
 	"case":"本战每次追斩多得#点护盾", "flash":"追斩#次", "inkling":"本战每次追斩抽#张牌",
-	"bash":"追加护盾值一半的伤害", "slam":"按护盾值造成伤害，最多留40盾", "ram":"清空护盾，造成盾值#倍的伤害",
-	"thorn":"另造成棘值#倍的伤害", "shell":"另获棘值#倍的护盾",
-	"plate":"本战每出潮牌多得#点护盾", "rust":"本战每轮开始获得#棘", "dock":"本战每段受击获得#点护盾",
-	"stay":"棘在#轮内不衰减", "rage":"耗尽棘，每点造成#点伤害",
-	"blot":"另造成墨值一半的伤害", "flare":"造成墨值#倍的伤害", "dream":"每2墨得1点护盾",
-	"lit":"烧掉一半墨，每点造成#点伤害", "burn":"用尽墨，每点造成#伤害",
-	"dye":"复制墨，最多添#墨", "frost":"墨在#轮内不减少",
-	"mist":"每轮开始获得#墨", "drip":"每出刃牌得#墨",
-	"run":"本轮每张已出牌追加#点伤害", "tail":"本轮已出牌每张获得#点护盾",
+	"bash":"每2点护盾追加1点伤害", "slam":"按自身护盾值造成伤害，最多留40盾", "ram":"耗尽护盾，每点造成#点伤害",
+	"thorn":"每1棘造成#点伤害", "shell":"每有1棘，获得#点护盾",
+	"plate":"本战每出1张潮牌，获得#点护盾", "rust":"本战每轮开始获得#棘", "dock":"本战每段受击后获得#点护盾",
+	"stay":"接下来#轮，棘不减少", "rage":"耗尽棘，每点追加#点伤害",
+	"blot":"另造成墨值一半的伤害", "flare":"造成墨值#倍的伤害", "dream":"每有2墨，再获得1点护盾",
+	"lit":"消耗一半墨，向上取整。每点追加#点伤害", "burn":"耗尽墨，每点追加#点伤害",
+	"dye":"使墨翻倍，最多增加#墨", "frost":"接下来#轮，墨不减少",
+	"mist":"本战每轮开始获得#墨", "drip":"本战每出1张刃牌，获得#墨",
+	"run":"本轮每打过1张牌，追加#点伤害", "tail":"本轮已出牌每张获得#点护盾",
 	"coin":"随机造成#点伤害或获得#点护盾", "twocoin":"掷两次，每次随机造成#点伤害或获得#点护盾",
-	"free":"本轮已出零费牌每张造成#点伤害",
-	"full":"每张剩余手牌追加#点伤害", "bag":"每张余牌获得#点护盾",
+	"free":"本轮每打过1张零费牌，追加#点伤害",
+	"full":"每剩1张手牌，追加#点伤害", "bag":"每剩1张手牌，获得#点护盾",
 	"chime":"本战每次响铃造成#点伤害", "den":"本战每次响铃获得#点护盾",
-	"bell":"立即响铃#次", "zero":"本战每出零费牌造成#点伤害", "swipe":"每个铃造成#点伤害",
-	"swing":"打出下一张付费牌后恢复#点能量", "returnhand":"下轮收回本牌"
+	"bell":"立即响铃#次", "zero":"本战每出1张零费牌，造成#点伤害", "swipe":"每有1铃，追加#点伤害",
+	"swing":"下张付费牌打出后恢复#点能量", "returnhand":"下轮收回本牌"
 }
 
 static func build(current:bool=true) -> Dictionary:
@@ -61,7 +61,7 @@ static func build(current:bool=true) -> Dictionary:
 	var conditions=INTRO.duplicate()
 	conditions.merge(Weave.CONDITIONS)
 	conditions.merge(Rhythm.CONDITIONS)
-	conditions.merge({"used":"本轮已合印","early":"本轮前两张","other":"与上张异色"})
+	conditions.merge({"used":"本轮已合印时","early":"若是本轮前2张牌之一","other":"若与上张不同色"})
 	for writer in [Couriers,Harbour]:
 		effects.merge(writer.EFFECTS)
 		conditions.merge(writer.CONDITIONS)
@@ -100,13 +100,22 @@ static func build(current:bool=true) -> Dictionary:
 					assert(effects.has(code) and (condition=="" or conditions.has(condition)), "未知效果"+op+" · "+id)
 					var prefix = conditions[condition]+"，" if condition else ""
 					if condition=="first" and code=="wake":prefix="先手且"
+					if condition=="reprise":
+						var ink=row[2]
+						prefix="连出%s、非%s、%s时，"%[ink,ink,ink]
 					if condition=="left":
 						assert(code in ["future","fresh","slow","wait"])
 						prefix="留到轮末，"
 					if code=="returnhand":assert(amount==1 and condition!="left" and not print_ops.has("ex"))
 					if Tune.enabled:
 						amount=Tune.effect(id,tags.size(),code,amount,(prefix+effects[code]).replace("@",RESOURCE[h]))
-					var text = prefix+effects[code].replace("#",str(amount))
+					var effect_words=effects[code]
+					# An extra strike and an increase to the first strike are different effects.
+					if condition!="" and code=="a" and ("a" in tags or "hit" in tags):effect_words="再造成#点伤害"
+					elif condition!="" and code=="b" and "b" in tags:effect_words="再获得#点护盾"
+					if code in ["hit","multi"] and "a" in tags:effect_words="再"+effect_words
+					var text=prefix+effect_words.replace("#",str(amount))
+					if code in ["echo_left","echo_right"] and amount==1:text=text.trim_suffix("1次")
 					tags.append(code)
 					desc.append(text.replace("@", RESOURCE[h]))
 					if code=="twocoin":
@@ -126,8 +135,12 @@ static func build(current:bool=true) -> Dictionary:
 	PowerSet.append_to(collection,effects if current else {},RESOURCE)
 	return collection
 
-static func _face_text(_id:String,_fx:Array,desc:PackedStringArray,_current:bool)->String:
-	return "。".join(desc).replace("留手效果1次","留手效果").replace("造成墨值1倍的伤害","按墨量追加伤害").replace("另造成棘值1倍的伤害","按棘值追加伤害").replace("另获棘值1倍的护盾","获得等同棘值的护盾")+"。"
+static func _face_text(_id:String,fx:Array,desc:PackedStringArray,current:bool)->String:
+	# Print guaranteed guard first. The resolution order and the workshop's
+	# indexed fields stay intact, including the first-guard stamp.
+	if current and desc.size()==2 and fx[0][0] in ["pump","dream"] and fx[1][0]=="b":
+		return desc[1]+"。"+desc[0]+"。"
+	return "。".join(desc)+"。"
 
 static func _value(value: String, plus: bool) -> int:
 	var values = value.split(":")

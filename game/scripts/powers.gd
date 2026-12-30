@@ -3,21 +3,21 @@ extends RefCounted
 ## modifiers installed for the rest of the encounter.
 const PowerSet=preload("res://scripts/power_set.gd")
 const DURING={
-	"speed":"追斩额外造成%d伤害",
-	"case":"追斩额外获得%d盾",
-	"inkling":"追斩抽%d张牌",
+	"speed":"每次追斩多造成%d点伤害",
+	"case":"每次追斩多得%d点护盾",
+	"inkling":"每次追斩抽%d张牌",
 	"bird":"每次集戳得%d羽",
 	"plate":"每次打出潮牌多得%d盾",
 	"rust":"每轮开始得%d棘",
 	"dock":"每段受击后得%d盾",
-	"return":"轮初从船舱取至多%d盾",
+	"return":"每轮开始，消耗至多%d舱换等量护盾",
 	"bilge":"每次集戳装%d舱",
-	"mist":"每轮开始施%d墨",
-	"drip":"每次打出刃牌施%d墨",
+	"mist":"每轮开始获得%d墨",
+	"drip":"每出1张刃牌获得%d墨",
 	"fog":"轮初有烬时，消耗1烬施%d墨",
-	"chime":"每次响铃造成%d伤害",
+	"chime":"每次响铃造成%d点伤害",
 	"den":"每次响铃得%d盾",
-	"zero":"每张零费牌造成%d伤害",
+	"zero":"每出1张零费牌，造成%d点伤害",
 	"credit":"每次集戳得%d筹"
 }
 static func continuous(fx:Array)->Dictionary:

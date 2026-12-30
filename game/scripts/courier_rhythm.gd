@@ -5,48 +5,48 @@ const Marks=preload("res://scripts/encounter_marks.gd")
 const Links=preload("res://scripts/card_links.gd")
 const SUITS=["刃","潮","星"]
 const CONDITIONS={
-	"returned":"本轮已收回刃牌",
-	"at_anchor":"本轮已打出压舱牌",
-	"full_guard":"上轮挡住全部攻击",
-	"two_pages":"手中另有至少2张留手牌",
-	"no_show":"没有明牌",
+	"returned":"本轮已收回刃牌时",
+	"at_anchor":"本轮已压舱时",
+	"full_guard":"上轮挡住全部攻击时",
+	"two_pages":"剩余留手牌至少2张时",
+	"no_show":"没有明牌时",
 
 	"reprise":"折返",
 	"under_fire":"主敌将连击时",
-	"unbroken":"上轮未失血",
-	"reading":"手中另有留手牌",
-	"on_credit":"已有下轮收益",
-	"top_free":"亮出的牌是零费牌",
-	"top_paid":"亮出的牌是付费牌",
-	"on_tail":"紧接零费牌",
-	"vacant":"剩余手牌至多1张"
+	"unbroken":"上轮未失血时",
+	"reading":"还有留手牌时",
+	"on_credit":"已有下轮效果时",
+	"top_free":"明牌是零费牌时",
+	"top_paid":"明牌是付费牌时",
+	"on_tail":"紧接零费牌时",
+	"vacant":"剩余手牌不超过1张时"
 }
 const EFFECTS={
-	"recall":"紧接刃牌，收回那张牌",
-	"reel":"收回本轮最近的刃牌",
+	"recall":"若上张是刃牌，将它收回手中",
+	"reel":"收回本轮最近打出的刃牌",
 	"blade_draw":"从抽牌堆抽#张刃牌",
-	"bank":"压舱，轮末将至多#点剩盾转成舱",
-	"haul":"抽1张，至少2舱多抽#张",
-	"unload":"卸下至多2舱，每舱得#点护盾",
-	"batter":"消耗至多3点护盾，每点追加#伤",
+	"bank":"压舱，轮末将至多#点剩盾转为舱",
+	"haul":"抽1张牌。至少有2舱时，再抽#张",
+	"unload":"消耗至多2舱，每舱获得#点护盾",
+	"batter":"消耗至多3点护盾，每点追加#点伤害",
 	"skewer":"每2舱追加#点伤害",
-	"briar":"造成棘值#倍的穿盾伤害",
-	"pages":"手中每张留手牌再得#点护盾",
-	"read_pages":"手里和本轮打出的留手牌，每张再得#点护盾",
-	"page_ink":"手中每张留手牌得#墨",
+	"briar":"每点棘造成#点穿盾伤害",
+	"pages":"每剩1张留手牌，获得#点护盾",
+	"read_pages":"手中和本轮打过的留手牌，每张给#点护盾",
+	"page_ink":"每剩1张留手牌，获得#墨",
 	"page_draw":"从抽牌堆抽#张留手牌",
-	"echo_right":"照抄最右的留手效果#次",
+	"echo_right":"立即照抄最右的留手效果#次",
 	"stash":"将最贵的手牌置顶",
-	"sink":"把明牌沉底，再亮出牌顶",
-	"price":"明牌每有1费，得#筹",
-	"market_guard":"明牌每有1费，得#点护盾",
+	"sink":"将明牌沉底，再亮出牌顶",
+	"price":"明牌每有1费，获得#筹",
+	"market_guard":"明牌每有1费，获得#点护盾",
 	"market_hit":"明牌每有1费，追加#点伤害",
 	"change":"花至多2筹，每筹获得#点护盾",
 	"cheap_draw":"从抽牌堆抽#张零费牌",
-	"held_free":"手中每张零费牌追加#点伤害",
+	"held_free":"每剩1张零费牌，追加#点伤害",
 
 	"peel":"将目标至多#点护盾转给自己",
-	"echo_left":"照抄最左的留手效果#次"
+	"echo_left":"立即照抄最左的留手效果#次"
 }
 
 # 仅在手中查找仍能正常留到轮末的牌。被锁住或即将烧毁的牌不算。
@@ -120,6 +120,11 @@ static func visible(f)->Dictionary:
 	return f.book.card(s.known_top)
 
 # note_card 已经把本张的实际花色写入，上一张费用在本张结算后才替换。
+static func top_matches(face:Dictionary,key:String)->bool:
+	if key=="no_show":return face.is_empty()
+	if key=="shown":return not face.is_empty()
+	return not face.is_empty() and (face.cost==0)==(key=="top_free")
+
 static func matches(f,key:String)->bool:
 	var s=f.s
 	match key:
@@ -127,7 +132,6 @@ static func matches(f,key:String)->bool:
 		"at_anchor":return s.get("bank",0)>0
 		"full_guard":return s.turn>1 and s.clean
 		"two_pages":return leaves(f)>=2
-		"no_show":return visible(f).is_empty()
 		"reprise":
 			var line=s.played_colors
 			return line.size()>=3 and line[-1]==line[-3] and line[-1]!=line[-2]
@@ -135,9 +139,7 @@ static func matches(f,key:String)->bool:
 		"unbroken":return s.turn>1 and not s.hurt
 		"reading":return not margin(f).is_empty()
 		"on_credit":return s.future+s.extra+s.delay+s.slow+s.returning.size()>0
-		"top_free","top_paid":
-			var card=visible(f)
-			return not card.is_empty() and (card.cost==0)==(key=="top_free")
+		"top_free","top_paid","shown","no_show":return top_matches(visible(f),key)
 		"on_tail":return s.played>0 and s.get("last_free",false)
 		"vacant":return s.hand.size()<=1
 	return false
@@ -157,7 +159,6 @@ static func return_blade(f,idx:int):
 	if idx<0 or idx>=s.spent.size() or s.hand.size()>=f.book.HAND_LIMIT:return
 	s.hand.append(s.spent.pop_at(idx))
 	s.returned_blade=true
-	if f._probe:f._lit=true
 
 # 这些牌只找仍在抽牌堆中的特定牌。不洗牌，也不透露被找到的牌名。
 static func draw_matching(f,kind:String,n:int):
@@ -170,7 +171,6 @@ static func draw_matching(f,kind:String,n:int):
 		if i==s.draw.size()-1:s.known_top=""
 		s.hand.append(s.draw.pop_at(i))
 		n-=1
-		if f._probe:f._lit=true
 
 static func settle_cargo(s:Dictionary):
 	var cap=int(s.get("bank",0))
@@ -231,22 +231,6 @@ static func note(f,code:String,n:int,prior:Dictionary)->String:
 		"change":return "花%d筹"%mini(s.chips,2)
 		"held_free":return "手中还有%d张零费牌"%free_in_hand(f)
 	return ""
-
-static func special(f,op:String)->bool:
-	var s=f.s
-	match op:
-		"briar":return s.resource>0
-		"haul":return s.cargo>=2
-		"unload","skewer":return s.cargo>=(2 if op=="skewer" else 1)
-		"batter":return s.block>0 and not f.Life.down(s)
-		"read_pages":return s.get("read_pages",0)>0 or not margin(f).is_empty()
-		"pages","page_ink","echo_right":return not margin(f).is_empty()
-		"stash":return Links.heaviest(f.book,s.hand,-1,s.get("sealed",-1),s.get("gratis",[]))>=0
-		"price","market_hit","market_guard":return visible(f).get("cost",0)>0
-		"sink":return not visible(f).is_empty() and s.draw.size()>1
-		"change":return s.chips>0
-		"held_free":return free_in_hand(f)>0 and not f.Life.down(s)
-	return false
 
 static func apply(f,code:String,n:int)->bool:
 	var s=f.s

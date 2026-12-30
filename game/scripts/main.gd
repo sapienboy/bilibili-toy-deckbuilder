@@ -739,7 +739,7 @@ func draw_magnified():
 	var area=Rect2(pos,sheet*factor)
 	box(area.grow(14.),Color("0b0c22ba"),Color.TRANSPARENT,22.)
 	set_print_transform(offset+pos*zoom,0.,Vector2.ONE*zoom*factor)
-	cards.paint_hand(self,fight.s.hand[scrub_index],Rect2(Vector2.ZERO,sheet),scrub_index,false,false,false)
+	cards.paint_hand(self,fight.s.hand[scrub_index],Rect2(Vector2.ZERO,sheet),scrub_index,false,false,false,board._ready_cards.get(scrub_index,""),board._ready_rows.get(scrub_index,[]))
 	set_print_transform(offset,0.,Vector2.ONE*zoom)
 	cards.read_notes(self,fight.s.hand[scrub_index],area,scrub_index)
 
@@ -770,7 +770,7 @@ func draw_held():
 	var area=_held_area(firing)
 	var sz=area.size
 	var pos=area.position
-	cards.paint_hand(self,id,area,scrub_index,true,not valid,false)
+	cards.paint_hand(self,id,area,scrub_index,true,not valid,false,board._ready_cards.get(scrub_index,""),board._ready_rows.get(scrub_index,[]))
 	var tip="能量不足" if not valid else ("松手打出" if firing else "向上拖出  ·  松手取消")
 	if id=="wet":tip="湿信 · 集齐三色可洗去"
 	elif s.get("sealed",-1)==scrub_index:tip="锁住 · 集戳可解"

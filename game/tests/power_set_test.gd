@@ -5,7 +5,6 @@ const Fight=preload("res://scripts/fight.gd")
 const Book=preload("res://scripts/book.gd")
 const Powers=preload("res://scripts/powers.gd")
 const SEED=4181
-const ART={"a":0,"b":1,"c":2}
 var b=Book.new()
 var checks=0
 var failures=0
@@ -100,8 +99,7 @@ func _copy(f):
 func _execute(f,op)->bool:
 	if op is int:return f.play(f.s.hand.find(_id(f.s.hero,op)))
 	if op=="end":return f.end_turn()
-	if op=="mail":return f.mail(0)
-	return f.ability(ART[op])
+	return false
 
 func _mass(s:Dictionary)->int:
 	return s.draw.size()+s.discard.size()+s.hand.size()+s.gone.size()+s.spent.size()
@@ -113,8 +111,6 @@ func _act(f,op)->bool:
 		var i=f.s.hand.find(_id(f.s.hero,op))
 		_check(i>=0,"missing card "+str(op)+" in "+str(f.s.hand))
 		_check(not f.preview(i).is_empty(),"preview "+str(op))
-	elif op in ART:
-		_check(f.ability_info().options[ART[op]].enabled,"availability "+op)
 	f.view()
 	_check(old==f.s,"hovering cannot spend a trigger")
 	actions+=1
@@ -165,86 +161,82 @@ func _pair(h:int,p:int,hand:Array,yes:Array,no:Array,key:String,hit:int,miss:int
 func _blades(signum:int):
 	var up=signum<0
 	var p=64*signum
-	# 碎印 tests only the passive. 燕尾斩 also gets one feather after a star.
-	_pair(0,p,[32,18],[p,32],[p,18],"feather",3 if up else 1,int(up))
-	_pair(0,p,[0,18],[p,0],[p,18],"feather",4 if up else 2,int(up))
+	_pair(0,p,[32,2],[p,32],[p,2],"feather",3 if up else 1,1 if up else 0)
 	p=65*signum
-	_pair(0,p,[11,19],[p,11,19],[p,19,11],"block",6 if up else 4,0)
+	_pair(0,p,[11,19],[p,11,19],[p,19,11],"block",8 if up else 6,2)
 	p=66*signum
-	_pair(0,p,[1,0],[p,1,0],[p,0,1],"damage",16 if up else 11,9 if up else 6)
+	_pair(0,p,[1,0],[p,1,0],[p,0,1],"damage",15 if up else 10,8 if up else 5)
 	p=67*signum
 	_pair(0,p,[49,0],[p,49],[p,0],"next",6 if up else 4,0)
 	p=68*signum
-	_pair(0,p,[0,0,1],[p,0,"b",0],[p,0,"b",1],"block",13 if up else 10,9)
+	_pair(0,p,[0,0,6],[p,0,6],[p,0,0],"block",14 if up else 11,0)
 	p=69*signum
 	_pair(0,p,[0,2],[p,0,"end"],[p,2,"end"],"block",3 if up else 2,0)
 	p=70*signum
-	_pair(0,p,[1,0,0],[p,1,0],[p,0,0],"resource",3 if up else 2,2)
+	_pair(0,p,[1,0,1],[p,1,0],[p,1,1],"resource",3 if up else 2,0)
 	p=71*signum
 	_pair(0,p,[0,0,1],[p,0,0],[p,1,0],"extra",2 if up else 1,0)
+	p=64*signum
+	_pair(0,p,[0,2],[p,0],[p,2],"feather",3 if up else 1,1 if up else 0)
 
 func _anchor(signum:int):
 	var up=signum<0
 	var p=64*signum
 	_pair(1,p,[1],[p,1],[1,p],"cargo",3 if up else 2,0)
 	p=65*signum
-	_pair(1,p,[33],[p,33,"b"],[p,33,"a"],"resource",4 if up else 3,2)
+	_pair(1,p,[0,2],[p,0,2],[p,0],"resource",4 if up else 3,0)
 	p=66*signum
-	_pair(1,p,[34,38],[p,34,38],[38,p,34],"block",9 if up else 6,0)
+	_pair(1,p,[10,38],[p,10,38],[38,10,p],"block",9 if up else 6,0)
 	p=67*signum
-	_pair(1,p,[-7,0],[p,-7,"end"],[p,0,"end"],"cargo",5 if up else 3,2)
+	_pair(1,p,[37,15],[p,37,"end"],[p,15,"end"],"cargo",5 if up else 3,0)
 	p=68*signum
-	_pair(1,p,[33],[p,33,"b"],[p,33,"a"],"next",8 if up else 5,0)
+	_pair(1,p,[10,2,1],[p,10,2],[p,10,1],"next",8 if up else 5,0)
 	p=69*signum
-	# A solid broadside blocks the whole opening. Merely installing two
-	# powers leaves the same attacker alive, but breaks the perfect block.
-	_pair(1,p,[-7,65],[p,-7,"end"],[p,65,"end"],"damage",11 if up else 8,2 if up else 0)
+	_pair(1,p,[7],[p,7,"end"],[p,"end"],"damage",11 if up else 8,2 if up else 0)
 	p=70*signum
-	_pair(1,p,[2,0,39],[p,2,0],[p,39,0],"block",12 if up else 9,0)
+	_pair(1,p,[2,0],[p,2,0],[p,2],"block",11 if up else 8,0)
 	p=71*signum
-	# 雾港烟斗给 2 棘，珊瑚墙首次得盾再加 2 棘，牌面另给 3 棘。
-	# 两路都是 7 棘。珊瑚墙装 4 舱，只有再打风暴旗才会到 10 舱。
-	_pair(1,p,[34,29,39],[p,34,29,39,"end"],[p,34,29,"end"],"resource",8 if up else 5,4 if up else 3)
+	_pair(1,p,[60,10,10],[p,60,10,10,"end"],[p,10,10,"end"],"resource",6 if up else 4,2 if up else 1)
 
 func _ink(signum:int):
 	var up=signum<0
 	var p=64*signum
-	_pair(2,p,[15],[p,15],[15,p],"resource",2 if up else 1,0)
+	_pair(2,p,[15],[p,15],[15,p],"resource",3 if up else 1,1 if up else 0)
 	p=65*signum
-	_pair(2,p,[5,3],[p,5,3],[3,p,5],"ash",6 if up else 3,0)
+	_pair(2,p,[14,32],[p,14,32],[p,14],"block",4 if up else 2,0)
 	p=66*signum
-	_pair(2,p,[6],[p,6,"end"],[p,6,"b","end"],"block",5 if up else 3,0)
+	_pair(2,p,[14],[p,14,"end"],[p,"end"],"block",5 if up else 3,0)
 	p=67*signum
-	_pair(2,p,[8,2],[p,8,2],[2,p,8],"damage",13 if up else 11,7)
+	_pair(2,p,[14,32],[p,14,32],[14,32,p],"damage",24 if up else 19,15)
 	p=68*signum
-	_pair(2,p,[6],[p,6,"a"],[p,6,"b"],"hand_size",5 if up else 4,3)
+	_pair(2,p,[5,15,5],[p,5,15],[p,5,5],"hand_size",4 if up else 3,2)
 	p=69*signum
-	_pair(2,p,[6],[p,6,"b"],[p,6,"c"],"ash",6 if up else 4,0)
+	_pair(2,p,[5,15,5],[p,5,15],[p,5,5],"slow",6 if up else 4,0)
 	p=70*signum
-	_pair(2,p,[6],[p,6,"end","end","end"],[p,6,"b","end","end","end"],"resource",8 if up else 5,0)
+	_pair(2,p,[5],[p,5],[5,p],"resource",4 if up else 3,2)
 	p=71*signum
-	_pair(2,p,[1,2,0],[p,1,2],[p,0,2],"dream",6 if up else 4,0)
+	_pair(2,p,[15,2,5],[p,15,2],[p,5,2],"resource",8 if up else 6,3)
 
 func _market(signum:int):
 	var up=signum<0
 	var p=64*signum
-	# 泼金挥毫 always awards a chip. Only 鱼骨镖 adds a second one after 潮.
-	_pair(3,p,[19,9],[p,19,9],[p,9,19],"chips",3 if up else 2,1)
-	_pair(3,p,[0,9],[p,0,9],[p,9,0],"chips",4 if up else 3,1)
+	_pair(3,p,[19,9],[p,19,9],[p,9,19],"chips",2 if up else 1,0)
 	p=65*signum
-	_pair(3,p,[13,9],[p,13],[p,9],"next",6 if up else 4,0)
+	_pair(3,p,[34,26],[p,34,26],[p,34],"next",6 if up else 4,0)
 	p=66*signum
-	_pair(3,p,[34,3],[p,34,"end"],[p,3,"end"],"block",6 if up else 4,0)
+	_pair(3,p,[34,34],[p,34,34,"end"],[p,"end"],"block",6 if up else 4,0)
 	p=67*signum
-	_pair(3,p,[0,1,2,3,0,1],[p,0,"a"],[0,"b",p],"next",6 if up else 4,0)
+	_pair(3,p,[17,10,7,3,0,9],[p,17,10],[p,17],"next",6 if up else 4,0)
 	p=68*signum
-	_pair(3,p,[0,1,2,3,0,1],[p,"b"],[p,"a"],"chips",3 if up else 2,1)
+	_pair(3,p,[17,19,7,3,9,0],[p,17,19],[p,17],"chips",3 if up else 2,0)
 	p=69*signum
-	_pair(3,p,[0,0,16],[p,0,0,16],[p,16],"slow",9 if up else 6,0)
+	_pair(3,p,[8,9,40,7,9],[p,8,9,40],[p,40],"slow",9 if up else 6,0)
 	p=70*signum
-	_pair(3,p,[0,1,2,3,0,1],[p,"b" if up else "a","end","c"],[p,"b" if up else "a","end",1],"extra",2 if up else 1,0)
+	_pair(3,p,[17,19,7,3,9,0],[p,17,19],[p,17],"extra",2 if up else 1,0)
 	p=71*signum
-	_pair(3,p,[10,16,0],[p,10,16],[p,0,16],"damage",6 if up else 3,2)
+	_pair(3,p,[10,10,17],[p,10,10],[p,10,17],"damage",4 if up else 2,0)
+	p=64*signum
+	_pair(3,p,[0,9],[p,0,9],[p,9,0],"chips",2 if up else 1,0)
 
 func _interactions():
 	label="同名叠放、限次与跨轮"
@@ -261,18 +253,19 @@ func _interactions():
 	_act(f,32)
 	_act(late,0)
 	_check(f.s.feather==2 and f.s.boons.swallow_pin==3 and f.s.boon_marks==["swallow_pin"],"late copy cannot refresh a spent benefit")
-	_check(late.s.feather==3 and late.s.boon_marks==f.s.boon_marks,"only 燕尾斩's own text can add a feather")
+	_check(late.s.feather==2 and late.s.boon_marks==f.s.boon_marks,"neither blade repeats a spent trigger")
 
-	label="寄出与重读"
+	label="重读与重复安装"
 	f=_deal(0,[64,64,1])
 	var legacy=f.save_data()
 	legacy.erase("boons")
 	legacy.erase("boon_marks")
 	_check(Fight.new().load_data(legacy),"old save before acquiring powers")
-	_sequence(f,["mail"])
-	_check(f.view().powers.is_empty() and f.s.boons.is_empty(),"mail cannot activate a power")
+	var untouched=f.save_data()
+	f.outlook(0)
+	_check(not f.ability(0) and f.s==untouched and f.view().powers.is_empty(),"viewing a power or art cannot install it")
 	_sequence(f,[64,1])
-	_check(f.s.feather==1 and f.view().powers[0].stacks==1,"exactly one identical copy omitted")
+	_check(f.s.feather==1 and f.view().powers[0].stacks==1,"only the played copy was installed")
 	_copy(f)
 	var broken=f.save_data()
 	broken.boons.swallow_pin=99
@@ -285,24 +278,28 @@ func _interactions():
 	_check(not Fight.new().load_data(broken),"reject a cooldown from another card")
 
 	label="信物、自动转化与轮初结算"
-	f=_sequence(_deal(0,[65,61,32],{"relics":[39]}),[65,61,32])
-	_check(f.s.feather==1 and f.s.flashes==1 and f.s.block==6,"三羽簪 consumes feathers and triggers 拂衣诀")
-	f=_sequence(_deal(1,[65,39,44]),[65,39,44,"end"])
-	_check(f.s.cargo==3 and f.s.block==3 and f.s.resource==4,"归航残舰 spends cargo before the new hand")
-	f=_sequence(_deal(2,[67,61,0,0,0,2]),[67,61,"end"])
-	_check(f.s.ash==3 and f.s.foe_max-f.s.foe_hp==6 and f.s.foe_block==7,"梦海潮汐 burns ash and pierces armor")
-	_act(f,2)
-	_check(f.s.ash==1 and f.s.foe_max-f.s.foe_hp==6,"second ash use cannot fire again")
+	f=_sequence(_deal(0,[65,11,11],{"relics":[39]}),[65,11,11])
+	_check(f.s.feather==1 and f.s.flashes==1 and f.s.block==6,"三羽簪 spends three feathers exactly once")
+	f=_sequence(_deal(1,[-65,-44]),[-65,-44,"end"])
+	# 轮末留 1 棘，轮初第一次得盾再加 2，消耗舱又加 2。
+	_check(f.s.cargo==1 and f.s.block==2 and f.s.resource==5 and f.s.boon_marks==["hook_vine"],"two cargo converted once")
+	f=_sequence(_deal(2,[67,14,32,32],{"relics":[0]}),[67,14,32])
+	_check(f.s.boon_marks==["firefly"] and f.s.foe_max-f.s.foe_hp==19,"ink payment adds one piercing hit")
+	var hp=f.s.foe_hp
+	var bonus=f.s.resource
+	_check(f.s.postmark==[0,1],"two blade stamps add four damage to the next hit")
+	_act(f,32)
+	_check(f.s.foe_hp==hp-6-4-ceili(bonus*.5)*3 and f.s.boon_marks==["firefly"],"second ink payment cannot fire again")
 	f=_sequence(_deal(1,[69,-1],{"enemy":5}),[69,-1,"end"])
 	_check(f.s.foe_hp==f.s.foe_max,"an enemy taking a setup turn is not a block")
 
 	label="抽牌、鸣铃与手牌上限"
-	f=_sequence(_deal(2,[-68,-33,-33,-33,-33,15,5,12]),[-68,-33,-33,-33,-33])
-	_check(f.s.hand.size()==10 and not f.s.draw.is_empty(),"real hand full with cards remaining")
+	f=_sequence(_deal(2,[-40,-40,-40,1,2,6,6,6,6,6,6,6]),[-40,-40])
+	_check(f.s.hand.size()==9,"nine cards before overdraw")
 	var left=f.s.draw.size()
-	_act(f,"a")
-	_check(f.s.hand.size()==10 and f.s.draw.size()==left,"full hand neither overdraws nor discards")
-	f=_sequence(_deal(3,[69,0,-26]),[69,0,-26])
+	_act(f,-40)
+	_check(f.s.hand.size()==10 and f.s.draw.size()==left-2,"only draw the cards that fit")
+	f=_sequence(_deal(3,[69,8,9,40,40,7,7]),[69,8,9,40,40])
 	_check(f.s.chimes==2 and f.s.slow==6,"two explicit bells, one reserve shield")
 	_act(f,"end")
 	_check(f.s.block==6 and f.s.slow==0,"reserved shield consumed once")

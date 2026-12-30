@@ -92,7 +92,7 @@ static func chase(f,color:int,echo:int):
 	var s=f.s
 	if color==echo and s.outcome=="":
 		f._flash(Tune.courier(0,"sword",7))
-		if f._probe:f._lit=true
+		if f._probe:f._feedback.chase=true
 
 # 确定的收益可用于预览。未知牌顶即使在演算的副本中已被翻开，也不能报告牌名或费用。
 static func seal(f,middle:int)->String:
@@ -102,6 +102,7 @@ static func seal(f,middle:int)->String:
 	s.three_this_turn=true
 	var copy=f.book.art(s.hero).name
 	var turned=0
+	var public_top=not f._probe or not Rhythm.visible(f).is_empty()
 	var hand_before=s.hand.size()
 	match s.hero:
 		0:
@@ -130,14 +131,12 @@ static func seal(f,middle:int)->String:
 				f._damage(ink,true)
 				copy+=" · 锁血，本次无伤害" if locked else " · 墨伤"
 			else:
-				if f._probe:f._lit=true
 				copy+=" · "+note.name+" "+Rhythm.copy_hint(f,note,1)
 				Rhythm.copy_note(f,note,1)
 			if s.talent==0:f._shield(3)
 			if s.awakening==0:f._gain(1)
 		3:
 			s.win_bet=false
-			var public_top=not f._probe or not Rhythm.visible(f).is_empty()
 			f._draw(1)
 			if s.hand.size()>hand_before:
 				s.bets+=1
@@ -155,8 +154,8 @@ static func seal(f,middle:int)->String:
 					if s.awakening==0:s.extra+=1
 				copy+=" · 抽牌，本轮免费" if not public_top else " · "+pulled.name+("，得筹" if s.win_bet else "，本轮免费")
 			else:copy+=" · 手牌已满" if hand_before>=f.book.HAND_LIMIT else " · 牌堆已空"
-	var caught=s.hero!=3 or s.hand.size()>hand_before
-	f.PowerSet.art(f,0,caught)
+	var caught=s.hero!=3 or (s.hand.size()>hand_before and public_top)
+	f.PowerSet.art(f,turned,caught)
 	f.Rel.ability(f,0,s.energy,caught,turned)
 	return copy
 
@@ -165,5 +164,5 @@ static func buffs(s:Dictionary)->Array:
 	if s.stance>=0:result.append("出剑 · 本轮下一张牌视为%s牌。"%Rhythm.SUITS[s.stance])
 	if s.hero==1:result.append("船舱 · %d/24，合印最多将4舱转成盾。"%s.cargo)
 	if s.has("echo_suit"):result.append("燕返 · "+hint(s)+"。")
-	if s.has("gratis"):result.append("顺爪 · 标着「免费」的牌本轮不用花能量。")
+	if s.has("gratis"):result.append("顺爪 · 抽到的牌本轮变为零费，费用显示为0。")
 	return result
