@@ -10,6 +10,11 @@ const FOE_HIT=.26
 const FOLLOW=.065
 const FORMATION=.09
 const REFLECT=.50
+# 两次命中分开记。穿过前排的余力需再走一段，反击只能落在各自的来招之后。
+const INTERCEPT=.445
+const THROUGH=.565
+const FRONT_REPLY=.387
+const REAR_REPLY=.627
 const NEXT_HIT=.645
 const CHANGE=.49
 const CAP=12
@@ -307,9 +312,19 @@ func _fragments(notes:Array,old:Dictionary,now:Dictionary,at:float,ending:bool,c
 			var echo="whirlpool" if old.enemy==15 else GUARDIANS.get(old.enemy,"anchor")
 			_beat(notes,moment+.166,echo,-12.1,.94,RIGHT)
 		else:
+			moment=cues.get("falls",{}).get(i,moment)
 			_beat(notes,moment+.045,"fall",-8.6,.88,_seat(i),Priority.CONTACT)
 		# 多目标连斩只保留第一声拆毁反馈，后续由武器连击承接。
 		break
+
+static func order_beat(order:Dictionary,position:int)->float:
+	if order.has("crossfire"):return THROUGH if order.crossfire.spill>0 else INTERCEPT
+	if order.has("backstitch"):return INTERCEPT
+	return FOE_HIT+position*FORMATION
+
+static func reply_beat(slot:int,paired:bool)->float:
+	if not paired:return REFLECT
+	return FRONT_REPLY if slot==0 else REAR_REPLY
 
 func _enemy_part(notes:Array,report:Dictionary,at:float,pan:float,boss:bool,cover:Dictionary,conclude:bool,backup:bool,keeper:int,pattern:String,received:Dictionary) -> float:
 	var count=clampi(report.get("hits",0),0,4)
@@ -322,12 +337,28 @@ func _enemy_part(notes:Array,report:Dictionary,at:float,pan:float,boss:bool,cove
 		_beat(notes,at,"interrupt",-6.8+softer,.93,pan,Priority.KEY)
 		if not backup:_beat(notes,at+.067,"woodbell",-11.5,1.09,0,Priority.DETAIL)
 		return at
-	if count==0 or force==0:
+	if report.has("backstitch"):
+		var snapped=report.backstitch.snapped
+		_beat(notes,at-.17,"thread",-9.6,1.1,.41,Priority.DETAIL)
+		if snapped:
+			_beat(notes,at,"pin",-6.6,1.17,.41,Priority.CONTACT)
+		elif report.get("healed",0)>0:
+			_beat(notes,at,"spirit",-8.4,1.05,.12,Priority.CONTACT)
+		return at
+	if report.has("crossfire"):
+		var shot=report.crossfire
+		var metal=report.get("id",4)!=6
+		_beat(notes,INTERCEPT-.153,"flywheel" if metal else "spark",-9.8,.98,.41,Priority.DETAIL)
+		if shot.hp+shot.shield>0:
+			var strike="shield" if shot.hp==0 else ("guardbreak" if shot.shield>0 else "point")
+			_beat(notes,INTERCEPT,strike,-6.9,.94,.12,Priority.CONTACT)
+		if shot.spill<=0:return at
+	elif count==0 or force==0:
 		# 敌人只是架势、蓄力或施法时，只有右侧准备声。
 		var key="spirit" if report.get("healed",0)>0 else FOE.get(kind,"tide")
 		_beat(notes,at,key,-8.6+softer,pitch,pan,Priority.CONTACT)
 		return at
-	if boss and not backup and WINDUP.has(keeper):
+	elif boss and not backup and WINDUP.has(keeper):
 		var cue=WINDUP[keeper]
 		_beat(notes,at-.152,cue[0],-10.9,cue[1],pan,Priority.TEXTURE)
 	else:
@@ -386,12 +417,18 @@ func _enemy(notes:Array,old:Dictionary,now:Dictionary,hero:int,boss:bool,cues:Di
 	var cover={"guard":cut+old.block,"cut":cut}
 	var last=FOE_HIT
 	var reflected=-1
+	var crossed=0
+	var paired=false
+	var answers=[]
 	for i in mini(3,acts.size()):
 		var report=acts[i]
 		var pan=_seat(report.get("index",0))
 		var death=now.get("outcome","")=="lose" and i==acts.size()-1
 		var main=report.get("index",0)==0
-		var stop=_enemy_part(notes,report,FOE_HIT+i*FORMATION,pan,boss,cover,death,not main,
+		paired=paired or report.has("crossfire") or report.has("backstitch")
+		crossed+=int(report.get("crossfire",{}).get("hp",0))
+		if report.get("reflected",0)>0:answers.append(int(report.get("index",0)))
+		var stop=_enemy_part(notes,report,order_beat(report,i),pan,boss,cover,death,not main,
 			old.enemy,old.get("pattern","") if main else "",cues.get("received",{}))
 		last=maxf(last,stop)
 		if report.get("reflected",0)>0:reflected=report.get("index",0)
@@ -399,7 +436,12 @@ func _enemy(notes:Array,old:Dictionary,now:Dictionary,hero:int,boss:bool,cues:Di
 	var dream=old.get("dream",0)>0 and now.get("dream",0)==0 and hero==2
 	var delayed=hit.get("deferred_hit",{})
 	var late=delayed.get("loss",0) if delayed.get("index",-1)==0 else 0
-	if returned or dream or old.foe_hp-now.foe_hp>ink+late:
+	if paired and not answers.is_empty():
+		for index in answers:
+			var beat=reply_beat(index,true)
+			_beat(notes,beat,COUNTER[hero],-7.8,1.052,_seat(index),Priority.KEY)
+			last=maxf(last,beat)
+	if dream or (not paired and returned) or (answers.is_empty() and old.foe_hp-now.foe_hp>ink+late+crossed):
 		var answer="whirlpool" if dream else COUNTER[hero]
 		_beat(notes,REFLECT,answer,-7.0,1.052,_seat(maxi(0,reflected)),Priority.KEY)
 		last=maxf(last,REFLECT)

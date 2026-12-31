@@ -85,7 +85,7 @@ static func effect(id:String,slot:int,code:String,amount:int,phrase:String)->int
 	if not enabled or not "#" in phrase:return amount
 	var limit=99
 	if code in ["draw","fresh","twin","plume_draw","paper_doll","ferry_coin","geese","borrow","inkling"]:limit=8
-	if code in ["future","e","repeat","flash","bell","stamp","wing","winged","fuel","store","feather","roll","open","weak","hold","chime","stitch","bank_chip","coinbag","credit","bridge_toll"]:limit=9
+	if code in ["future","e","repeat","flash","glide","bell","stamp","wing","winged","fuel","store","feather","roll","open","weak","hold","chime","stitch","bank_chip","coinbag","credit","bridge_toll"]:limit=9
 	if code in ["launch","dye","bud","feed","kindle","drain","frost","wash","boiler","thorn","stow","ballast","pause"]:limit=24
 	var label=phrase.replace("#","…").trim_suffix("。")
 	if code in ["stake","bell","stamp","repeat","deal","inkling","hedge","steam","kindle","swing","bank_chip"]:limit=6

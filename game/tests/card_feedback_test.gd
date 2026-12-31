@@ -181,6 +181,9 @@ func condition_board(id:String,condition:String,on:bool):
 		"returned":s.returned_blade=on
 		"follow":s.flashes=int(on)
 		"winged":s.feather=2 if on else 1
+		"feathered":s.feather=int(on)
+		"blade_chain":s.suits[0]=int(on)
+		"following":s.played=int(on)
 		"no_feather":s.feather=int(not on)
 		"early","first":s.played=0 if on else 2
 		"late":s.played=2 if on else 1
@@ -195,6 +198,8 @@ func condition_board(id:String,condition:String,on:bool):
 		"unbroken":s.hurt=not on
 		"at_anchor":s.bank=4 if on else 0
 		"loaded":s.cargo=4 if on else 3
+		"heavyhold":s.cargo=8 if on else 7
+		"shallow":s.cargo=3 if on else 4
 		"emptyhold":s.cargo=int(not on)
 		"spiked":
 			# A first gain of shield can itself grant two thorns before the check.
@@ -202,7 +207,8 @@ func condition_board(id:String,condition:String,on:bool):
 			s.resource=3 if on else 2
 		"reading","two_pages":
 			if on:s.hand.append_array(["2_04","2_00"])
-			else:s.draw=["2_10","2_12","2_15"]
+			# 水井回音会先定向抽留手牌。阴性组的牌堆中也不能放有留手效果的泪滴。
+			else:s.draw=["2_10","2_12","2_13"]
 		"on_credit":s.future=int(on)
 		"rich":s.resource=2 if on else 1
 		"top_free","top_paid","no_show","shown":
@@ -238,7 +244,7 @@ func all_conditions():
 					check(j in a.active_rows,id+" missed "+tag+" "+str(a.get("missing","")))
 					check(j not in b.active_rows,id+" false light "+tag)
 	print("Condition cases ",count," × 2 across ",keys.size()," conditions")
-	check(count==166 and keys.size()==41,"incomplete conditional coverage")
+	check(count==214 and keys.size()==45,"incomplete conditional coverage")
 
 func _init():
 	all_conditions()

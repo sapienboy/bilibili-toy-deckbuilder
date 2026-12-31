@@ -50,9 +50,10 @@ var _flag=""
 var _lit_spans=[]
 var _free_card=false
 
+const FIXED_WORDS=["伤害","否则","明牌","获得","从抽"]
 const KEPT_PAIRS=["每有","收回","每点","剩盾","上张","手中","攻击","手里","减少","能量","连出","照抄","消耗","一半","取整","向上","留手","还有","装入","追加","费用","下次","每张","每轮","每次","手牌","剩余","本轮","纯色","响铃","生命","下轮",
 	"打出","回合","额外","起手","护盾","本战","失去","连招","集戳","敌人","破绽","移除",
-	"抽牌","剩盾","付费","零费","敌攻","上限","触发","立即","获得","穿盾","相同","牌堆",
+	"抽牌","点伤","付费","零费","敌攻","上限","触发","立即","少有","穿盾","相同","牌堆",
 	"下击","首张","扣除","刃牌","潮牌","星牌","首次","合印","追斩","顺爪","燕返","棘甲","洗牌",
 	"拓梦","弃牌","每筹","同色","铃声","本场","本局","开始","至少","至多","多抽","置顶","三色","虚弱","墨潮","未用"]
 
@@ -74,9 +75,10 @@ func _fit_copy(p,raw:String,field:Rect2,fs:float)->Array:
 		elif ch in keep and after in "0123456789烬棘戳段封伤盾层次轮张点倍筹铃墨锋羽星梦舱能血力颗攻":loss=1000
 		elif ch in "花抽耗每第" and after in keep:loss=1000
 		elif after=="时" and n+2<count and raw[n+2]=="，":loss=60
+		elif ch+after in FIXED_WORDS:loss=1000
 		elif ch+after in KEPT_PAIRS:loss=46
 		elif ch in "得抽打施回留加有至每或和能第失清烧少":loss=14
-		elif ch=="则" or after in "每另并再":loss=1.8
+		elif after in "则每另并再":loss=1.8
 		splits.append(loss)
 	for span in terms.scan(raw):
 		for pos in range(span[0]+1,span[1]):

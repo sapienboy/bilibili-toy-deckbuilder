@@ -551,6 +551,17 @@ func _entrance(p,s:Dictionary,poses:Dictionary)->Dictionary:
 		if not one.is_empty():foes.append(one)
 	return {"hero":hero,"foes":foes}
 
+# Fight has already committed the new turn and its checkpoint. The HUD
+# keeps the current order and its colour until the last visible contact.
+# Read health and armour from the settled view plus the timed receipts.
+func _order_frame(current:Dictionary)->Dictionary:
+	if _handoff.is_empty():return current
+	var sheet=current.duplicate()
+	var prior=_handoff.prior
+	for key in ["move_name","pattern","intent","hits","per_hit","attack_kind","ink_stop","threat","response"]:
+		if prior.has(key):sheet[key]=prior[key]
+	return sheet
+
 func _stage(p, s: Dictionary, hero: int, boss: bool, y: float, map_id: int, a: Rect2, b: Rect2) -> void:
 	var tall=p.portrait
 	var h=y+6
@@ -566,7 +577,7 @@ func _stage(p, s: Dictionary, hero: int, boss: bool, y: float, map_id: int, a: R
 		staged.phase_warning=true
 		if _handoff.has("prior") and _handoff.prior.has("life_bar"):
 			staged.life_bar=_handoff.prior.life_bar.duplicate()
-			staged.life_bar.down=true
+			staged.life_bar.down=staged.life_bar.down or (collapse.start>=0. and p.t>=collapse.start)
 			staged.phase=_handoff.prior.phase
 	if hd!=null:
 		hd.impact(p,scene,_events,a,b,_aim.slots)
@@ -669,7 +680,7 @@ func _stage(p, s: Dictionary, hero: int, boss: bool, y: float, map_id: int, a: R
 	var pending=Gauges.pending(_events,p.t) if _mot(p) else {}
 	_vitals(p,s,Rect2(pad,badge_y,badge_w,160),hero,false,boss,pending.get(-1,Vector2i.ZERO))
 	if not _aim.group:_vitals(p,staged,Rect2(p.w-pad-badge_w,badge_y,badge_w,160),hero,true,boss,pending.get(0,Vector2i.ZERO))
-	_aim.paint(p,staged,b,pending)
+	_aim.paint(p,staged,b,pending,_handoff.get("prior",{}))
 
 func _stamps(p, s: Dictionary, selected: Dictionary, where: Vector2, radius: float) -> void:
 	var d=radius*2.50
@@ -1257,6 +1268,9 @@ func _impact_text(p,event:Dictionary,k:float,from:Vector2,to:Vector2):
 
 func _effects(p,s:Dictionary,a:Rect2,b:Rect2,tray_y:float) -> void:
 	while not _events.is_empty() and p.t - _events[0].time > 1.15:
+		# A knockdown from a returning hit outlasts the sparks. The new
+		# guard must wait for the curtain even after particles fade.
+		if _events.size()==1 and not _handoff.is_empty():break
 		_events.pop_front()
 	var center = Vector2(p.w*0.5,a.get_center().y+34.0)
 	if _aim.group:center=Vector2(208,325) if p.portrait else Vector2(529,302)
@@ -1345,10 +1359,11 @@ func paint(p, fight, selected: int) -> void:
 	var top = 960.0 if p.portrait else 637.0
 	var bottom = p.h - (145.0 if p.portrait else 0.0)
 	var stage = _character_positions(p,y,boss,_elite(s),s)
-	_aim.plan(p,s,stage[1],boss,_elite(s),_curtain.prior_form(p.t))
+	var order_frame=_order_frame(s)
+	_aim.plan(p,order_frame,stage[1],boss,_elite(s),_curtain.prior_form(p.t))
 	if _aim.group:stage[1]=_aim.slots[0].rect
 	if _handoff.is_empty():_last_ability=fight.ability_info() if fight.has_method("ability_info") else {}
-	_stage(p,s,hero,boss,y,map_id,stage[0],stage[1])
+	_stage(p,order_frame,hero,boss,y,map_id,stage[0],stage[1])
 	var hand=_prepare_hand(p,s,pick)
 	var visible=_handoff.get("prior",s)
 	var reading=lift_index if lift_index>=0 else pick

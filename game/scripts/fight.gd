@@ -79,6 +79,7 @@ func start(run_data:Dictionary, enemy:int, elite:bool, battle_seed:int):
 	PowerSet.setup(s)
 	Rel.setup(s)
 	Orders.setup(s)
+	Foes.fresh_orders(s)
 	for r in run_data.relics:
 		s.relics.append(int(r))
 	for metric in METRICS:
@@ -253,6 +254,7 @@ func load_data(data: Dictionary) -> bool:
 	return true
 
 func _valid(d:Dictionary) -> bool:
+	if d.has("order_version") and (d.enemy!=102 or not d.order_version is int or d.order_version!=90):return false
 	if d.has("tactics") and (d.tactics!=true or not Trial.current(d)):return false
 	if d.has("patrol") and (not d.patrol is bool or not Trial.current(d) or d.get("chapter")!=1 or d.get("elite")!=false or d.get("enemy") not in [0,1,4]):
 		return false
@@ -475,6 +477,11 @@ func _damage(n:int,piercing:bool=false,against:int=-1):
 	var available=Life.current(s) if index==0 else Formation.hp(s,index)
 	var loss=mini(n-absorbed,available)
 	if _probe:_losses.append([index,absorbed+loss if index==0 and Life.reserve(s)>0 else n,absorbed,loss])
+	_apply_enemy_loss(index,absorbed,loss,true)
+
+# 敌人误伤同伴也要清掉援盾、移交目标并正常结案，但不能替玩家触发命中或破盾信物。
+func _apply_enemy_loss(index:int,absorbed:int,loss:int,player_hit:bool):
+	if absorbed+loss<=0:return
 	if index==0:
 		s.foe_block-=absorbed
 		s.ward=maxi(0,s.ward-absorbed)
@@ -482,9 +489,9 @@ func _damage(n:int,piercing:bool=false,against:int=-1):
 	else:
 		var member=s.sides[index-1]
 		member.block-=absorbed
-		member.hp=maxi(0,member.hp-n+absorbed)
+		member.hp-=loss
 		if member.hp==0:member.block=0
-	if absorbed>0 and Formation.armor(s,index)==0:
+	if player_hit and absorbed>0 and Formation.armor(s,index)==0:
 		Rel.broken_guard(self)
 	if index==0 and Life.down(s):
 		# 击破的是一管生命。保留已经破坏的部位，不发击杀奖励，不把穿盾算作破甲。
@@ -787,7 +794,7 @@ func _apply_card_print(card:Dictionary,color:int,prior:Dictionary):
 			allowed=_when(fx[2])
 		if _probe:_feedback.before(self,fx,allowed,prior,face)
 		if not allowed:continue
-		if fx[0] in ["hit","multi","rain","surge"] and (fx[0]!="surge" or s.cargo>=6):prior.multi=true
+		if fx[0] in ["hit","multi","rain","surge","breach"] and (fx[0]!="surge" or s.cargo>=6):prior.multi=true
 		if fx[0] in Rhythm.EFFECTS:
 			var note=Rhythm.note(self,fx[0],fx[1],prior)
 			if note!="":_card_note=note
@@ -1043,7 +1050,7 @@ func _enemy_action(shown:Dictionary={}):
 		reflected_kill=s.foe_hp==0
 		var entry={"index":0,"id":s.enemy,"kind":main_kind,"hits":stats.count,
 			"per_hit":dmg,"reflected":stats.counter,"interrupted":dmg==0 and s.plan[0]>0,
-			"intent":Foes.describe(action,dmg)}
+			"intent":Foes.describe(action,dmg,s.enemy)}
 		s.log=entry.intent
 		var budget=s.future
 		var available=s.extra
@@ -1073,7 +1080,7 @@ func _enemy_action(shown:Dictionary={}):
 			actions.append(extra)
 			engaged=engaged or extra.hits>0
 			counter+=extra.reflected
-			reflected_kill=reflected_kill or Formation.hp(s,i)==0
+			if extra.reflected>0 and Formation.hp(s,i)==0:reflected_kill=true
 			s.log+=(" · " if not s.log.is_empty() else "")+extra.intent
 	if counter>0:s.log+=" · 反伤%d"%counter
 	s.clean=engaged and s.taken==taken_before
@@ -1082,11 +1089,13 @@ func _enemy_action(shown:Dictionary={}):
 		elif engaged:s.log+=" · 无伤"
 		Rel.after_attack(self)
 		PowerSet.after_attack(self)
+		# 倒刺钩等在敌方行动后才还击。回针自伤收官不会进入这里。
+		if s.outcome=="win":reflected_kill=true
 	var first=actions[0] if not actions.is_empty() else {"kind":main_kind,"hits":0,"per_hit":0,"interrupted":true}
 	var winding=Pace.winds(s)
 	s.last_attack={"kind":first.kind,"hits":first.hits,"per_hit":first.per_hit,
 		"loss":maxi(0,initial_hp-s.hp),"reflected":counter,"ink":0,
-		"interrupted":first.interrupted,"ink_kill":false,"reflected_kill":reflected_kill or s.outcome=="win",
+		"interrupted":first.interrupted,"ink_kill":false,"reflected_kill":reflected_kill,
 		"actions":actions}
 	if not Life.down(s) and not ambush.is_empty():s.last_attack.hazard=Marks.contact(s,ambush,wounded)
 	if Trial.current(s) and s.base_enemy==14:s.last_attack.rhythm=s.played
@@ -1199,6 +1208,14 @@ func _project_loss() -> int:
 	# partner may change it. Do not reveal truncated hits or projected HP.
 	_previews[-3]={}
 	_resolve_turn(_previews[-3])
+	# When 16 HP on the nameplate can only stop 12, also tell the
+	# inspector what happened before the shot. Never write this into a save.
+	var rear=_previews[-3].get(1,{})
+	if rear.has("crossfire") or rear.has("backstitch"):
+		var acted=s.last_attack
+		if acted.get("ink_target",-1)==0 and acted.ink>0:rear.prior_ink=acted.ink
+		for hit in acted.get("actions",[]):
+			if hit.index==0 and hit.reflected>0:rear.prior_thorns=hit.reflected
 	var loss = maxi(0,old.hp-s.hp)
 	_previews[-2]=s.last_attack.get("hazard",{}).duplicate()
 	# A fatal exchange can end before a mark is applied. It never counts as a counter.
@@ -1452,7 +1469,7 @@ func view() -> Dictionary:
 		"discard":s.discard.size(),"spent":s.spent.size(),"stamps":s.stamps.duplicate(),
 		"postmark":s.get("postmark",[]).duplicate(),"gratis":s.get("gratis",[]).duplicate(),"echo_suit":s.get("echo_suit",-1),
 		"resource":gauge,"status":" ".join(status),"foe_status":" ".join(other),
-		"intent":Foes.describe(live,dmg),"next_intent":Foes.forecast(contact),
+		"intent":Foes.describe(live,dmg,s.enemy),"next_intent":Foes.forecast(contact),
 		"mechanic":Foes.hint(contact,book,tactic,late),"late_rule":late,"tactic":tactic,
 		"counter":Foes.card_rule(contact),"order_complete":Orders.goal_hit(contact) if s.enemy>=100 and s.enemy<112 else false,"phase":s.phase,"log":s.log,
 		"outcome":s.outcome,"bonus_gold":s.bonus_gold,"combo":s.combo,
@@ -1460,7 +1477,7 @@ func view() -> Dictionary:
 		"combo_count":s.triggers,"plays":s.total_played,"flashes":s.flashes,"chimes":s.chimes,
 		"marks":s.seen.duplicate(),"order":s.order.slice(s.need),"ticks":s.ticks,
 		"played":s.played,"stars":s.stars,"scales":s.scales,"ban":Foes.forbidden(s),
-		"move_name":Foes.move_name(s.plan[3]),"pattern":s.plan[3],"hits":live[1],"per_hit":dmg,"cut":s.cut,"three_this_turn":s.get("three_this_turn",false),
+		"move_name":Foes.move_name(s.plan[3],s.enemy),"pattern":s.plan[3],"hits":live[1],"per_hit":dmg,"cut":s.cut,"three_this_turn":s.get("three_this_turn",false),
 		"attack_kind":Orders.kind(s.plan[3]),"mechanic_progress":Orders.progress(s),
 		"next_danger":Orders.is_warning(Foes.upcoming(s)),"phase_warning":Foes.shifting(s),
 		"last_attack":s.last_attack.duplicate(true),"threat":hazard,"response":Reply.notice(contact),

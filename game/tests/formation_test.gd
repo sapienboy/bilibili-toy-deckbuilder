@@ -34,6 +34,9 @@ func _init():
 	_parts()
 	_statuses()
 	_integrity()
+	_pair_route()
+	_crossfire()
+	_backstitch()
 	print("Fixed combat openings ",cases,"; kill orders ",orders,"; reward comparisons ",reward_cases)
 	print("formation suite: ",checks," checks, ",failures," failures")
 	quit(int(failures>0))
@@ -418,3 +421,124 @@ func _integrity():
 	var ordinary=Fight.new()
 	ordinary.start(_cfg(0,0),0,false,121)
 	check(ordinary.view().targets.is_empty() and not ordinary.aim(0),"ordinary single unchanged")
+
+# 前五站按连线定位到实际航程的第六站。这一战保留原牌序、能量和信物。
+func _pair_route():
+	var v=Voyage.new()
+	v.start(0,1,2029)
+	var sea=v.info().options[0]
+	check(v.act(sea.action,sea.arg),"进入折帆集")
+	var col=v.d.rows[5].find_custom(func(n):return n.kind=="fight" and n.has("formation"))
+	check(col>=0,"第六站有双敌")
+	if col<0:return
+	_approach(v,5,col)
+	var page=v.d.page
+	check(page.formation==[9,4],"海盗猴与机械剑鱼同阵")
+	var f=Fight.new()
+	f.start(v.d,page.enemy,page.elite,page.battle_seed)
+	var first=f.view()
+	check(first.move_name=="斩击" and "重斩" in first.next_intent and first.targets[1].move_name=="突刺","刀与剑鱼的招名")
+	for id in ["0_00","0_02","0_01"]:check(f.play(f.s.hand.find(id)),"原手牌 "+id)
+	check(f.end_turn() and f.view().move_name=="重斩","第二轮先重斩")
+	var hint=f.view().mechanic
+	for id in ["0_00","0_01"]:check(f.play(f.s.hand.find(id)),"第二轮 "+id)
+	check(("降至%d点"%f.view().per_hit) in hint,"出潮减伤按实际阵型计")
+	var before=f.view()
+	for target in [0,1]:
+		var slot=f.s.hand.find("0_02")
+		f.outlook(slot,target)
+		check(f.view()==before,"试瞄不改变穿舷的拦截者")
+		var copy=mirror(f)
+		check(copy.aim(target) and copy.play(slot),"同一张追星剑分打前后排")
+		var w=copy.view()
+		var shot=w.targets[1].crossfire
+		check(shot.power==16 and shot.hp==[5,16][target] and shot.down,"前排实际可挡")
+		check(w.incoming==[10,0][target] and w.targets[1].hits==1-target,"剩余伤害再过玩家护盾")
+		var expected=shot.duplicate()
+		shot.hp=999
+		check(copy.view().targets[1].crossfire.hp!=999,"预览不借出缓存")
+		check(copy.end_turn() and copy.s.hp==w.hp-w.incoming,"同档切换出牌目标后的真实战损")
+		var hit=copy.s.last_attack
+		check(hit.actions.size()==2 and hit.actions[1].crossfire==expected,"穿舷留存完整结算")
+		check(hit.actions[1].power==[11,0][target] and not hit.actions[1].interrupted,"挡下整发不算打断")
+		check(not hit.reflected_kill and copy.s.target==1 and copy.s.foe_hp==0,"误伤不算反击，重新选中后排")
+		mirror(copy)
+
+# 以下用指定的残血、盾和棘隔离结算顺序。只测已登岸的战斗，不计入整局战损。
+func _duo(enemy:int,zone:int,hero:int=0,relics:Array=[],rank:int=1):
+	var cfg=_cfg(hero,zone,relics,rank)
+	cfg.merge({"rules":7,"floor":5,"formation":Form.lineup(zone,enemy,false)})
+	var f=Fight.new()
+	f.start(cfg,enemy,false,23873)
+	if zone!=2:check(f.end_turn(),"进入穿舷轮")
+	return f
+
+func _crossfire():
+	for row in [[9,1,16],[22,3,22],[26,4,28]]:
+		for rank in range(1,6):
+			var d=_duo(row[0],row[1],0,[],rank)
+			var shot=d.view().targets[1].crossfire
+			check(shot.power>=row[2] and shot.power==shot.shield+shot.hp+shot.spill,"每处穿舷只分配一次伤害")
+			check(d.end_turn() and d.s.last_attack.actions[1].crossfire==shot,"海况不同，结算仍与预告一致")
+	for health in [12,4]:
+		var f=_duo(9,1)
+		f.s.foe_hp=health
+		var before=f.view()
+		var kill=mirror(f)
+		kill._damage(health,true,0)
+		kill._previews.clear()
+		check(kill.view().incoming==16 and before.incoming==24-health,"前排残血不同，先杀与保留各有用途")
+		check(kill.end_turn() and kill.s.last_attack.actions.size()==1 and not kill.s.last_attack.actions[0].crossfire.down,"前排已倒，不重复击杀")
+		check(f.end_turn() and f.s.last_attack.loss==before.incoming,"留前排，先挨重斩")
+	var f=_duo(9,1,0,[60])
+	f.s.foe_hp=7
+	f.s.foe_block=4
+	f.s.block=11
+	var w=f.view()
+	var split=w.targets[1].crossfire
+	check(split.shield==4 and split.hp==7 and split.spill==5 and w.incoming==2,"前排盾、血、我方盾依次抵扣")
+	check(f.end_turn() and f.s.last_attack.loss==2,"穿舷破盾不触发玩家的破盾信物")
+	f=_duo(9,1,1)
+	f.s.foe_hp=12
+	f.s.resource=3
+	var rear=f.s.sides[0].hp
+	w=f.view()
+	check(w.targets[1].crossfire.hp==9 and w.targets[1].per_hit==7,"先还棘，后拦截")
+	check(f.end_turn() and f.s.last_attack.reflected==6 and f.s.sides[0].hp==rear-3,"两次对玩家出手各受一次反伤")
+	for target in [0,1]:
+		f=_duo(9,1,2)
+		f.s.resource=Form.hp(f.s,target)
+		check(f.aim(target),"墨锁定前后排")
+		w=f.view()
+		check(w.ink_stop==target and w.incoming==[16,8][target],"墨先结算，先杀后排也不会放大前排短招")
+		check(w.targets[1].has("crossfire")==(target==0),"墨会击倒后排时不显示穿舷")
+		check(f.end_turn() and f.s.last_attack.actions.size()==1 and f.s.last_attack.loss==w.incoming,"墨击倒的敌人不行动")
+	f=_duo(9,1)
+	var old=f.save_data()
+	old.pair_order="backstitch"
+	check(not f.load_data(old),"旧档不可错配敌阵")
+	old.erase("pair_order")
+	check(f.load_data(old) and f.view().targets[1].hits==2 and not f.view().targets[1].has("crossfire"),"旧战斗继续用原有连击")
+
+func _backstitch():
+	for leader in [8,20]:
+		var f=_duo(leader,2)
+		f.s.foe_hp-=4
+		var order=f.view().targets[1]
+		check(order.restored==4 and not order.backstitch.snapped and order.backstitch.hp==0,"反缝只补缺口")
+		check(f.end_turn() and f.s.last_attack.actions[1].healed==4 and f.s.foe_hp==f.s.foe_max,"后手缝好同伴")
+	var f=_duo(8,2,2,[5,14])
+	f.s.hp=15
+	f.s.foe_hp=1
+	f.s.resource=1
+	f.s.sides[0].hp=4
+	f.s.sides[0].block=2
+	var needle=f.view().targets[1].backstitch
+	check(needle.snapped and needle.hp==4 and needle.shield==2 and needle.down,"墨击倒前排，回针先扣自己的盾")
+	var control=mirror(f)
+	control._damage(100,true,0)
+	control._damage(100,true,1)
+	check(f.end_turn() and f.s.outcome=="win" and not f.s.last_attack.reflected_kill,"反缝可结束战斗，不冒充反伤")
+	check(f.s.last_attack.actions.size()==1 and f.s.last_attack.actions[0].backstitch==needle,"回针击倒自己仍保留动作")
+	check(f.s.hp==control.s.hp and f.s.bonus_gold==control.s.bonus_gold and not f.end_turn(),"击倒两人只触发一次胜利信物")
+	mirror(f)

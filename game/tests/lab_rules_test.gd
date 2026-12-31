@@ -194,10 +194,33 @@ func authored_stats():
 	expect(Foes.sequence(phase.s,2,1)[0]==16 and Foes.sequence(phase.s,2,2)[0]==30,"second movement plan")
 	model.reset()
 
+func old_plans():
+	# A real 0.8 print, including both effects of the card whose order changed.
+	var before=model.document()
+	var data=before.duplicate(true)
+	var expected={"card/0_03+/fx1_glide":2,"card/1_09+/fx0_breach":9,"card/1_20+/fx1_refit":10,
+		"card/2_26+/fx0_page_draw":3,"card/3_35/fx1_cheap_draw":3,"card/3_35/fx0_b":4}
+	data.values={"card/0_03+/fx1_flash":2,"card/1_09+/fx0_hit":9,"card/1_20+/fx1_b":10,
+		"card/2_26+/fx0_draw":3,"card/3_35/fx0_cheap_draw":3,"card/3_35/fx1_b":4}
+	for origin in ["0.8.0","0.8.1"]:
+		data.base=origin
+		var applied=model.load_text(JSON.stringify(data))
+		expect(applied and model.document().values==expected,"import "+origin+" "+model.last_error)
+		if not applied:continue
+		var current=model.document()
+		expect(current.base==Shelf.VERSION and model.decode(JSON.stringify(current))==current,"save under current version")
+		var collide=data.duplicate(true)
+		collide.values["card/3_35/fx0_b"]=2
+		expect(not model.load_text(JSON.stringify(collide)) and model.document()==current,"two keys would edit one number")
+		expect(model.undo() and model.document()==before,"undo "+origin)
+	data.base=Shelf.VERSION
+	expect(not model.load_text(JSON.stringify(data)) and model.document()==before,"do not reinterpret an invalid new document")
+
 func _init():
 	content()
 	one_at_a_time()
 	contact()
 	authored_stats()
+	old_plans()
 	print("Desk rules ",checks," checks, ",errors," errors. Registered ",Tune.fields.size()," values across ",Tune.groups.size()," faces")
 	quit(1 if errors else 0)

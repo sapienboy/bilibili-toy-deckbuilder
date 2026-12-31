@@ -21,9 +21,9 @@ const RULES={
 }
 const CONDITIONS={
 	"stance":"剑式就绪", "winged":"至少有2羽时", "follow":"本轮已追斩时", "swinging":"本轮已换式",
-	"loaded":"至少有4舱时", "heavyhold":"至少8舱", "emptyhold":"空舱时", "spiked":"至少有3棘时", "anchored":"本轮已合印时",
+	"loaded":"至少有4舱时", "heavyhold":"至少有8舱时", "emptyhold":"空舱时", "spiked":"至少有3棘时", "anchored":"本轮已合印时",
 	"asleep":"有梦种", "spentash":"至少3烬", "mature":"梦龄至少1", "woke":"本轮用梦术后",
-	"betok":"本轮押中", "betfail":"本轮押错", "freeplay":"本轮出过零费牌时", "bigrack":"手牌至少有4张时", "bellrang":"本轮响铃后"
+	"betok":"本轮押中", "betfail":"本轮押错", "freeplay":"本轮出过零费牌时", "bigrack":"剩余手牌至少4张时", "bellrang":"本轮响铃后"
 }
 
 static func setup(s:Dictionary):

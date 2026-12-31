@@ -4,6 +4,7 @@ const Tune=preload("res://scripts/tuning.gd")
 ## fields, so saves, commissions and every single-enemy rule have one owner.
 const Menagerie=preload("res://scripts/menagerie.gd")
 const Orders=preload("res://scripts/enemy_orders.gd")
+const Trial=preload("res://scripts/sea_trials.gd")
 const PARTS=[
 	[["撞钟槌","禁钟鸣","破坏后所有钟鸣都会被打断。"],["护门钳","削钳击","每次钳击少造成3点伤害，钟甲减少4点。"]],
 	[["疾风翼","削俯冲","打断俯冲所需的花色减少1种。"],["金翎冠","削刃羽","刃羽每次少造成3点伤害，突刺少造成4点。"]],
@@ -29,6 +30,18 @@ static func lineup(zone:int,leader:int,elite:bool)->Array:
 	var group=[leader,pool[start%4]]
 	if elite:group.append(pool[(start+1)%4])
 	return group
+
+# 两人编队沿用海图抽好的成员与站位。只有新开的战斗才会记下配合；
+# 同伴在本轮倒下，后手仍要把已经瞄准的这一发打完。
+static func _pair_order(s:Dictionary)->String:
+	if not Orders.current(s) or not squad(s) or s.sides.size()!=1:return ""
+	match s.enemy:
+		9,22,26:return "crossfire"
+		8,20:return "backstitch"
+	return ""
+
+static func _firing(s:Dictionary)->bool:
+	return s.get("pair_order","")=="crossfire" and s.turn%2==0
 
 static func _unit(id:int,n:int)->Dictionary:
 	return {"id":id,"hp":n,"max_hp":n,"block":0}
@@ -59,6 +72,8 @@ static func start(s:Dictionary,run:Dictionary):
 	s.foe_hp=s.foe_max
 	for i in range(1,band.size()):
 		s.sides.append(_unit(band[i],maxi(4,roundi(health*weight[i]))))
+	var pair=_pair_order(s)
+	if pair!="":s.pair_order=pair
 
 static func restore(s:Dictionary)->bool:
 	if not s.has("sides"):
@@ -78,6 +93,7 @@ static func restore(s:Dictionary)->bool:
 		var first=200+2*(s.enemy-11)
 		expected=[first,first+1]
 	if expected.size()!=s.sides.size():return false
+	if s.has("pair_order") and (not s.pair_order is String or s.pair_order=="" or s.pair_order!=_pair_order(s)):return false
 	for i in s.sides.size():
 		var slot=s.sides[i]
 		if not slot is Dictionary or slot.get("id")!=expected[i]:return false
@@ -138,6 +154,7 @@ static func defender(s:Dictionary)->int:
 
 static func begin(s:Dictionary):
 	if not s.has("sides"):return
+	if s.has("pair_order") and active(s)<2:s.erase("pair_order")
 	s.ward=0
 	s.grace=false
 	for slot in s.sides:slot.block=0
@@ -194,6 +211,8 @@ static func main_attack(s:Dictionary,dmg:int,tag:String)->int:
 	if squad(s):
 		if s.foe_hp==0:return 0
 		var alive=active(s)
+		# 双轮领队先用短招。留它挡穿舷，还是趁残血收掉它，取决于这招和剩余血盾。
+		if _firing(s) and dmg>0:return maxi(1,roundi(dmg*.40))
 		return maxi(1,roundi(dmg*(.70 if alive>=3 else .81))) if alive>1 and dmg>0 else dmg
 	if not broken(s,2):return dmg
 	match s.enemy:
@@ -217,6 +236,43 @@ static func _healee(s:Dictionary,index:int)->int:
 			most=lost
 	return chosen
 
+static func _power(s:Dictionary,n:int)->int:
+	n+=maxi(0,s.turn-6)
+	n=maxi(1,roundi(n*Trial.partner(s)))
+	if s.weak>0:n=maxi(1,floori(n*.75))
+	if s.get("fragile",0)>0:n=ceili(n*1.25)
+	return n
+
+# 直接取出手当刻的血盾。此时前排已经行动，墨与反击也已结算。
+# shield、hp 只记这次同伴伤害实际扣除的数值，spill 仍要过玩家的截击和护盾。
+static func _impact(s:Dictionary,index:int,power:int)->Dictionary:
+	var blocked=mini(power,armor(s,index))
+	var lost=mini(power-blocked,hp(s,index))
+	return {"front":0,"source":1,"power":power,"shield":blocked,"hp":lost,
+		"down":lost>0 and hp(s,index)==lost}
+
+static func _crossfire(s:Dictionary)->Dictionary:
+	var shot=_impact(s,0,_power(s,10+6*s.chapter))
+	shot.spill=shot.power-shot.shield-shot.hp
+	var phrase="穿舷 · 前排挡下%d"%shot.power
+	if shot.spill==shot.power:phrase="穿舷 %d"%shot.power
+	elif shot.spill>0:phrase="穿舷 · 前排挡%d · 余%d"%[shot.shield+shot.hp,shot.spill]
+	return {"move_name":"穿舷","attack_kind":"volley","per_hit":shot.spill,"hits":int(shot.spill>0),
+		"intent":phrase,
+		"trait":"前排先出手。穿舷先打前排，剩下的伤害才打向你。",
+		"heal":0,"recipient":-1,"restored":0,"crossfire":shot}
+
+static func _backstitch(s:Dictionary)->Dictionary:
+	var snapped=s.foe_hp==0
+	var needle=_impact(s,1,6 if snapped else 0)
+	needle.snapped=snapped
+	var restored=0 if snapped else mini(6,s.foe_max-s.foe_hp)
+	var phrase="反缝 · 恢复%d"%restored if restored else "反缝 · 前排满血"
+	if snapped:phrase="反缝 · 自伤%d"%(needle.shield+needle.hp)
+	return {"move_name":"反缝","attack_kind":"charge","per_hit":0,"hits":0,
+		"intent":phrase,"trait":"为前排恢复6点生命。若前排先倒下，自己受到6点伤害。",
+		"heal":0 if snapped else 6,"recipient":-1 if snapped else 0,"restored":restored,"backstitch":needle}
+
 static func support(s:Dictionary,i:int)->Dictionary:
 	var slot=s.sides[i-1]
 	var z=s.team_zone
@@ -234,6 +290,8 @@ static func support(s:Dictionary,i:int)->Dictionary:
 	var guarded=defender(s)==i
 	if slot.hp==0:
 		return {"per_hit":0,"hits":0,"attack_kind":"charge","intent":"已击倒","trait":hint,"heal":0,"recipient":-1}
+	if _firing(s):return _crossfire(s)
+	if s.get("pair_order","")=="backstitch" and s.turn%2:return _backstitch(s)
 	match z:
 		0:
 			if i==1 and guarded:
@@ -245,6 +303,7 @@ static func support(s:Dictionary,i:int)->Dictionary:
 		1:
 			kind="volley"
 			if i==1:
+				if slot.id==4:name="突刺"
 				if s.foe_hp>0 and s.seen.size()<2:hits=2
 			elif Orders.prior(s)==2:n=0
 			elif hp(s,1)>0:n+=2
@@ -288,12 +347,15 @@ static func support(s:Dictionary,i:int)->Dictionary:
 			elif i==2:
 				if lit:hits=2
 				kind="volley"
+	if s.get("pair_order","")=="crossfire" and not alone:
+		if z==1:hint="前排在场时攻击2次。打出2种花色可少1次。"
+		if z==3:hint="击倒后排，移除前排的援盾。"
+		hint+="下轮穿舷先打前排，余伤打向你。"
+	elif s.get("pair_order","")=="backstitch":
+		hint="本轮攻击。" if alone else "本轮攻击。下轮反缝，为前排恢复6点生命。"
 	if n>0:
 		if s.get("rules",6)==7:n+=s.chapter
-		n+=maxi(0,s.turn-6)
-		n=maxi(1,roundi(n*preload("res://scripts/sea_trials.gd").partner(s)))
-		if s.weak>0:n=maxi(1,floori(n*.75))
-		if s.get("fragile",0)>0:n=ceili(n*1.25)
+		n=_power(s,n)
 	if hits>0:
 		var strike=str(n)+("×%d"%hits if hits>1 else "")
 		if n==0:phrase="已打断"
@@ -311,6 +373,9 @@ static func resolve(f,i:int,shown:Dictionary={})->Dictionary:
 	shown[i]=order
 	var actor=s.sides[i-1]
 	var before=s.hp
+	if order.has("crossfire"):f._apply_enemy_loss(0,order.crossfire.shield,order.crossfire.hp,false)
+	elif order.has("backstitch") and order.backstitch.snapped:
+		f._apply_enemy_loss(i,order.backstitch.shield,order.backstitch.hp,false)
 	var stats=f._receive_hits(order.per_hit,order.hits,i)
 	var healed=0
 	if s.outcome=="" and actor.hp>0:
@@ -321,10 +386,16 @@ static func resolve(f,i:int,shown:Dictionary={})->Dictionary:
 			else:s.sides[j-1].hp+=healed
 		if s.team_zone==4 and i==2 and s.foe_hp>0 and not s.stamps.is_empty():
 			s.rage+=1
-	return {"index":i,"id":actor.id,"kind":order.attack_kind,"hits":stats.count,
+	var entry={"index":i,"id":actor.id,"kind":order.attack_kind,"hits":stats.count,
 		"per_hit":order.per_hit,"loss":maxi(0,before-s.hp),"reflected":stats.counter,
 		"interrupted":order.per_hit==0 and order.hits>0,"healed":healed,"recipient":order.recipient,
 		"intent":order.intent}
+	if order.has("crossfire") or order.has("backstitch"):
+		var key="crossfire" if order.has("crossfire") else "backstitch"
+		entry[key]=order[key]
+		entry.power=order.per_hit
+		entry.move_name=order.move_name
+	return entry
 
 static func describe(s:Dictionary,book,main:Dictionary,shown:Dictionary={})->Array:
 	if s.sides.is_empty():return []
@@ -338,7 +409,11 @@ static func describe(s:Dictionary,book,main:Dictionary,shown:Dictionary={})->Arr
 		var item={"id":slot.id,"name":title(s,book,i),"hp":slot.hp,"max_hp":slot.max_hp,
 			"block":slot.block,"kind":"ally" if squad(s) else "part","alive":slot.hp>0}
 		if squad(s):
-			item.merge(shown[i] if shown.has(i) else support(s,i))
+			item.merge(shown[i].duplicate(true) if shown.has(i) else support(s,i))
+			if main.get("ink_stop",-1)==i and s.has("pair_order"):
+				item.erase("crossfire")
+				item.erase("backstitch")
+				item.merge({"hits":0,"per_hit":0,"heal":0,"restored":0,"recipient":-1,"intent":"墨先结算"},true)
 			if item.get("recipient",-1)>=0:item.patient=title(s,book,item.recipient)
 			if item.get("cover",0)>0 or item.get("rally",false):item.leader=first.name
 		else:

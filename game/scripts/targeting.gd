@@ -41,6 +41,7 @@ const SECOND={
 	16:[Vector2(.525,.463),Vector2(.309,.641)]
 }
 var slots=[]
+var link_area=Rect2()
 var group=false
 var parts=false
 var locked=-1
@@ -200,6 +201,7 @@ func _place_parts(p,master:Rect2):
 
 func plan(p,s:Dictionary,master:Rect2,boss:bool,elite:bool,former:bool):
 	slots=[]
+	link_area=Rect2()
 	locked=-1
 	hover=-1
 	focus=-1
@@ -337,6 +339,10 @@ static func strike_number(unit:Dictionary)->String:
 
 static func order_word(unit:Dictionary,_pattern:String)->String:
 	var order=str(unit.get("intent",""))
+	if unit.has("crossfire") and unit.per_hit==0:return "挡下"
+	if unit.has("backstitch"):
+		if unit.backstitch.snapped:return "自伤"
+		return "治疗" if unit.restored>0 else "满血"
 	if order=="倒地":return "倒地"
 	if "打断" in order or "失效" in order or "线断" in order:return "打断"
 	if "待续线" in order:return "待命"
@@ -353,6 +359,8 @@ static func _guarding(target:Dictionary)->bool:
 
 func _kind(target:Dictionary)->int:
 	var order=str(target.get("intent",""))
+	if target.has("crossfire") and target.per_hit==0:return 1
+	if target.has("backstitch"):return 0 if target.backstitch.snapped else 3
 	if order=="倒地":return 4
 	if "打断" in order or "失效" in order or "线断" in order:return 4
 	if "待续线" in order:return 2
@@ -420,15 +428,16 @@ func _intent_button(p,node:Dictionary):
 	var word=node.order_word
 	var tex=_intent_mark(_kind(unit))
 	if tex:p.draw_texture_rect(tex,art,false,Color(1.26,1.23,1.14) if hot else Color.WHITE)
-	if _kind(unit) in [0,5]:
+	if _kind(unit) in [0,5] or unit.get("restored",0)>0:
 		# A woven pennant for announced strikes. Its inner field stays plain behind the damage.
 		var top=art.position
 		var edge=art.size
 		var bind=PackedVector2Array([Vector2(.14,.23),Vector2(.255,.124),Vector2(.74,.124),Vector2(.866,.23),Vector2(.852,.73),Vector2(.5,.888),Vector2(.148,.73)])
-		Hud.Case._face(p,art,0,bind,Color(.96,.86,.81,.66),Rect2(.31,.12,.39,.72))
+		Hud.Case._face(p,art,1 if unit.get("restored",0)>0 else 0,bind,Color(.96,.86,.81,.66),Rect2(.31,.12,.39,.72))
 		p.line(top+edge*Vector2(.17,.515),top+edge*Vector2(.83,.515),Color(GOLD,.72),1.5)
 	var number=strike_number(unit)
-	if unit.get("restored",0)>0:number="+%d"%unit.restored
+	if word=="自伤" and unit.has("backstitch"):number=str(unit.backstitch.power)
+	elif unit.get("restored",0)>0:number="+%d"%unit.restored
 	elif number=="" and unit.get("cover",0)>0:number=str(unit.cover)
 	if not number.is_empty():
 		var stripe=Rect2(art.position+art.size*Vector2(.13,.11),art.size*Vector2(.74,.395))
@@ -546,7 +555,66 @@ func _caption(node:Dictionary,pending:Dictionary)->Dictionary:
 	result.live=d.hp>0
 	return result
 
-func paint(p,s:Dictionary,master:Rect2,pending:Dictionary={}):
+# Two live nameplates share one stitch. Its arrow points to the unit hit
+# first. It has no hit box, and never borrows the hand's selection colour.
+func _pair_link(p,front:Dictionary,rear:Dictionary):
+	if not front.live or not rear.live:return
+	var order=rear.record
+	var shot=order.get("crossfire",{})
+	var stitch=order.get("backstitch",{})
+	if shot.is_empty() and (stitch.is_empty() or stitch.snapped):return
+	if not shot.is_empty() and shot.hp+shot.shield==0:return
+	var a=Vector2(rear.plate.position.x+4.,rear.plate.get_center().y)
+	var b=Vector2(front.plate.end.x-3.,front.plate.get_center().y)
+	if a.x-b.x<104.:return
+	var delta=a.direction_to(b)
+	var n=delta.orthogonal()
+	var tint=GOLD if not shot.is_empty() else SEA
+	var low=Color("#47201d") if not shot.is_empty() else Color("#103037")
+	var center=(a+b)*.5
+	# Reserve space for the detail sheet without turning the stitch into
+	# a third clickable target. This matters on smaller landscape displays.
+	link_area=Rect2(b,a-b).abs().grow(9.)
+	if not shot.is_empty():link_area=link_area.merge(Rect2(center-Vector2(40.,18.),Vector2(80.,36.)))
+	var head=b-delta*5.
+	p.line(a,head,Color(NIGHT,.85),6.)
+	p.line(a,head,low,4.)
+	p.line(a,head,tint,1.65)
+	p.diamond(a,5.,low)
+	p.diamond(a,3.,tint)
+	if p._motion:
+		var at=a.lerp(head,fposmod(float(p.t)*.81,1.))
+		p.diamond(at,3.7,tint)
+	for j in 2:
+		var tip=head-delta*(4.+10.*j)
+		for signum in [-1.,1.]:
+			var tail=tip-delta*7.+n*signum*5.
+			p.line(tip,tail,NIGHT,5.)
+			p.line(tip,tail,tint,2.)
+	if shot.is_empty():
+		# The twin silk stitches arrive at the healer's patient.
+		for signum in [-1.,1.]:
+			var last=a
+			for k in range(1,25):
+				var u=k/24.
+				var at=a.lerp(head-delta*20.,u)+n*signum*5.*sin(TAU*1.5*u)
+				p.line(last,at,low,3.)
+				p.line(last,at,Color(SEA,.89),1.4)
+				last=at
+		return
+	var label="挡%d"%(shot.hp+shot.shield)
+	var half=32.
+	var dark=Color("#231a23")
+	var points=PackedVector2Array([Vector2(-half-7.,0.),Vector2(-half+2.,-15.),Vector2(half-3.,-15.),
+		Vector2(half+3.,0.),Vector2(half-3.,15.),Vector2(-half+2.,15.)])
+	var face=PackedVector2Array()
+	for pt in points:face.append(center+pt)
+	p.poly(face,dark)
+	face.append(face[0])
+	p.draw_polyline(face,Color(GOLD,.8),1.55,true)
+	p.txt(Rect2(center-Vector2(half,15.),Vector2(half*2.,30.)),label,20.,tint,1,true)
+
+func paint(p,s:Dictionary,master:Rect2,pending:Dictionary={},prior:Dictionary={}):
 	if s.get("bowed",false):
 		var main=slots[0]
 		main.record={"intent":"倒地","hits":0,"per_hit":0,"alive":true}
@@ -566,7 +634,24 @@ func paint(p,s:Dictionary,master:Rect2,pending:Dictionary={}):
 	var hero=int(s.hero)
 	var color=p.ACCENTS[hero].lerp(GOLD,.38)
 	var time=float(p.t) if p._motion else 0.0
-	for node in slots:
+	var display=slots
+	if group and (slots.size()==2 or not prior.is_empty()):
+		display=[]
+		var was=prior.get("targets",[])
+		for slot in slots:
+			var shown=_caption(slot,pending)
+			if was.size()==slots.size() and was[slot.i].get("id",-1)==slot.record.id:
+				# Keep the old orders while the shot crosses the stage. Use
+				# live gauges underneath so wounds still land on contact.
+				shown=shown.duplicate()
+				var unit=was[slot.i].duplicate()
+				unit.hp=shown.record.hp
+				unit.block=shown.record.block
+				shown.record=unit
+				shown.order_word=order_word(unit,"")
+			display.append(shown)
+		if display.size()==2:_pair_link(p,display[0],display[1])
+	for node in display:
 		var n=int(node.i)
 		var strength=selected_strength(n)
 		var on=strength>0
@@ -586,6 +671,6 @@ func paint(p,s:Dictionary,master:Rect2,pending:Dictionary={}):
 			else:
 				p.diamond(c,9,INK)
 				p.diamond(c,6,color)
-		_name_tag(p,s,_caption(node,pending))
+		_name_tag(p,s,node if group and (slots.size()==2 or not prior.is_empty()) else _caption(node,pending))
 		_intent_button(p,node)
 	register(p,s)

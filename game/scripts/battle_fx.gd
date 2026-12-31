@@ -44,7 +44,10 @@ func kick(p,events:Array)->Vector2:
 			for voice in e.voices if not e.voices.is_empty() else [e]:
 				if voice.hits>0 and voice.loss==0:
 					shift+=_jolt(age-(voice.time-e.time)-ENEMY,1.35,-1.)
-			if e.reply>0:shift+=_jolt(age-COUNTER,2.2,1.)
+			if e.get("pair",{}).get("loss",0)>0:shift+=_jolt(age-Score.INTERCEPT,1.6,-1.)
+			if e.reply>0:
+				for actor in e.voices if not e.voices.is_empty() else [e]:
+					if actor.reply>0:shift+=_jolt(age-(actor.time-e.time)-actor.counter_time,2.2,1.)
 			if e.ink>0:shift+=_jolt(age-.07,1.2,1.)
 		elif e.attack:
 			if e.get("seal_cue",{}).get("target",-1)>=0:shift+=_jolt(age-Score.IMPRINT,3.25,1.)
@@ -158,6 +161,15 @@ func _target_cues(e:Dictionary,old:Dictionary,new:Dictionary,report:Dictionary):
 	e.target_idx=int(old.get("target",0))
 	e.ink_target=int(report.get("ink_target",e.target_idx))
 	e.changes=[]
+	# Receipts, not predictions. The ally might already have fallen to ink
+	# or a counter by the time the second member releases its attack.
+	e.pair={}
+	for order in report.get("actions",[]):
+		if not order.has("crossfire") and not order.has("backstitch"):continue
+		var side=order.get("crossfire",order.get("backstitch",{}))
+		var target=side.source if side.get("snapped",false) else side.front
+		e.pair={"slot":target,"loss":side.hp,"shield":side.shield,"down":side.down,
+			"heal":order.get("healed",0),"counter":Score.reply_beat(target,true)}
 	var due=report.get("deferred_hit",{})
 	e.deferred_target=due.get("index",-1)
 	e.deferred_at=Score.NEXT_HIT
@@ -178,8 +190,12 @@ func _target_cues(e:Dictionary,old:Dictionary,new:Dictionary,report:Dictionary):
 			if loss>0:
 				for j in report.get("actions",[]).size():
 					if report.actions[j].get("recipient",-1)==i:
-						impact=ENEMY+j*Score.FORMATION
+						impact=Score.order_beat(report.actions[j],j)
 						break
+			if not e.pair.is_empty():
+				if i==e.pair.slot and (e.pair.down or e.pair.heal>0 or e.pair.loss+e.pair.shield>0):
+					impact=Score.INTERCEPT
+				elif impact==COUNTER:impact=Score.reply_beat(i,true)
 		e.changes.append({"i":i,"hp":loss,"shield":guard,"down":down,
 			"part":before[i].kind=="part","beat":impact})
 	if e.deferred_target>=0:
@@ -200,7 +216,7 @@ func _target_cues(e:Dictionary,old:Dictionary,new:Dictionary,report:Dictionary):
 		for order in report.get("actions",[]):
 			var voice=e.duplicate(false)
 			voice.target_idx=int(order.index)
-			var offset=voices.size()*Score.FORMATION
+			var offset=Score.order_beat(order,voices.size())-ENEMY
 			voice.time=e.time+offset
 			voice.enemy=int(order.id)
 			voice.formation=before[1].kind!="part"
@@ -212,7 +228,11 @@ func _target_cues(e:Dictionary,old:Dictionary,new:Dictionary,report:Dictionary):
 			voice.pierced=int(order.get("pierced",0))
 			voice.guard=guard
 			voice.cut=cut
-			voice.counter_time=COUNTER-offset
+			voice.counter_time=Score.reply_beat(voice.target_idx,not e.pair.is_empty())-offset
+			if e.pair.get("slot",-1)==voice.target_idx and e.pair.loss+e.pair.shield>0:
+				voice.partner_impact=Score.INTERCEPT-offset
+			for key in ["crossfire","backstitch"]:
+				if order.has(key):voice[key]=order[key]
 			voice.deferred_at=Score.NEXT_HIT-offset
 			if voice.target_idx!=e.deferred_target:voice.deferred_target=-1
 			# Piercing reaches the courier directly and leaves that much
@@ -337,10 +357,50 @@ static func _hazard(line:Dictionary,e:Dictionary,player:Dictionary,index:int):
 	line.sole=Vector2(player.body.x,player.get("ground",554.))
 	line.hazard_at=Rig.first_wound(e) if e.on_wound and e.hazard.landed else line.age-line.impact
 
+static func _through(result:Array,e:Dictionary,age:float,unit:Dictionary,player:Dictionary,aim):
+	var shot=e.crossfire
+	var first=ENEMY-(Score.THROUGH-Score.INTERCEPT if shot.spill>0 else 0.)
+	var contact=shot.hp+shot.shield>0
+	var front=aim.destination(shot.front,unit.body)
+	if contact and age<=first+.46:
+		# Even a fully blocked volley still strikes the first unit.
+		var lead=_track(e,"crossfire",unit,front,e.target_idx,age,first,0,true)
+		lead.guarded=shot.hp==0
+		lead.broken=shot.shield>0 and shot.hp>0
+		lead.terminal=shot.spill==0
+		result.append(lead)
+	if shot.spill<=0 or (contact and age<first):return
+	var blocked=Rig.stopped(e,0)
+	var split=Rig.cracked(e,0)
+	var beat=ENEMY+(.036 if split else 0.)
+	if age>beat+.46:return
+	var step=first if contact else 0.
+	var line=_track(e,"crossfire",unit,player.guard if blocked else player.heart,
+		e.target_idx,age-step,beat-step,0,true)
+	if contact:
+		line.tip=front
+		line.source=front
+		line.weight*=.82
+		line.remainder=true
+	line.guarded=blocked
+	line.broken=split
+	line.terminal=true
+	result.append(line)
+
 static func _incoming(result:Array,e:Dictionary,age:float,unit:Dictionary,player:Dictionary,aim):
 	if age<0. or unit.is_empty():return
 	var index=e.target_idx if e.formation else 0
-	if e.hits<=0 and age<=ENEMY+.46:
+	if e.has("crossfire"):
+		_through(result,e,age,unit,player,aim)
+	elif e.has("backstitch"):
+		var snapped=e.backstitch.snapped
+		var landing=unit.body if snapped else aim.destination(e.backstitch.front,unit.body)
+		var silk=_track(e,"backstitch",unit,landing,index,age,ENEMY,0,true)
+		silk.snapped=snapped
+		silk.recovered=e.get("healed",0)
+		silk.guarded=snapped and e.backstitch.hp==0
+		result.append(silk)
+	elif e.hits<=0 and age<=ENEMY+.46:
 		var order=e.in_flight.get(index,{}) if e.has("in_flight") else {}
 		var action="charge"
 		var target=unit.body
@@ -352,7 +412,7 @@ static func _incoming(result:Array,e:Dictionary,age:float,unit:Dictionary,player
 		var rest=_track(e,action,unit,target,index,age,ENEMY,0,true)
 		_hazard(rest,e,player,index)
 		result.append(rest)
-	for hit in e.hits:
+	for hit in (0 if e.has("crossfire") else e.hits):
 		var elapsed=age-hit*FOLLOW
 		var blocked=Rig.stopped(e,hit)
 		var split=Rig.cracked(e,hit)

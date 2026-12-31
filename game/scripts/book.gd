@@ -70,7 +70,7 @@ const ENEMIES = [
 	["星鳐", "抹印时带走没集齐的邮戳。"],
 	["海蛇", "毒牙伤到生命时会追加3点毒伤。"],
 	["狐面剑客", "刀阵架起时，每段牌击都会招来反击。"],
-	["海盗猴", "三连击后重捶，打出潮牌可以减5攻。"],
+	["海盗猴", "三连斩后使出重斩。重斩这轮打出潮牌，可以减轻伤害。"],
 	["齿轮虫", "盾撞时击破轮甲，阻止敌人持续加攻。"],
 	["铜钟蟹神", "重锤敲响前击碎钟甲，阻止巨浪。"],
 	["金翼鸟王", "用不同邮戳斩断风翼，打落俯冲中的鸟王。"],
@@ -126,7 +126,7 @@ func relic(i: int) -> Dictionary:
 func enemy(i: int) -> Dictionary:
 	var e = ENEMIES[i] if i in range(17) else Menagerie.entry(i)
 	var tips=Orders.details(i) if is_boss(i) else ["","",e[1]]
-	if i in range(11):tips[0]=["信箱盾撞","纸翼蓄势","甲锋","麻痹","磨刃","提线","抹印","毒牙","反击","捶打","轮甲"][i]
+	if i in range(11):tips[0]=["信箱盾撞","纸翼蓄势","甲锋","麻痹","磨刃","提线","抹印","毒牙","反击","重斩","轮甲"][i]
 	if i in range(17,48):tips[0]=Orders.NAMES[Orders.PATROLS[i-17][1][0][3]]
 	return {"name":e[0],"trait":e[1],"skill":tips[0],"phase2":tips[1],"counter":tips[2]}
 

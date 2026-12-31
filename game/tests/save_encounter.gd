@@ -4,7 +4,8 @@ extends RefCounted
 const Voyage=preload("res://scripts/voyage.gd")
 const Fight=preload("res://scripts/stage_fight.gd")
 const HAND="abcdefghij"
-const TRACE="abcdddfegebhhbbcaaaa."
+const TRACE="abcccccegdbbggbcaaaa."
+const FINISH="abccaaaa.acccaa"
 
 static func start(full:bool=false)->Dictionary:
 	var v=Voyage.new()
@@ -22,7 +23,9 @@ static func start(full:bool=false)->Dictionary:
 	# 完整读写套件还要走到结案。第一管不再吃溢出伤害，多打一个回合，用报时鸟和第四击补足。
 	if full:d.relics.append_array([12,20])
 	d.deck=[]
-	for i in 4:d.deck.append_array(["3_40+","3_22+","3_42+","3_22+","3_32+"])
+	# 滚线球只在余牌很少时补牌。用猫眼星图补足后续手牌，保持首手、峰值能量和换幕轮次。
+	for i in 3:d.deck.append_array(["3_40+","3_22+","3_42+","3_22+","3_60+"])
+	d.deck.append_array(["3_60+","3_22+","3_42+","3_22+","3_40+"])
 	d.rows=v._chart()
 	d.path=[]
 	d.floor=d.stations-1

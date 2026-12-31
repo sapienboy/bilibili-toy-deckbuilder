@@ -5,6 +5,10 @@ const Marks=preload("res://scripts/encounter_marks.gd")
 const Links=preload("res://scripts/card_links.gd")
 const SUITS=["刃","潮","星"]
 const CONDITIONS={
+	"feathered":"有羽时",
+	"blade_chain":"本轮出过刃牌时",
+	"shallow":"不足4舱时",
+	"following":"本轮已出过牌时",
 	"returned":"本轮已收回刃牌时",
 	"at_anchor":"本轮已压舱时",
 	"full_guard":"上轮挡住全部攻击时",
@@ -22,6 +26,9 @@ const CONDITIONS={
 	"vacant":"剩余手牌不超过1张时"
 }
 const EFFECTS={
+	"glide":"花1羽追斩#次，本轮收回过刃牌则不花羽",
+	"breach":"穿盾攻击2次，每次#点伤害",
+	"refit":"至少有4舱时，花4舱再获得#点护盾，否则装入2舱",
 	"recall":"若上张是刃牌，将它收回手中",
 	"reel":"收回本轮最近打出的刃牌",
 	"blade_draw":"从抽牌堆抽#张刃牌",
@@ -128,6 +135,10 @@ static func top_matches(face:Dictionary,key:String)->bool:
 static func matches(f,key:String)->bool:
 	var s=f.s
 	match key:
+		"feathered":return s.feather>0
+		"blade_chain":return s.suits[0]>0
+		"shallow":return s.cargo<4
+		"following":return s.played>0
 		"returned":return s.get("returned_blade",false)
 		"at_anchor":return s.get("bank",0)>0
 		"full_guard":return s.turn>1 and s.clean
@@ -235,6 +246,18 @@ static func note(f,code:String,n:int,prior:Dictionary)->String:
 static func apply(f,code:String,n:int)->bool:
 	var s=f.s
 	match code:
+		"glide":
+			var returned=s.get("returned_blade",false)
+			if returned or s.feather>0:
+				if not returned:s.feather-=1
+				for i in n:f._flash()
+		"breach":f._strike(n,2,true)
+		"refit":
+			if s.cargo>=4:
+				s.cargo-=4
+				f._print_shield(n)
+			else:
+				s.cargo+=2
 		"blade_draw","page_draw","cheap_draw":draw_matching(f,code,n)
 		"held_free":f._strike(free_in_hand(f)*n)
 		"bank":s.bank=mini(24,s.get("bank",0)+n)

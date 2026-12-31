@@ -22,6 +22,9 @@ func _queue(slot:int,due:float,loss:int,guard:bool,still:bool):
 	if marks.size()>36:marks.pop_front()
 
 func receive(event:Dictionary):
+	var pair=event.get("pair",{})
+	if pair.get("shield",0)>0 and pair.loss==0:
+		_queue(pair.slot,event.time+preload("res://scripts/score.gd").INTERCEPT,pair.shield,true,false)
 	for slot in event.gauges:
 		if slot<0:continue
 		var wounded=false
@@ -40,6 +43,11 @@ func receive(event:Dictionary):
 
 func still(before:Dictionary,after:Dictionary,now:float,action:String):
 	clear()
+	if action=="end":
+		for report in after.get("last_attack",{}).get("actions",[]):
+			var pair=report.get("crossfire",report.get("backstitch",{}))
+			if pair.get("shield",0)>0 and pair.hp==0:
+				_queue(pair.source if pair.get("snapped",false) else pair.front,now,pair.shield,true,true)
 	var old=before.get("targets",[])
 	var new=after.get("targets",[])
 	var count=mini(old.size(),new.size())

@@ -10,6 +10,7 @@ const CourierFight=preload("res://scripts/fight.gd")
 const Return=preload("res://scripts/shore_return.gd")
 const Shore = preload("res://scripts/shore_events.gd")
 const Book = preload("res://scripts/book.gd")
+const Offers=preload("res://scripts/offer_variety.gd")
 const Formation = preload("res://scripts/formation.gd")
 const SAVE_VERSION=3
 const Trial=preload("res://scripts/sea_trials.gd")
@@ -314,20 +315,25 @@ func load_data(data:Dictionary) -> bool:
 		if back.source!="camp" and back.index not in range(back.page.options.size()):
 			return false
 	_seal_old_pages(state)
-	for page in [state.page,state.previous] if migrating else []:
-		if not page.get("options") is Array:continue
+	# 书签存了选项的旧说明。按已经亮出的牌号重读，不重抽，也不重开商店。
+	var shown=[state.page]
+	if state.stage=="deckpick":shown.append(state.previous.page)
+	for page in shown:
+		if not migrating and page.kind not in ["card","shop","upgrade","erase"]:continue
 		for o in page.options:
-			if not o is Dictionary:continue
-			if o.get("action")=="voy_talent":
+			if not o is Dictionary or not o.has("action"):continue
+			if migrating and o.action=="voy_talent":
 				var opt=book.talent(state.hero,page.get("tier",state.chapter),o.arg)
 				o.label=opt.name
 				o.desc=opt.text
-			elif o.get("action")=="voy_relic":
+			elif migrating and o.action=="voy_relic":
 				var kit=book.relic(o.arg)
 				o.label=kit.name
 				o.desc=kit.text
-			elif o.get("action")=="voy_card" and book.is_card(o.get("card",""),state.hero):
-				o.desc=book.card(o.card).text
+			elif o.action in ["voy_card","voy_buy","voy_deck"] and book.is_card(o.get("card"),state.hero):
+				var card=book.card(o.card)
+				if not o.get("sold",false):o.label=card.name
+				o.desc=book.card(o.card.trim_suffix("+")+"+").text if page.kind=="upgrade" else card.text
 	d = state
 	# 未下船的旧书签可能还存了两张海图或详细战术。
 	if Trial.current(d) and d.stage=="region":_region_page()
@@ -1232,7 +1238,7 @@ func _rank(tier:int) -> int:
 		return 3
 	return 4
 
-func _draw_card(rank:int, avoid:Array) -> String:
+func _card_pool(rank:int, avoid:Array) -> Array:
 	# 优先展示本局尚未出现的牌，再允许重复。升级、数量不影响卡池大小。
 	var fresh = []
 	var all = []
@@ -1242,7 +1248,10 @@ func _draw_card(rank:int, avoid:Array) -> String:
 		all.append(id)
 		if id not in d.seen:
 			fresh.append(id)
-	var chosen = _choose(all if fresh.is_empty() else fresh)
+	return all if fresh.is_empty() else fresh
+
+func _draw_card(rank:int, avoid:Array) -> String:
+	var chosen = _choose(_card_pool(rank,avoid))
 	if chosen not in d.seen:
 		d.seen.append(chosen)
 	return chosen
@@ -1256,15 +1265,21 @@ func _card_page(tier:int):
 		minimum = maxi(minimum,3)
 	var options = []
 	var chosen = []
+	var pools = {}
 	var priority = _roll(3)
 	for i in 3:
 		var rank = _rank(0 if event else (1 if tier==3 else tier))
 		if i == priority:
 			rank = maxi(rank,minimum)
-		var id = _draw_card(rank,chosen)
-		chosen.append(id)
-		if tier==3:
-			id+="+"
+		pools[i]=_card_pool(rank,chosen)
+		chosen.append(_choose(pools[i]))
+	if tier==3:
+		for i in 3:chosen[i]+="+"
+	if Trial.current(d):Offers.refine(book,chosen,pools,d.rng)
+	for i in 3:
+		var id=chosen[i]
+		var base=id.trim_suffix("+")
+		if base not in d.seen:d.seen.append(base)
 		var card = book.card(id)
 		options.append(_opt(card.name,card.text,"card",i,true,{"card":id,"kind":"card"}))
 	options.append(_foot("跳过 · 得8邮贝","skip"))
@@ -1281,27 +1296,24 @@ func scout_pool(slot:int) -> Array:
 	if d.get("stage")!="choice" or d.page.kind!="card" or slot not in range(3):
 		return []
 	if d.scouted_chapter==d.chapter:return []
+	if d.page.options.size()<3 or d.page.options.slice(0,3).any(func(o):return not o.has("card")):return []
 	var old=book.card(d.page.options[slot].card)
 	var taken=[]
 	for option in d.page.options:
 		if option.has("card"):taken.append(option.card.trim_suffix("+"))
-	var viable=[]
-	var fresh=[]
-	for id in book.reward_ids(d.hero,d.get("unlocks",{})):
-		var c=book.card(id)
-		if id not in taken and c.rank==old.rank:
-			viable.append(id)
-			if id not in d.seen:fresh.append(id)
-	return fresh if fresh.size()>0 else viable
+	return _card_pool(old.rank,taken)
 
 func scout_cards(slot:int) -> bool:
 	var pool=scout_pool(slot)
 	if pool.is_empty():return false
-	var chosen=_choose(pool)
 	var item=d.page.options[slot]
 	var old=book.card(item.card)
+	var ids=d.page.options.slice(0,3).map(func(o):return o.card)
+	ids[slot]=_choose(pool)+("+" if item.card.ends_with("+") else "")
+	if Trial.current(d):Offers.refine(book,ids,{slot:pool},d.rng)
+	var chosen=ids[slot].trim_suffix("+")
 	if chosen not in d.seen:d.seen.append(chosen)
-	item.card=chosen+("+" if item.card.ends_with("+") else "")
+	item.card=ids[slot]
 	var replacement=book.card(item.card)
 	item.label=replacement.name
 	item.desc=replacement.text

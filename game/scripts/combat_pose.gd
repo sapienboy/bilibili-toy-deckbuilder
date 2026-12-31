@@ -266,7 +266,8 @@ static func visitor_beat(e:Dictionary,t:float)->Vector4:
 					var beat=launch+i*Score.FOLLOW
 					s.y+=.16*_arc(t,beat-.035,beat+.012,beat+.052)
 			else:s=_effort(t,Score.FOE_HIT,.83)*.47
-		if e.reply>0:s.w=_hit(t,e.get("counter_time",Score.REFLECT))
+		if e.has("partner_impact"):s.w=_hit(t,e.partner_impact)
+		if e.reply>0:s.w=maxf(s.w,_hit(t,e.get("counter_time",Score.REFLECT)))
 		if e.ink>0:s.w=maxf(s.w,_hit(t,.07))
 		if e.get("deferred_target",-1)>=0:s.w=maxf(s.w,_hit(t,e.deferred_at))
 	elif e.attack:

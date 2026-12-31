@@ -8,6 +8,11 @@ static func strike(u:Dictionary)->String:
 	var count=int(u.get("hits",0))
 	if u.get("kind","")=="part":return "击破效果"
 	if u.get("intent","")=="倒地":return "下轮起身"
+	if u.has("crossfire"):
+		return "对你造成%d点伤害"%n if n>0 else "前排挡下全部伤害"
+	if u.has("backstitch"):
+		if u.backstitch.snapped:return "自己受到%d点伤害"%u.backstitch.power
+		return "为前排恢复%d点生命"%u.restored if u.restored>0 else "前排生命已满"
 	if n>0 and count>0:
 		if count>1:return "攻击%d次，每次造成%d点伤害"%[count,n]
 		return "造成%d点伤害"%n
@@ -19,7 +24,23 @@ static func strike(u:Dictionary)->String:
 
 static func _help(u:Dictionary)->Array:
 	var lines=[]
-	if u.get("cover",0)>0:
+	if u.get("prior_ink",0)>0:lines.append("墨先使前排失去%d点生命。"%u.prior_ink)
+	if u.get("prior_thorns",0)>0:lines.append("前排出手时受到%d点反伤。"%u.prior_thorns)
+	if u.has("crossfire"):
+		var shot=u.crossfire
+		var caught=shot.shield+shot.hp
+		if caught==0:
+			lines.append("前排倒下后，这一击全部打向你。")
+		else:
+			if lines.is_empty():lines.append("前排先攻击，随后穿舷打中前排。")
+			if shot.spill>0:lines.append("共%d点伤害，前排挡下%d点，余下的打向你。"%[shot.power,caught])
+			else:lines.append("这%d点伤害都由前排承受。"%caught)
+	elif u.has("backstitch"):
+		if u.backstitch.snapped:lines.append("失去前排后，缝线会弹回%s身上。"%u.name)
+		else:
+			if u.restored<u.heal:lines.append("这一针最多恢复%d点生命。"%u.heal)
+			lines.append("若前排先倒下，%s会被缝线反伤%d点。"%[u.name,u.heal])
+	elif u.get("cover",0)>0:
 		lines.append("正为%s提供%d点护盾。击败它可移除剩余援盾。"%[u.leader,u.cover])
 	elif u.get("rally",false):
 		lines.append("若留下邮戳，%s本战获得1点力量。"%u.leader)

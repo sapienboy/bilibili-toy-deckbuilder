@@ -42,9 +42,9 @@ func _fight(v,pilot,page:Dictionary,left:bool)->Dictionary:
 		return _fail("开手、信物或牌组不一致")
 	if not replay.won or replay.settled!=v.d.max_hp or not prepared or cursor!=TRACE.length():
 		return _fail("未完成重放")
-	if not baseline.won or baseline.after!=7 or baseline.rounds!=9 or replay.after!=33 or replay.rounds!=8:
+	if not baseline.won or baseline.after!=28 or baseline.rounds!=9 or replay.after!=33 or replay.rounds!=8:
 		return _fail("两路战损需要重查")
-	print("同档对照 · 照常9轮余7，稳舵压舱后8轮余33，结算后 ",replay.settled)
+	print("同档对照 · 照常9轮余28，稳舵压舱后8轮余33，结算后 ",replay.settled)
 	ran=true
 	return replay
 

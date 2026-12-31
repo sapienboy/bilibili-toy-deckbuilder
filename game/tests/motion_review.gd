@@ -274,7 +274,7 @@ func _sword_page():
 			f.s.hand[0]=id
 			var e=_act(f,"play",0)
 			check(e.posture==words[i],"wrong sword posture "+id)
-			var expected=hits[i]+int(plus=="+" and i in [5,9])
+			var expected=hits[i]+int(plus=="+" and i==9)
 			check(f.s.impacts==expected and e.attack==(expected>0),"weapon disagrees with card "+id+" "+str(f.s.impacts))
 			var current=f.view()
 			var slots=board._character_positions(self,0,false,false,current)
@@ -325,23 +325,29 @@ func _sword_page():
 	var last=_act(short,"play",0)
 	check(last.strikes==2 and short.s.outcome=="win","陨星急雨 continued after knockout")
 	check(not _has(last.foe_time+Score.FOLLOW*4),"phantom fifth note")
+	# Yesterday's Express needs blade / another suit / blade. Use both
+	# zero-cost openers to test the real six contacts with three energy.
+	var alone=_start(0,8)
+	alone.s.hand[0]="0_59"
+	_act(alone,"play",0)
+	check(alone.s.repeat==0,"昨日急递在起手凭空追击")
 	var extra=_start(0,8)
-	extra.s.hand[0]="0_59"
-	extra.s.hand[1]="0_40"
-	extra.s.flashes=1
-	_act(extra,"play",0)
-	check(extra.s.repeat==1,"昨日急递 did not grant a repetition")
+	extra.s.hand=["0_22","0_06","0_59","0_40"]
+	for i in 3:_act(extra,"play",0)
+	check(extra.s.repeat==1 and extra.s.energy==2,"昨日急递折返后没有留下多段攻击")
 	var extended=_act(extra,"play",0)
 	check(extended.strikes==6 and _has(extended.foe_time+Score.FOLLOW*5,"impact3"),"lost repeated fifth sweep")
 	for feather in [0,1]:
 		for hurt in [false,true]:
-			var line=_start(0,8)
-			line.s.hand[0]="0_37"
-			line.s.hurt=hurt
-			line.s.feather=feather
-			var defense=_act(line,"play",0)
-			check(defense.posture=="parry" and defense.shield>0,"牵红线 lost the guard")
-			check(line.s.impacts==feather and defense.attack==bool(feather),"wrong number of counters")
+			for plus in ["","+"]:
+				var line=_start(0,8)
+				line.s.hand[0]="0_37"+plus
+				line.s.hurt=hurt
+				line.s.feather=feather
+				var defense=_act(line,"play",0)
+				check(defense.posture=="parry" and defense.shield>0,"牵红线 lost the guard")
+				check(line.s.impacts==feather and defense.attack==bool(feather),"wrong number of counters")
+				check(line.s.feather==(feather if plus!="" else 0),"牵红线升级后只查羽、不消耗")
 
 func _reach():
 	# Compare a genuine close-range attack with a ranged one in the same

@@ -8,9 +8,19 @@ const Foes=preload("res://scripts/foes.gd")
 const Seal=preload("res://scripts/day_seal.gd")
 const Menagerie=preload("res://scripts/menagerie.gd")
 const Gifts=preload("res://lab/gift_fields.gd")
-const VERSION="0.8.1"
-# 0.8.0 and 0.8.1 share the same field IDs and limits. Keep the original draft path.
-const READABLE=[VERSION,"0.8.0"]
+const VERSION="0.9.0"
+# Keep both 0.8 drafts readable, including the automatic local backup.
+const READABLE=[VERSION,"0.8.1","0.8.0"]
+# In the six moved effects below the same edited value still controls
+# the same part of the card. Never guess a field from its slot alone.
+const LEGACY_08={
+	"card/0_03+/fx1_flash":"card/0_03+/fx1_glide",
+	"card/1_09+/fx0_hit":"card/1_09+/fx0_breach",
+	"card/1_20+/fx1_b":"card/1_20+/fx1_refit",
+	"card/2_26+/fx0_draw":"card/2_26+/fx0_page_draw",
+	"card/3_35/fx0_cheap_draw":"card/3_35/fx1_cheap_draw",
+	"card/3_35/fx1_b":"card/3_35/fx0_b"
+}
 const FORMAT="whalefall.numeric.v2"
 const DIRECTORY="user://tuning"
 const DRAFT=DIRECTORY+"/draft-080-couriers.json"
@@ -51,6 +61,7 @@ func _enemy(id:int):
 		"rules":7,"sides":[],"last_attack":{},"phase":1,"pturn":1,"floor":0,"turn":1}
 	if not plain:
 		state.chapter=chapter(id)
+	Foes.fresh_orders(state)
 	Foes.max_health(state)
 	if id in range(11,17):
 		for i in 2:Tune.part(id,i,0,Foes.Formation.PARTS[id-11][i][0])
@@ -285,14 +296,18 @@ func decode(raw:String)->Dictionary:
 	if parsed.parse(raw.trim_prefix("\ufeff"))!=OK:return _reject("文件内容有误，未导入。")
 	var data=parsed.data
 	if not data is Dictionary or data.get("format")!=FORMAT or data.get("base") not in READABLE:
-		return _reject("请选择鲸落邮局 0.8.0 或 "+VERSION+" 工坊导出的方案。")
+		return _reject("请选择鲸落邮局 0.8.0、0.8.1 或 "+VERSION+" 工坊导出的方案。")
 	if data.size()!=4 or not data.get("values") is Dictionary or not _bench_valid(data.get("bench")):
 		return _reject("方案格式或试战安排无效。")
 	var result={}
-	for key in data.values:
+	var seen={}
+	for old_key in data.values:
+		var key=LEGACY_08.get(old_key,old_key) if data.base!=VERSION else old_key
+		if seen.has(key):return _reject("一项数值出现两次，原方案未改动。")
+		seen[key]=true
 		if key not in Tune.fields:return _reject("方案内有未识别的数值，原方案未改动。")
 		var f=Tune.fields[key]
-		var number=data.values[key]
+		var number=data.values[old_key]
 		if not _integer(number) or number<f.lo or number>f.hi:return _reject(index[f.group].name+"的数值超出范围，未导入。")
 		if int(number)!=f.base:result[key]=int(number)
 	data.values=result

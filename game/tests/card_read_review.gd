@@ -518,6 +518,8 @@ func all_bodies():
 						if p._width(line,size)>field.size.x+.01:over.append([card.id,line,size,field.size.x])
 						if offset<raw.length() and line[-1].is_valid_int() and raw[offset] in "0123456789烬棘戳段封伤盾层次轮张点倍筹铃墨锋羽星梦舱能血力颗攻":
 							stray.append([card.id,line,raw[offset]])
+						if offset<raw.length() and raw.substr(offset-1,2) in ["伤害","否则","明牌","获得","从抽"]:
+							cuts.append([card.id,raw.substr(offset-1,2),rows])
 						for span in spans:
 							if span[0]<offset and offset<span[1]:cuts.append([card.id,span[2],rows])
 		await process_frame

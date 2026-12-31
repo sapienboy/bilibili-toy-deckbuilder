@@ -106,7 +106,7 @@ func complete_story():
 	d.map_id=4
 	d.letters=["守灯","放海","归岸"]
 	d.light=true
-	d.mail_count=3
+	d.upgrades=3
 	if d.difficulty==5 and Trials.current(d):
 		var incomplete=d.duplicate(true)
 		incomplete.stage="ending"
@@ -138,9 +138,10 @@ func final_seal():
 		p.v=Voyage.new()
 		p.v.start(p.crew,rank,715)
 		if rank==5:
-			for missing in ["letters","mail_count","light"]:
+			for missing in ["letters","upgrades","light"]:
 				var candidate={"hero":2,"stage":"ending","page":{"won":true},"difficulty":5,
-					"letters":["守灯","放海","归岸"],"mail_count":3,"light":true}
+					"letters":["守灯","放海","归岸"],"upgrades":3,"light":true,"chapter":4,"rules":7,"seal_lifted":true}
+				check(Registry.completed(candidate),"完整结案条件仍被挡住")
 				candidate.erase(missing)
 				check(not Registry.completed(candidate),"缺少剧情条件 "+missing)
 		complete_story()

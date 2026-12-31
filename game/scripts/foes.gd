@@ -132,10 +132,20 @@ static func max_health(s: Dictionary) -> int:
 		elif Menagerie.deeper(s.enemy):chapter_scale*=1.21
 	return maxi(Life.count(s),roundi(hp*chapter_scale*elite_scale*Trial.health(s)))
 
+# 战中存档保存了当前招式。旧战斗从头到尾沿用开战时的整套招，
+# 不能在读档或换幕时让同一条提示突然多出伤害。
+const PRIOR_GALE=[
+	[[4,3,0,"flap"],[20,1,3,"sunwing"],[14,1,0,"dive"]],
+	[[25,1,0,"sunwing"],[8,2,0,"flap"],[24,1,4,"sunwing"]]
+]
+static func fresh_orders(s:Dictionary):
+	if s.enemy==102:s.order_version=90
+
 static func sequence(s: Dictionary, phase: int, step: int) -> Array:
 	if s.enemy==Seal.ID:return Seal.plan(phase,step)
 	var pattern = FINALES[s.base_enemy-11] if phase==2 and s.base_enemy>=11 else PATTERNS[s.base_enemy]
-	if s.enemy>=100:pattern=Orders.LIEGES[s.enemy-100][phase]
+	if s.enemy==102 and not s.has("order_version"):pattern=PRIOR_GALE[phase-1]
+	elif s.enemy>=100:pattern=Orders.LIEGES[s.enemy-100][phase]
 	elif s.enemy>=17:pattern=Orders.PATROLS[s.enemy-17][1]
 	if Tune.enabled and (Tune.scanning or Tune.dirty.has("enemy/%d"%s.enemy)):
 		var originals=pattern
@@ -276,13 +286,16 @@ static func attack(s: Dictionary,answered:bool=false) -> int:
 	total=Master.attack(s,total)
 	return ceili(total*1.25) if s.get("fragile",0)>0 else total
 
-static func move_name(tag:String)->String:
+static func move_name(tag:String,enemy:int=-1)->String:
+	if enemy==9:
+		if tag=="claw":return NAMES.sword
+		if tag=="smash":return "重斩"
 	return NAMES.get(tag,Orders.NAMES.get(tag,"攻击"))
 
-static func describe(plan:Array,dmg:int) -> String:
+static func describe(plan:Array,dmg:int,enemy:int=-1) -> String:
 	if dmg==0:
 		return "蓄势" if plan[0]==0 else "已打断"
-	var label=move_name(plan[3])
+	var label=move_name(plan[3],enemy)
 	return label+" "+str(dmg)+("×"+str(plan[1]) if plan[1]>1 else "")
 
 static func shifting(s:Dictionary)->bool:
@@ -302,7 +315,7 @@ static func forecast(s: Dictionary) -> String:
 	var step=1 if shifts else s.pturn+1
 	var a=sequence(s,phase,step)
 	if a[3]=="bell" and Formation.broken(s,1):return "钟槌已毁"
-	var label=NAMES.get(a[3],Orders.NAMES.get(a[3],"攻击"))
+	var label=move_name(a[3],s.enemy)
 	if shifts:label="换幕后 · "+label
 	elif s.base_enemy>=11 and phase==1:label="若未换幕 · "+label
 	var note=""
@@ -439,6 +452,12 @@ static func _star_counter(s:Dictionary)->String:
 static func _counter(s: Dictionary, book) -> String:
 	var custom=Master.signature(s)
 	if not custom.is_empty():return custom
+	if s.enemy==9 and s.plan[3]=="smash":
+		if s.suits[1]>0:return "已打出潮牌，重斩伤害降低。"
+		var after=s.duplicate()
+		after.suits=s.suits.duplicate()
+		after.suits[1]=1
+		return "打出1张潮牌，重斩伤害降至%d点。"%attack(after)
 	if s.base_enemy==15 and Trial.current(s):return _star_counter(s)
 	if s.plan[3]=="star" and _song(s,1,s.plan[1])>0:
 		var method="集齐三戳放出1星。"

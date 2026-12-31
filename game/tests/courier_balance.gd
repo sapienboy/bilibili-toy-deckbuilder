@@ -177,6 +177,7 @@ func _fight(v,pilot,page:Dictionary,left:bool)->Dictionary:
 		var preview={}
 		if key in Pilot.HAND:
 			var slot=Pilot.HAND.find(key)
+			if slot>=w.hand.size():return _fail("手牌位置已变 "+battle.name+" "+battle.actions+" "+key)
 			if reader!=null and w.has("life_bar"):
 				var face=f.hand_card(slot)
 				var mixed=w.stamps.size()==2 and w.stamps[0]!=w.stamps[1] and face.suit not in w.stamps

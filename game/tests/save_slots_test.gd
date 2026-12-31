@@ -76,7 +76,7 @@ func _seconds(n:int)->float:
 func _reference()->bool:
 	var scene=Bookmark.start(true)
 	if not check(not scene.is_empty(),"missing dragon itinerary"):return false
-	keys=">"+Bookmark.TRACE+"aaaa.aaaa.aaa"
+	keys=">"+Bookmark.TRACE+Bookmark.FINISH
 	for n in 19:
 		if n>0 and not check(Bookmark.move(scene.fight,keys[n-1]),"reference move "+str(n)):return false
 		expected[n]={"voyage":scene.voyage.save_data(),"fight":scene.fight.save_data(),"seconds":_seconds(n)}

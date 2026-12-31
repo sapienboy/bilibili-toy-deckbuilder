@@ -1,5 +1,5 @@
 extends "res://tests/trial_rules_test.gd"
-## Hand-picked edge cases. Only this suite sets artificial HP, shield and
+## Hand-picked edge cases. This suite sets artificial HP, shield and
 ## hands. The campaign and difficulty panel play from the actual first port.
 const Post=preload("res://scripts/postmarks.gd")
 const Response=preload("res://scripts/keeper_reply.gd")
@@ -9,7 +9,7 @@ const Badges=preload("res://scripts/condition_icons.gd")
 const Aim=preload("res://scripts/targeting.gd")
 const Roster=preload("res://scripts/menagerie.gd")
 const StampKeys=[[0,1,0],[1,1,2],[2,0,2],[2,1,0]]
-const PROBE=["0_03","0_01","0_01","0_03"]
+const PROBE=["0_03","0_01","0_01"]
 
 func _init():pass
 
@@ -30,6 +30,15 @@ func test_postage():
 				var cash=example.energy
 				var pile=example.hand.duplicate()
 				for suit in StampKeys[i]:ready._stamp(i if pure else suit)
+				if i==Post.THREE:
+					check(not example.has("postmark") and example.stamps.is_empty(),"tricolour waits for a fourth card")
+					check(example.art_count==1 and example.flashes==1 and example.echo_suit==1,"middle colour was lost")
+					check(example.energy==cash and example.hand==pile,"tricolour spent a card or energy")
+					var echo=clone(ready)
+					echo.s.hand=["0_01","0_01"]
+					check(echo.play(0) and echo.s.flashes==2,"middle colour did not repeat")
+					check(echo.play(0) and echo.s.flashes==2,"echo triggered twice")
+					continue
 				var scale=(2 if pure else 1)*(1+mirror)
 				check(example.get("postmark")==[i,scale] and example.stamps.is_empty(),"wrong waiting mark")
 				check(example.foe_hp==example.foe_max and example.cut==0 and example.block==0 and example.energy==cash and example.hand==pile,"paid without next card")
@@ -45,56 +54,67 @@ func test_postage():
 				check(f.s==old and not f.play(40),"preview or illegal play consumed mark")
 				check(f.play(0) and not f.s.has("postmark"),"mark not collected")
 				match i:
-					0:check(old.foe_hp-f.s.foe_hp==12+expected,"blade repeated its bonus")
+					0:check(old.foe_hp-f.s.foe_hp==10+expected,"blade repeated its bonus")
 					1:check(f.s.block==5+expected,"shield bonus")
 					2:check(f.s.hand.size()==2+expected and f.s.energy==2,"star refunded energy or drew twice")
-					3:check(f.s.cut==expected*2,"interception and cost differ")
 				f=clone(ready)
 				check(f.end_turn() and f.s.postmark==[i,scale],"mark expired across turn")
 				f.s.hand=["0_11","0_03","0_01"]
 				var life=f.s.hp
 				f.s.block=9
-				check(f.play(0) and f.s.hp==life-2 and f.s.block==9 and f.s.cut==0 and f.s.hand.size()==2 and not f.s.has("postmark"),"wrong card kept mark, or self-payment used a shield")
+				check(f.play(0) and f.s.hp==life-2 and f.s.block==9 and f.s.cut==0 and f.s.hand.size()==2+(expected if i==Post.STAR else 0) and not f.s.has("postmark"),"wrong card kept mark, or self-payment used a shield")
 	var m=rig(0,1,0,11)
 	for i in 3:m._stamp(0)
-	m.s.resource=2
-	check(m.ability(1) and m.s.has("postmark"),"stance spent the mark")
-	check(m.mail(0) and m.s.has("postmark"),"mail spent the mark")
+	var saved=m.save_data()
+	m.ability_info()
+	check(m.s==saved and m.s.has("postmark") and not m.has_method("mail"),"inspection spent the mark")
 	m.s.hand=["0_33","0_00"]
-	m.s.stamps=[2,1]
+	m.s.stamps=[1,1]
 	var before=m.s.block
-	check(m.play(0) and m.s.postmark==[1,1] and m.s.block==before+11,"new mark was paid by same card "+str([m.s.postmark,m.s.block,before]))
+	check(m.play(0) and m.s.get("postmark",[])==[1,2] and m.s.block==before+7,"new mark was paid by the same card")
 	for i in range(3):check(Aim.strike_number({"hits":i,"per_hit":9})==["","9","9×2"][i],"attack label")
 
 func test_before_sailing():
-	# Even the least favourable five distinct physical slots can load the
-	# ship and keep the art unused. Enumerate all ten-choose-five hands.
+	# With all five slots visible, an anchor can load cargo now, a helm
+	# can bank surplus guard for next turn, or a watch draws one of the two.
 	var deck=book.starter(1)
 	var total=0
 	for mask in 1024:
 		var cards=[]
+		var reserve=[]
 		for i in 10:
 			if mask & (1<<i):cards.append(deck[i])
+			else:reserve.append(deck[i])
 		if cards.size()!=5:continue
 		total+=1
 		var f=rig(1,1,0,11)
 		f.s.hand=cards
-		if cards.has("1_00"):f.play(cards.find("1_00"))
-		elif cards.has("1_02"):f.play(cards.find("1_02"))
+		f.s.draw=reserve
+		if not cards.has("1_00") and not cards.has("1_01"):
+			check(f.play(cards.find("1_02")),"值夜没有补到起手")
+		if cards.has("1_00"):
+			check(f.play(cards.find("1_00")) and f.s.cargo==2,"空舱起锚 "+str(mask))
 		else:
-			f.play(cards.find("1_03"))
-			f.play(cards.find("1_01"))
-		check(f.s.cargo>=2 and f.s.energy>=1 and not f.s.art_used,"opening has no cargo "+str(mask))
+			check(f.play(cards.find("1_01")) and f.s.bank==4 and f.s.block==6,"稳舵压舱 "+str(mask))
+		check(f.s.energy>=1 and not f.s.art_used,"起手消耗了额外资源 "+str(mask))
 	check(total==252,"opening coverage")
 	var f=rig(1,1,0,11)
 	f.s.hand=["1_00","1_01","1_03"]
-	check(f.play(0) and f.play(0) and f.s.cargo==4 and f.s.block==6,"anchor to helm")
+	check(f.play(0) and f.play(0) and f.s.cargo==2 and f.s.block==6,"先锚后舵")
 	var shot=f.s.foe_hp
-	check(f.play(0) and shot-f.s.foe_hp==8 and f.s.cargo==4,"ram must keep ballast")
-	check(f.ability(1) and shot-f.s.foe_hp==14 and f.s.cargo==0,"cannon after ram")
+	check(f.play(0) and shot-f.s.foe_hp==11 and f.s.cargo==2 and f.s.block==3,"撞角应花盾，不花舱")
+	var cannon=rig(1,1,0,11)
+	cannon.s.hand=["1_00","1_01","1_02"]
+	cannon.play(0)
+	cannon.play(0)
+	shot=cannon.s.foe_hp
+	check(cannon.play(0) and cannon.s.art_count==1 and shot-cannon.s.foe_hp==12 and cannon.s.cargo==0,"值夜卸舱再合印")
 	var advanced=rig(1,1,0,11)
 	advanced.s.hand=["1_01+","1_01+"]
-	check(advanced.play(0) and advanced.play(0) and advanced.s.cargo==4,"helm upgrade still needs a blade")
+	check(advanced.play(0) and advanced.play(0) and advanced.s.cargo==0 and advanced.s.bank==8,"剩盾还没结算")
+	advanced.s.block=3
+	preload("res://scripts/courier_rhythm.gd").settle_cargo(advanced.s)
+	check(advanced.s.cargo==3 and advanced.s.block==0,"压舱不能多于实际余盾")
 
 func test_faces():
 	var longest=0
@@ -105,7 +125,7 @@ func test_faces():
 			var two=book.card(key+"+")
 			var diff=Bulletin.changes(one,two)
 			var shape=func(op):return [op[0],op[2]]
-			check(one.fx.map(shape)!=two.fx.map(shape),"numeric upgrade "+key)
+			check(one.cost>two.cost or one.fx.map(shape)!=two.fx.map(shape),"numeric upgrade "+key)
 			check(one.name+"+"==two.name and one.rank==two.rank and one.kind==two.kind and not diff.is_empty(),"identity or changes "+key)
 			for card in [one,two]:
 				longest=maxi(longest,card.text.length())
@@ -157,7 +177,7 @@ func test_contact():
 
 func second(enemy:int):
 	var f=rig(0,1,Roster.base(enemy)-11,enemy)
-	f.s.foe_hp=floori(f.s.foe_max*.49)
+	f.s.foe_hp=f.Life.reserve(f.s)
 	f.s.block=170
 	f.end_turn()
 	f.s.hand=["0_00","0_01","0_02","0_01","0_00"]
@@ -176,11 +196,11 @@ func test_keepers():
 				f.play(1)
 				check(f.s.foe_block==start+Response.WAX,"late shield not applied")
 				f.play(0)
-				check(f.s.foe_block==start+Response.WAX-6,"double shield")
+				check(f.s.foe_block==start+Response.WAX-5,"double shield")
 				f=second(id)
 				start=f.s.foe_block
 				f.play(0)
-				check(f.s.foe_block==maxi(0,start-6),"blade did not beat claw")
+				check(f.s.foe_block==maxi(0,start-5),"blade did not beat claw")
 			12:
 				f.s.plan=[5,3,0,"flap"]
 				check(f.view().hits==4,"extra sweep absent")
@@ -207,6 +227,7 @@ func test_keepers():
 			15:
 				f.s.hand=["0_01"]
 				f.s.stars=2
+				f.s.foe_hp-=12
 				check(Response.recover(f.s)==12,"ebb amount")
 				f.s.hand.append("0_00")
 				check(Response.recover(f.s)==0,"two cards should stop ebb")

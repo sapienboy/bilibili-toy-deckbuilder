@@ -2,12 +2,11 @@ extends "res://tests/interaction_review.gd"
 ## 换轮的时钟用秒。单击 .260，三连 .260/.325/.390，三只各一下 .260/.350/.440。
 ## 普通单击最迟 .380 能选牌，群敌 .580。末击偏晚时只给整手发牌留至少 .076 秒。
 ## 验收下限前 1 毫秒和下限后 1 毫秒的真实点按。低动效不排发牌，不额外等候。
-## 首战和换幕使用真实航程。其余指定敌人与阵型，十张样本只给下一轮加抽五张。
+## 首战走平潮 17。换幕在实战规则下定位到两条血线，用测试血量隔离落点，不计入过关。
 ## 旧战况示例沿用命中测试的种子 5，先出一张防牌。破盾后 .036 秒才受击。
-## 普通换幕 .490 开场。截击 .500 落回旧身，.545 才开幕，两者都在 1.530 结束。
+## 直接打空与反伤打空分别检查，反伤必须在旧形态落地，倒地演出结束再交接。
 ## godot --path game --audio-driver Dummy --script res://tests/turn_handoff_review.gd -- <目录>
-const Route=preload("res://tests/seal_stage_route.gd")
-const Pilot=preload("res://tests/voyage_pilot.gd")
+const Life=preload("res://scripts/boss_life.gd")
 const Formation=preload("res://scripts/formation.gd")
 const Slots=preload("res://scripts/save_slots.gd")
 
@@ -28,7 +27,6 @@ class Fan extends "res://scripts/hand_motion.gd":
 		seats.append(slot.duplicate())
 
 var fan:Fan
-var origin={}
 var mark=0.
 
 func before(now:float,label:String=""):
@@ -57,7 +55,7 @@ func init_board():
 func arrange(enemy:int,group:bool=false,many:bool=false,motion:bool=true,legacy:bool=false):
 	init_board()
 	p._motion=motion
-	p.v.start(0,1,1)
+	p.v.start(0,1,17)
 	move(Vector2(1,1))
 	for i in 3:
 		var opt=p.v.info().options.front()
@@ -193,34 +191,51 @@ func quiet():
 
 func curtain(early:bool,counter:bool):
 	init_board()
-	if not p.v.load_data(origin.voyage):
-		check(false,"旧邮局航程不能读取")
-		return
-	move(Vector2(1,1))
+	p.crew=1
+	p.difficulty=5
+	p.v.start(1,5,651)
+	var d=p.v.d
+	d.history=[1,2,5]
+	d.chapter=3
+	d.map_id=5
+	d.keepers=[11,12,13,14,15,16]
+	d.letters=["守灯","放海","归岸"]
+	d.upgrades=3
+	d.light=true
+	d.seen_events=[16]
+	d.talent=0
+	d.awakening=1
+	p.v._fourth()
+	move(Vector2.ONE)
 	for opt in [["voy_last_path",1],["voy_last_rest",0],["voy_last_knock",0]]:
 		check(p.v.act(opt[0],opt[1]),"进门操作不符")
-	var d=p.v.d
-	p.difficulty=d.difficulty
 	p.fight.start(d,d.page.enemy,false,d.page.battle_seed)
-	var pilot=Pilot.new(0,"","plan")
-	pilot.embark(d)
-	var round_no=9 if counter else 6
+	var s=p.fight.s
 	var first=2 if counter else 1
-	var reveal=.545 if counter else .490
-	for j in round_no:
-		# 第九轮截击反弹 5，将 229 压到 224。第六轮直接跨线，不留截击。
-		var inputs=Route.MOVES[j]
-		for cmd in inputs:check(pilot.apply(p.fight,p.fight.view(),cmd),"不能复演第 "+str(j+1)+" 轮")
-		if j<round_no-1:check(p.fight.end_turn(),"未能收手")
-	check(p.fight.view().phase_warning!=counter and p.fight.s.foe_hp==(229 if counter else 343),"未抵达相应换幕线")
+	if counter:
+		s.foe_hp=Life.reserve(s)
+		check(p.fight.end_turn() and s.phase==2,"第二幕开场")
+	var round_no=s.turn
+	s.resource=5 if counter else 0
+	s.foe_block=0
+	s.foe_hp=Life.reserve(s)+5
+	s.block=100 if counter else 0
+	var cap=Life.readout(s).cap
+	if not counter:
+		s.hand[0]="1_00"
+		check(p.fight.play(0) and Life.down(s),"先打空这一管")
+	p.fight._previews.clear()
+	var hp=s.hp
+	var reveal=1.25 if counter else .49
+	check(p.fight.view().phase_warning!=counter,"交接前时点")
 	p.board=preload("res://scripts/battle_view.gd").new()
 	p.board.sheets=fan
 	await frame("",.6)
 	poised(("early_skip" if early else "curtain") if counter else "ordinary_curtain")
 	var settled=p.fight.save_data()
-	check(settled.phase==first+1 and settled.hp==68,"换幕未真实结算")
+	check(settled.phase==first+1 and settled.hp==hp,"换幕未真实结算")
 	var stage=p.board._curtain
-	check(absf(stage._starts-mark-reveal)<.00001 and absf(stage._ends-mark-1.53)<.00001,"反击影响了无反击场次或延长了换幕")
+	check(absf(stage._starts-mark-reveal)<.00001 and absf(stage._ends-mark-reveal-1.04)<.00001,"旧形态未完整倒地或换幕时长不符")
 	check(settled.last_attack.reflected==(5 if counter else 0),"两种收手的反击样本不符")
 	await before(.110)
 	if early:key(KEY_1)
@@ -232,16 +247,20 @@ func curtain(early:bool,counter:bool):
 	check(p.board._actor_pose.target.phase==first,"换幕前把模型换成下一幕")
 	check(guard_visible(0),"下一幕的起手盾抢在旧幕显示")
 	var following="落款" if counter else "涂日"
-	check(p.words.has("涂日" if counter else "压印") and p.words.has("下轮换幕")!=counter and not p.words.has(following),"当前动作还在收势，题签已跳到下一幕")
+	var old_visible="涂日  2/3" if counter else "下轮起身"
+	check(p.words.has(old_visible) and (following+"  ") not in "".join(p.words),"当前动作还在收势，题签已跳到下一幕")
 	if counter:
+		check(p.words.has("28×2") and not p.words.has("22"),"下一击尚未到，预告已经换了")
 		await before(.497)
-		check(counter_figures()==0 and not p.words.has("-5") and p.words.has("229 / 480"),"跳幕提前扣除了反击血量")
+		check(counter_figures()==0 and not p.words.has("-5") and p.words.has("5 / %d"%cap),"跳幕提前扣除了反击血量")
 		await before(.510,spot+"_hit")
 		concealed(round_no)
-		check(stage.prior_form(p.t) and counter_figures()==1 and p.words.has("224 / 480"),"旧形态未接到实际反击")
+		check(stage.prior_form(p.t) and counter_figures()==1 and p.words.has("0 / %d"%cap),"旧形态未接到实际反击")
 		await before(.530,spot+"_recoil")
 		check(p.words.has("反击") and not p.words.has("反击 5") and p.board._actor_pose.target.phase==first,"反击过早收势或重复报数")
 		check(p.texts.filter(func(a):return a[0].begins_with("-") and a[1].get_center().x<800. and a[1].position.y<580).is_empty() and counter_figures()==1 and not p.words.has("-5") and guard_visible(0),"全挡时误报失血、反击重复或混入起手盾")
+		await before(reveal-.019)
+		check(p.words.has("倒地") and p.words.has("0 / %d"%cap) and guard_visible(0),"倒地未完就出现下一管的护盾")
 	await before(reveal+.014,spot+"_after")
 	check(p.board._curtain.active(p.t)!=early,"跳幕请求没有遵照这次输入")
 	if not early:
@@ -249,16 +268,12 @@ func curtain(early:bool,counter:bool):
 		await frame("",.022)
 	check(p.selected<0 and p.fight.s==settled,"跳幕键误出牌或重算")
 	check(p.board._actor_pose.target.phase==first+1 and p.words.has("第 %d 回合"%(round_no+1)) and fan._starts.is_empty(),"揭幕未带回正确的新手牌")
-	check(p.words.has(following) and p.words.has("第三幕" if counter else "第二幕"),"揭幕后的招式和阶段不符")
+	check(p.words.has("%s  %d/3"%[following,first+1]),"揭幕后的招式和阶段不符")
 	check(guard_visible(28 if counter else 26),"揭幕后少了起手盾")
 	key(KEY_1)
 	check(p.selected==0 and p.fight.s==settled,"揭幕后无法立刻选牌")
 
 func _cases():
-	origin=Route.opening()
-	if origin.is_empty():
-		check(false,"两次航程未能复演")
-		return
 	for dim in [Vector2i(1920,1080),Vector2i(2560,1440)]:
 		prefix=str(dim.y)
 		vp.size=dim

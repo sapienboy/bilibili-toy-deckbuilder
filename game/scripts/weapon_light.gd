@@ -16,6 +16,7 @@ const CHARCOAL=Color("132339")
 const BASE=[FIRE,JADE,VIOLET,HONEY]
 const ATTACK=["blade","wave","brush","ink","wind","pulse","counter","dot","breath"]
 
+const Pair=preload("res://scripts/pair_light.gd")
 const Entry=preload("res://scripts/arrival_light.gd")
 const Visitor=preload("res://scripts/visitor_light.gd")
 const Hazard=preload("res://scripts/hazard_motion.gd")
@@ -41,6 +42,7 @@ func paint(p,camera:Camera3D,area:Rect2,tracks:Array,opening:Dictionary={}):
 		if cast:Hazard.paint(self,a)
 		elif a.enemy_side and a.enemy==112 and a.style in ATTACK:
 			preload("res://scripts/day_seal_ink.gd").paint(self,a)
+		elif a.style in ["crossfire","backstitch"]:Pair.paint(self,a)
 		elif not gesture.is_empty():Visitor.paint(self,a,gesture)
 		elif a.style in ATTACK:
 			if a.impact<.21:

@@ -42,7 +42,7 @@ const PATROLS=[
 const LIEGES=[
 	[140,[[12,1,0,"claw"],[23,1,7,"hymn"],[6,2,0,"claw"]],[[27,1,9,"hymn"],[17,1,0,"claw"],[28,1,8,"hymn"]]],
 	[145,[[6,2,0,"claw"],[21,1,4,"hush"],[14,1,0,"guard"]],[[24,1,4,"hush"],[6,3,0,"claw"],[24,1,6,"hush"]]],
-	[132,[[4,3,0,"flap"],[20,1,3,"sunwing"],[14,1,0,"dive"]],[[25,1,0,"sunwing"],[8,2,0,"flap"],[24,1,4,"sunwing"]]],
+	[132,[[4,3,0,"flap"],[20,1,3,"sunwing"],[17,1,0,"dive"]],[[25,1,0,"sunwing"],[10,2,0,"flap"],[24,1,4,"sunwing"]]],
 	[135,[[11,1,0,"dive"],[22,1,0,"shear"],[5,3,0,"flap"]],[[24,1,0,"shear"],[5,3,5,"flap"],[25,1,0,"shear"]]],
 	[170,[[11,1,0,"twins"],[12,1,4,"twins"],[14,1,0,"twins"]],[[14,1,4,"twins"],[16,1,0,"twins"],[13,1,0,"twins"]]],
 	[175,[[10,1,0,"stitch"],[11,1,6,"stitch"],[13,1,0,"stitch"]],[[13,1,0,"stitch"],[15,1,4,"stitch"],[14,1,0,"stitch"]]],
@@ -526,7 +526,6 @@ static func counter_text(s:Dictionary)->String:
 	if s.enemy==5 and tag=="buff":return "蓄势时可破盾，阻止敌人永久加攻。"
 	if s.enemy==2 and tag=="sword":return "打出1张刃牌可抵消额外2攻。" if s.suits[0]==0 else "已出刃牌，抵消额外2攻。"
 	if s.enemy==4 and tag=="buff":return "单张牌达到2费可打断磨刃，否则敌攻永久+1。"
-	if s.enemy==9 and tag=="smash":return "捶打时出一张潮牌可减5攻。"
 	if s.enemy==10 and tag=="guard":return "本轮击破轮甲，否则敌攻永久+1。"
 	return ""
 

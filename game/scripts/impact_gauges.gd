@@ -71,13 +71,21 @@ static func prepare(e:Dictionary,old:Dictionary,new:Dictionary,contacts:Array):
 		# A reflection may hit the same target as ink or the new turn's
 		# delayed strike. Those land at three different instants.
 		if e.ink>0:_add(e.gauges,e.ink_target,.07,Vector2i(-e.ink,0))
+		var pair=e.get("pair",{})
+		var ally=Vector2i.ZERO
+		if not pair.is_empty():
+			ally=Vector2i(pair.heal-pair.loss,-pair.shield)
+			_add(e.gauges,pair.slot,Score.INTERCEPT,ally)
 		for change in e.changes:
 			var diff=Vector2i(change.hp,change.shield)
 			var beat=change.beat
 			if change.i==e.ink_target and e.ink>0 and not change.get("deferred",false):
 				diff.x+=e.ink
 				if diff.x<0:beat=Score.REFLECT
-			if diff.x==0 and diff.y!=0:beat=settle
+			if not pair.is_empty() and not change.get("deferred",false):
+				if change.i==pair.slot:diff-=ally
+				if diff.x<0:beat=Score.reply_beat(change.i,true)
+			if diff.x==0 and diff.y!=0:beat=maxf(settle,Score.INTERCEPT) if not pair.is_empty() else settle
 			_add(e.gauges,change.i,beat,diff)
 	if count==0:
 		var arrival=e.foe_time
@@ -88,6 +96,15 @@ static func prepare(e:Dictionary,old:Dictionary,new:Dictionary,contacts:Array):
 			_balance(e.gauges,i,e.foe_time,Vector2i(after[i].hp-before[i].hp,after[i].block-before[i].block))
 	for slot in e.gauges:
 		e.gauges[slot].sort_custom(func(a,b):return a.at<b.at)
+
+	if ending and not e.get("pair",{}).is_empty():
+		e.audio_cues.falls={}
+		for change in e.changes:
+			if not change.down:continue
+			var landing=change.beat
+			for step in e.gauges.get(change.i,[]):
+				if step.delta.x<0:landing=maxf(landing,step.at)
+			e.audio_cues.falls[change.i]=landing
 
 	# 多段攻击中，护甲、部件和本体可能分属三个落点。让部件的碎片和
 	# 声音都等最后一次真实扣血，整组攻击的第一拍不一定会将它打碎。

@@ -404,6 +404,78 @@ func first_battles(h:int):
 		var offered=card_ids(v,1)
 		check(offered.any(func(id):return b.card(id).rank==i+1),"首战缺品级 "+str([serial,i+1]))
 
+# 真实首站，选第一件信物和第一个普通战，只在结算时注入胜利。
+func _first_offer(h:int,serial:int):
+	var v=Voyage.new()
+	v.start(h,1,serial)
+	act(v,"region",v.info().options[0].arg)
+	act(v,"relic",v.info().options[0].arg)
+	act(v,"node",v.info().options.filter(func(o):return o.kind=="fight")[0].arg)
+	settle(v)
+	return v
+
+func _refresh_snapshot(v):
+	var original=restore(v).save_data()
+	var old=original.duplicate(true)
+	for page in [old.page,old.previous.get("page",{})]:
+		for o in page.get("options",[]):
+			if not o.has("card"):continue
+			o.desc="旧说明"
+			if not o.get("sold",false):o.label="旧牌名"
+	var loaded=Voyage.new()
+	check(loaded.load_data(old) and loaded.d==original,"重读牌面不应改变书签、售价、售罄、服务和返回页")
+
+func _offer_variety():
+	focus="选牌同档对照"
+	# 0.8.1 三张都等到轮末。换掉一张，另两张、品级、后续随机数不动。
+	var v=_first_offer(2,21)
+	var ids=card_ids(v,1)
+	check(ids.slice(0,2)==["2_06","2_30"] and b.card(ids[2]).rank==1 and
+		not b.card(ids[2]).fx.any(func(e):return e[2]=="left"),"三张都要留手")
+	check(v.d.rng==424292127 and v.d.seen==ids,"多掷了一次签或把未亮的牌记作已见")
+	# 已经打开的旧选牌页不许再换，只更新牌面。
+	var old=b.card("2_22")
+	v.d.page.options[2].merge({"card":old.id,"label":old.name,"desc":old.text},true)
+	v.d.seen[2]=old.id
+	_refresh_snapshot(v)
+	v=_first_offer(1,45)
+	check(card_ids(v,1)==["1_07","1_40","1_46"],"同为保留护盾，潮与星仍是两种选择")
+	# 钟伯 2029 第八站，同为刃，花舱、装舱、看舱不花各有用途。
+	var group=["1_18","1_06","1_09"]
+	var peers=v._card_pool(1,group)
+	Voyage.Offers.refine(b,group,{0:peers,1:peers,2:peers},2029)
+	check(group==["1_18","1_06","1_09"],"三张同色被误判为同一种选择")
+	v=_first_offer(1,152)
+	check(card_ids(v,1)==["1_17","1_23","1_07"] and v.scout_cards(2),"无法复现换牌")
+	ids=card_ids(v,1)
+	check(ids.slice(0,2)==["1_17","1_23"] and not b.card(ids[2]).fx.any(func(e):return e[2]=="under_fire")
+		and v.d.rng==1638078968,"换牌后全等连击、换错位置或消耗额外随机数")
+	v=chart(2)
+	v.d.unlocks.seas=[0,1,2,3,4,5]
+	v.d.rng=2029+104729*163
+	v._card_page(3)
+	ids=card_ids(v,3,true)
+	check(ids.slice(1)==["2_43","2_45"] and ids[0]!="2_07" and b.card(ids[0]).rank==1 and
+		v.d.rng==192183940 and v.d.seen==ids,"升级版护盾加抽留手牌重复，或保底、已见、随机数改变")
+	# 没有合适替代时，不能硬改花色、降品级、越过未解锁边界。
+	var only=["2_06","2_30","2_22"]
+	Voyage.Offers.refine(b,only,{2:["2_22","2_04"]},3)
+	check(only==["2_06","2_30","2_22"],"可用候选全要留手，仍强制换牌")
+	v=chart(1)
+	v.d.gold=500
+	berth(v,"shop")
+	_refresh_snapshot(v)
+	act(v,"buy",0)
+	_refresh_snapshot(v)
+	act(v,"buy",2)
+	_refresh_snapshot(v)
+	v=chart(2)
+	berth(v,"camp")
+	for option in [1,2]:
+		act(v,"camp",option)
+		_refresh_snapshot(v)
+		act(v,"cancel")
+
 func _same_chapter_inputs(h:int):
 	# This is a sampler, not a save. Keep the same hero, sea, incoming
 	# random state and eligibility; vary only the chapter number. Compare
@@ -599,6 +671,7 @@ func _init():
 	all_keepers()
 	source_binding()
 	fourth_boundary()
+	_offer_variety()
 	for hero in 4:
 		first_battles(hero)
 		_same_chapter_inputs(hero)

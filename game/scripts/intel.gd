@@ -212,7 +212,9 @@ func _intent_spaces(p,cells:Array)->Array:
 	var gaps=[field]
 	# Keep maximal strips in both directions. A gauge above and a target to
 	# the right should still leave a single usable rectangle below the gauge.
-	for hit in p.hits:
+	var link=p.board._aim.link_area
+	var blocks=p.hits if not link.has_area() else p.hits+[[link]]
+	for hit in blocks:
 		var avoid=hit[0].grow(6.)
 		if not field.intersects(avoid):continue
 		var open=[]
@@ -348,10 +350,12 @@ func paint(p,s):
 	if total!=_latest:
 		_latest=total
 		_since=p.t
+	var transition=not p.board._handoff.is_empty()
+	if transition:s=p.board._handoff.prior
 	var cells=_strip(p,s)
 	var rows=Signs.collect(s,p.book)
 	signs.paint(p,s,rows)
-	if p.lifting or p.relics.peek(p,s,cells):return
+	if transition or p.lifting or p.relics.peek(p,s,cells):return
 	var peek=_peek(p)
 	if peek.is_empty() and not pinned.is_empty():peek=[pinned,pin_slot]
 	if peek.is_empty():return

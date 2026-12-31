@@ -59,6 +59,9 @@ func motes(p,frame:Dictionary,lane:int):
 		var flow=Vector2(side*(.32+.14*cos(phi))*v,-.32*v+.19*v*v+.024*sin(5.*v+phi))
 		var at=r.get_center()+(origin+flow)*r.size.y
 		var blade=Vector2.from_angle(phi+v*3.8)*r.size.y*(.009+.002*(i%4))*sin(PI*v)
+		# A nearly invisible fleck can collapse to one point in canvas
+		# coordinates. Do not ask the renderer to triangulate that point.
+		if blade.length_squared()<.25:continue
 		var ink=Color("ffe4ac") if i%3 else Color("e29f55")
 		ink.a=.93*sin(PI*v)
 		p.draw_colored_polygon(PackedVector2Array([at-blade,at+.52*blade.orthogonal(),at+blade,at-.34*blade.orthogonal()]),ink)

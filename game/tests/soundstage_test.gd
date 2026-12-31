@@ -279,27 +279,27 @@ func _elapsed(milliseconds:int):
 	while Time.get_ticks_msec()<deadline:await process_frame
 
 # 固定首领、角色与手位。字母为当前手牌，点为结束回合，0<> 指向三个部位。
-# 由 courier_reader 取样，回放只依赖当前规则，任一手不合法即报错。
+# 由 courier_reader 取样，末战另从固定手牌逐轮换序找解。只走合法出牌，录音用战局不计入航程成绩。
 const TAKES={
 	11:[3,"<adadbb.aabdca.ade."],
 	100:[0,"bcaddee.a."],
 	101:[1,"aacba.c.cab."],
 	12:[0,">acabb.d."],
 	102:[2,"dcaab.ac.ebe."],
-	103:[3,"ccacbaada.dba."],
+	103:[3,"ccacbaada.dbca."],
 	13:[1,"<edbc.efacaa.bbaced.ab."],
 	104:[0,"bc.ab."],
 	105:[1,"dabac.deab.da."],
-	14:[2,"<eg.deac.adb.aae."],
-	106:[2,"dbdbc.bbdcf.cc."],
+	14:[2,"<acdbdaba.bbcab.a."],
+	106:[2,"dacaaba.ebc."],
 	107:[3,"dbba.aaceccbacb.bcdaaaba.d."],
 	15:[3,">ab.abbdddbba.aabeada.ecaecbabaa.cacaba.cddcbaa.a."],
-	108:[0,"bcbfe.cab.adcbe.bba.d."],
-	109:[2,"bfabebc.dac.eba.agaccacb.d."],
-	16:[0,">bafa.dbccb.ecf.dcca."],
-	110:[2,"eab.bbeddaa.baa.baca.b."],
+	108:[0,"babaed.cec.acbfa.dab."],
+	109:[2,"ddabedd.dbca.caabc.a."],
+	16:[0,">bafa.dbccb.ecf.dccac."],
+	110:[2,"eaba.bbaecaab.acbc.cdc."],
 	111:[3,"cdbbbba.ccaaaaa.edcaca.ccdacbb.bddcb.bebbabaa."],
-	112:[2,"abdea.bdbbaa.dcbba.c.ddaead.cbcaa.acbcd.dca.e.eeedc.bae.cbae.aabded.c"],
+	112:[2,"abdea.bdbbaa.dcbba.c.cdf.aabbce.dagebc.dcc.edcfad.ebacee.acdddc.cagbcg.cdecad.aaabcc"],
 }
 
 func _stroke(key:String)->bool:

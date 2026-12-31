@@ -4,16 +4,18 @@ extends RefCounted
 const Rhythm=preload("res://scripts/courier_rhythm.gd")
 const Links=preload("res://scripts/card_links.gd")
 const SCALE=[
-	"alt","flock","wing","dives","red","spend","sword","fletch","stitch","quill","borrow","recall","reel",
-	"batter","bash","slam","ram","shell","thorn","briar","rage","store","stow","boiler","pump","haul",
+	"alt","flock","wing","dives","red","spend","sword","fletch","glide","stitch","quill","borrow","recall","reel",
+	"batter","bash","slam","ram","shell","thorn","briar","rage","store","stow","boiler","pump","refit","haul",
 	"unload","skewer","surge","launch","raft","peel","dream","lit","burn","dye","echo_left","echo_right",
 	"pages","read_pages","page_ink","held_free","sink","price","change","market_hit","market_guard",
 	"ante","stake","deal","free","run","bag","full","raise","roll","swipe","pocket","swap"]
 const DRAW=["draw","page_draw","blade_draw","cheap_draw","deal","haul"]
-const STRIKE=["a","hit","multi","pierce","rain","flash","fletch","flock","spend","red","sword","batter",
+const STRIKE=["a","hit","multi","pierce","breach","rain","flash","fletch","glide","flock","spend","red","sword","batter",
 	"bash","slam","ram","thorn","briar","rage","skewer","surge","launch","raft","lit","burn","ante",
 	"held_free","market_hit","swipe","free","run","full"]
 const NEED={
+	"feathered":"需要1羽","blade_chain":"先打出一张刃牌","following":"先打出一张牌",
+	"shallow":"舱要少于4","heavyhold":"需要8舱",
 	"edge":"上张须是刃牌","sea":"上张须是潮牌","sky":"上张须是星牌","other":"先出另一种花色",
 	"used":"本轮还没合印","anchored":"本轮还没合印","cross":"本轮还没合印","returned":"本轮还没收回刃牌",
 	"before_art":"本轮已经合印","follow":"本轮还没追斩","winged":"需要2羽","no_feather":"还有羽",
@@ -23,9 +25,10 @@ const NEED={
 	"spiked":"需要3棘","reading":"还需一张留手牌","two_pages":"还需两张留手牌","on_credit":"还没存下下轮效果",
 	"top_free":"明牌须为零费","top_paid":"明牌须为付费牌","no_show":"牌顶已经亮出","shown":"还没亮出牌顶",
 	"on_tail":"上张须为零费牌","freeplay":"本轮没出过零费牌","first":"本轮已出过牌","early":"已过本轮前两张",
-	"late":"要先打出2张牌","tiny":"打出后最多剩2张","vacant":"打出后最多剩1张","bigrack":"抽完后要有4张手牌"
+	"late":"要先打出2张牌","tiny":"打出后最多剩2张","vacant":"打出后最多剩1张","bigrack":"手中还需有4张牌"
 }
 const SHORT={
+	"glide":"需要1羽，或先收回刃牌",
 	"borrow":"没有可收回的刃牌","recall":"上张须是能收回的刃牌","reel":"本轮没有可收回的刃牌",
 	"alt":"先出另一种花色","fletch":"需要1羽","stitch":"需要2羽","quill":"需要1羽和破绽",
 	"spend":"没有可用的锋","red":"需要锋","sword":"本轮还没出过刃牌","wing":"需要羽","dives":"需要羽","flock":"没有可用的羽",
@@ -59,10 +62,11 @@ func prepare(f):
 func _measure(f,op:String)->Array:
 	var s=f.s
 	if op in STRIKE:
-		if op in ["flash","fletch"]:return [s.flashes]
+		if op in ["flash","fletch","glide"]:return [s.flashes]
 		return [f._losses.size()]
 	if op in DRAW:return [s.hand.size()]
 	match op:
+		"refit":return [s.cargo,s.block]
 		"b","wing","pump","unload","shell","dream","market_guard","raise","change","bag","pages","read_pages","peel":return [s.block]
 		"echo_left","echo_right":return [s.block,s.energy,s.hand.size(),f._losses.size()]
 		"returnhand":return [s.returning.size()]
@@ -151,7 +155,7 @@ func after(f,card:Dictionary,i:int):
 	if _price>0:
 		var unit={"lit":"墨","burn":"墨","spend":"锋","rage":"棘","flock":"羽","ante":"筹","batter":"点护盾","ram":"点护盾","launch":"舱"}
 		cost="消耗%d%s，"%[_price,unit[op]]
-	if op in STRIKE and op not in ["flash","fletch"]:
+	if op in STRIKE and op not in ["flash","fletch","glide"]:
 		var extra=0
 		for j in range(_start_hit,f._losses.size()):extra+=f._losses[j][1]
 		phrase=cost+("再造成%d点伤害" if i>0 else "造成%d点伤害")%extra
@@ -159,6 +163,10 @@ func after(f,card:Dictionary,i:int):
 		phrase=("花1筹，" if op=="deal" else "")+"抽%d张牌"%(now[0]-_before[0])
 	elif op=="fuel":phrase="获得%d%s"%[fx[1],["锋","棘","墨","铃"][s.hero]]
 	elif op=="quill":phrase="花1羽，延长破绽%d轮"%fx[1]
+	elif op=="glide":
+		phrase=("不花羽，追斩%d次" if s.get("returned_blade",false) else "花1羽，追斩%d次")%(now[0]-_before[0])
+	elif op=="refit":
+		phrase="花4舱，再获得%d点护盾"%(now[1]-_before[1]) if now[0]<_before[0] else "装入2舱"
 	elif op=="stitch":phrase="花2羽，恢复%d点能量"%fx[1]
 	elif op=="pump":phrase="花4舱，获得%d点护盾"%(now[0]-_before[0])
 	elif op=="stake":phrase="花2筹，响铃%d次"%fx[1]
