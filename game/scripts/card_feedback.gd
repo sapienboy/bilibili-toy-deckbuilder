@@ -20,9 +20,9 @@ const NEED={
 	"used":"本轮还没合印","anchored":"本轮还没合印","cross":"本轮还没合印","returned":"本轮还没收回刃牌",
 	"before_art":"本轮已经合印","follow":"本轮还没追斩","winged":"需要2羽","no_feather":"还有羽",
 	"att":"主敌没有进攻","idle":"主敌正在进攻","under_fire":"主敌这招不是连击","crack":"敌方还没有破绽",
-	"foil":"目标没有护盾","bare":"身上还有护盾","safe":"自己还没有护盾","unbroken":"上轮须未失血",
+	"foil":"目标没有护盾","bare":"身上还有护盾","safe":"自己还没有护盾","unbroken":"上轮失去了生命",
 	"full_guard":"上轮须挡住全部攻击","at_anchor":"本轮还没打出压舱牌","loaded":"需要4舱","emptyhold":"舱还没空",
-	"spiked":"需要3棘","reading":"还需一张留手牌","two_pages":"还需两张留手牌","on_credit":"还没存下下轮效果",
+	"spiked":"需要3棘","reading":"还需一张留手牌","two_pages":"手中须另有2张留手牌","on_credit":"还没存下下轮效果",
 	"top_free":"明牌须为零费","top_paid":"明牌须为付费牌","no_show":"牌顶已经亮出","shown":"还没亮出牌顶",
 	"on_tail":"上张须为零费牌","freeplay":"本轮没出过零费牌","first":"本轮已出过牌","early":"已过本轮前两张",
 	"late":"要先打出2张牌","tiny":"打出后最多剩2张","vacant":"打出后最多剩1张","bigrack":"手中还需有4张牌"
@@ -43,6 +43,9 @@ const SHORT={
 	"full":"没有剩余手牌","bag":"没有剩余手牌","swap":"手牌和牌顶都要有牌","roll":"没有能置顶的手牌"
 }
 var rows=[]
+# A single operation may print two alternatives. The preview records which
+# one actually resolved, even when earlier effects changed the resource.
+var branches={}
 var reason=""
 var missing=""
 var automatic=""
@@ -118,6 +121,9 @@ func before(f,fx:Array,allowed:bool,prior:Dictionary,face:Dictionary):
 	if op=="borrow" and Links.last_blade(s)=="":
 		missing="没有可收回的刃牌，改为抽牌"
 		return
+	if op=="deal" and s.chips<1:
+		missing=SHORT.deal
+		return
 	if op=="haul" and s.cargo<2:
 		missing=SHORT[op]
 		return
@@ -141,7 +147,11 @@ func after(f,card:Dictionary,i:int):
 	if _before.is_empty():return
 	var now=_measure(f,op)
 	if now==_before and not _paid or op=="haul" and now[0]-_before[0]<=1:
-		if op in DRAW:missing="手牌已满" if s.hand.size()>=f.book.HAND_LIMIT else "没有可多抽的牌"
+		if op in DRAW:
+			if s.hand.size()>=f.book.HAND_LIMIT:missing="手牌已满"
+			elif op in ["blade_draw","page_draw","cheap_draw"]:
+				missing="抽牌堆里没有"+{"blade_draw":"刃牌","page_draw":"留手牌","cheap_draw":"零费牌"}[op]
+			else:missing="没有可多抽的牌"
 		elif op in STRIKE and f.Life.down(s):missing="锁血，本轮无法追加伤害"
 		elif op=="heal":missing="生命已满"
 		elif op in ["feather","alt"] and s.feather>=6:missing="羽已满"
@@ -150,6 +160,10 @@ func after(f,card:Dictionary,i:int):
 		else:missing=SHORT.get(op,missing)
 		return
 	rows.append(i)
+	# 只标出实际发生的分支，不标必得的抽牌或没付的费用。
+	if op=="refit":branches[i]="guard" if now[0]<_before[0] else "load"
+	elif op=="glide":branches[i]="free" if s.get("returned_blade",false) else "pay"
+	elif op in ["borrow","stow","haul","sink"]:branches[i]=op
 	var phrase=card.clauses[i]
 	var cost=""
 	if _price>0:
@@ -160,19 +174,19 @@ func after(f,card:Dictionary,i:int):
 		for j in range(_start_hit,f._losses.size()):extra+=f._losses[j][1]
 		phrase=cost+("再造成%d点伤害" if i>0 else "造成%d点伤害")%extra
 	elif op in DRAW:
-		phrase=("花1筹，" if op=="deal" else "")+"抽%d张牌"%(now[0]-_before[0])
+		phrase=("消耗1筹，" if op=="deal" else "")+"抽%d张牌"%(now[0]-_before[0])
 	elif op=="fuel":phrase="获得%d%s"%[fx[1],["锋","棘","墨","铃"][s.hero]]
-	elif op=="quill":phrase="花1羽，延长破绽%d轮"%fx[1]
+	elif op=="quill":phrase="消耗1羽，延长破绽%d轮"%fx[1]
 	elif op=="glide":
-		phrase=("不花羽，追斩%d次" if s.get("returned_blade",false) else "花1羽，追斩%d次")%(now[0]-_before[0])
+		phrase=("不花羽，追斩%d次" if s.get("returned_blade",false) else "消耗1羽，追斩%d次")%(now[0]-_before[0])
 	elif op=="refit":
-		phrase="花4舱，再获得%d点护盾"%(now[1]-_before[1]) if now[0]<_before[0] else "装入2舱"
-	elif op=="stitch":phrase="花2羽，恢复%d点能量"%fx[1]
-	elif op=="pump":phrase="花4舱，获得%d点护盾"%(now[0]-_before[0])
-	elif op=="stake":phrase="花2筹，响铃%d次"%fx[1]
+		phrase="消耗4舱，再获得%d点护盾"%(now[1]-_before[1]) if now[0]<_before[0] else "装入2舱"
+	elif op=="stitch":phrase="消耗2羽，恢复%d点能量"%fx[1]
+	elif op=="pump":phrase="消耗4舱，再获得%d点护盾"%(now[0]-_before[0])
+	elif op=="stake":phrase="消耗2筹，响铃%d次"%fx[1]
 	elif op=="returnhand":phrase="下轮收回「"+card.name+"」"
 	elif op in ["wing","pages","read_pages","raise","bag","shell","dream","market_guard","change","unload","peel"]:
-		phrase=("额外获得%d点护盾" if i>0 else "获得%d点护盾")%(now[0]-_before[0])
+		phrase=("额外获得%d点护盾" if "b" in card.tags else "获得%d点护盾")%(now[0]-_before[0])
 	elif op in ["price","pocket","coinbag"]:phrase="获得%d筹"%(now[0]-_before[0])
 	elif op in ["feather","alt"]:phrase="获得%d羽"%(now[0]-_before[0])
 	elif op in ["ballast","store","boiler"]:phrase="装入%d舱"%(now[0]-_before[0])
@@ -198,4 +212,4 @@ func finish(f,old:Dictionary):
 		if ability!="":break
 	var active=not rows.is_empty() or reason!="" or ability!="" or f._seal_result!=""
 	if reason=="" and ability!="":reason="发动「"+ability+"」"
-	return {"ready":active,"active_rows":rows,"benefit":reason,"missing":missing,"extra_power":ability}
+	return {"ready":active,"active_rows":rows,"branches":branches,"benefit":reason,"missing":missing,"extra_power":ability}

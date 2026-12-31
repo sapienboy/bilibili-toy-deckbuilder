@@ -6,9 +6,9 @@ const Atlas=preload("res://scripts/atlas.gd")
 const Route=preload("res://scripts/passage_hud.gd")
 const TRIGGERS=[
 	[["燕返","燕返"],["纯色集戳","三色合印"]],
-	[["战斗开始","回澜炮"],["回澜炮","回澜炮每消耗"]],
+	[["开战时","回澜炮"],["回澜炮","回澜炮每消耗"]],
 	[["拓梦","没有墨"],["拓梦","有墨"]],
-	[["原本零费","战斗开始"],["付费牌","原本零费"]]
+	[["原本的零费牌","开战时"],["付费牌","原本的零费牌"]]
 ]
 
 class ReadingDesk extends Desk:

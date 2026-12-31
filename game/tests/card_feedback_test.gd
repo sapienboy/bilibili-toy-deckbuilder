@@ -246,7 +246,47 @@ func all_conditions():
 	print("Condition cases ",count," × 2 across ",keys.size()," conditions")
 	check(count==214 and keys.size()==45,"incomplete conditional coverage")
 
+func brush(f)->Array:
+	var result=inspect(f)
+	var face=f.hand_card(0)
+	var out=[]
+	var areas=Light.spans(face,result.active_rows,result.branches)
+	check(areas.size()==result.active_rows.size(),"missing branch "+face.id)
+	for pos in areas:
+		out.append(face.text.substr(pos.x,pos.y-pos.x))
+	return out
+
+func branches():
+	var ship=board(1,["1_20+"],{"cargo":3})
+	check(brush(ship)==["不足4舱时，装入2舱"],"empty hold must not light the spend")
+	ship.s.cargo=4
+	ship._previews.clear()
+	check(brush(ship)==["至少有4舱时，消耗4舱再获得8点护盾"],"loaded ship must not light the fallback")
+	var night=board(1,["1_02+"],{"cargo":2,"draw":["1_00","1_01"],"discard":[]})
+	check(brush(night)[0]=="至少有2舱时，再抽1张牌","guaranteed draw lit as a bonus")
+	night.s.draw.pop_back()
+	night._previews.clear()
+	check(0 not in inspect(night).active_rows,"second draw is impossible")
+	var blade=board(0,["0_03+"],{"feather":1})
+	check(brush(blade)==["消耗1羽，追斩1次"],"ordinary chase did not pay its feather")
+	blade.s.returned_blade=true
+	blade._previews.clear()
+	check(brush(blade)==["追斩1次。本轮已收回刃牌则不花羽"],"free chase lit its waived cost")
+	var borrowed=board(0,["0_44+"],{"last":0,"spent":["0_00"],"recent_blade":"0_00"})
+	check(brush(borrowed)==["收回上张刃牌并回1能量"],"borrow lit both actions")
+	check(brush(board(0,["0_44+"])).is_empty(),"no previous blade, highlight should stay off")
+	check(brush(board(1,["1_21+","1_00"]))==["暂存最贵付费牌，每费装3舱"],"cargo lit fallback")
+	check(brush(board(1,["1_21+"])).is_empty(),"no hand to stow")
+	var fish=board(3,["3_00"],{"draw":["3_03","3_01"],"known_top":"3_01"})
+	check(brush(fish)==["有明牌时，先将它沉底"],"do not light the guaranteed reveal")
+	fish.s.draw.pop_front()
+	fish._previews.clear()
+	check(brush(fish).is_empty(),"the last card cannot move to the bottom")
+	var trade=board(3,["3_52"],{"chips":0,"art_count":1,"art_used":true,"three_this_turn":true})
+	check(inspect(trade).missing=="需要1筹","did not distinguish an unpaid cost from an empty deck")
+
 func _init():
+	branches()
 	all_conditions()
 	resources()
 	ambitions()

@@ -3,6 +3,7 @@ extends RefCounted
 const Formation=preload("res://scripts/formation.gd")
 const Marks=preload("res://scripts/encounter_marks.gd")
 const Links=preload("res://scripts/card_links.gd")
+const Weave=preload("res://scripts/weave.gd")
 const SUITS=["刃","潮","星"]
 const CONDITIONS={
 	"feathered":"有羽时",
@@ -22,33 +23,33 @@ const CONDITIONS={
 	"on_credit":"已有下轮效果时",
 	"top_free":"明牌是零费牌时",
 	"top_paid":"明牌是付费牌时",
-	"on_tail":"紧接零费牌时",
+	"on_tail":"上张是零费牌时",
 	"vacant":"剩余手牌不超过1张时"
 }
 const EFFECTS={
-	"glide":"花1羽追斩#次，本轮收回过刃牌则不花羽",
+	"glide":Weave.RULES.fletch+"。本轮已收回刃牌则不花羽",
 	"breach":"穿盾攻击2次，每次#点伤害",
-	"refit":"至少有4舱时，花4舱再获得#点护盾，否则装入2舱",
-	"recall":"若上张是刃牌，将它收回手中",
+	"refit":Weave.RULES.pump+"。不足4舱时，装入2舱",
+	"recall":"上张是刃牌时，将它收回手中",
 	"reel":"收回本轮最近打出的刃牌",
 	"blade_draw":"从抽牌堆抽#张刃牌",
 	"bank":"压舱，轮末将至多#点剩盾转为舱",
-	"haul":"抽1张牌。至少有2舱时，再抽#张",
+	"haul":"抽1张牌。至少有2舱时，再抽#张牌",
 	"unload":"消耗至多2舱，每舱获得#点护盾",
 	"batter":"消耗至多3点护盾，每点追加#点伤害",
 	"skewer":"每2舱追加#点伤害",
 	"briar":"每点棘造成#点穿盾伤害",
 	"pages":"每剩1张留手牌，获得#点护盾",
-	"read_pages":"手中和本轮打过的留手牌，每张给#点护盾",
+	"read_pages":"手中和本轮已打出的留手牌，每张获得#点护盾",
 	"page_ink":"每剩1张留手牌，获得#墨",
 	"page_draw":"从抽牌堆抽#张留手牌",
 	"echo_right":"立即照抄最右的留手效果#次",
 	"stash":"将最贵的手牌置顶",
-	"sink":"将明牌沉底，再亮出牌顶",
+	"sink":"有明牌时，先将它沉底。亮出牌顶",
 	"price":"明牌每有1费，获得#筹",
 	"market_guard":"明牌每有1费，获得#点护盾",
 	"market_hit":"明牌每有1费，追加#点伤害",
-	"change":"花至多2筹，每筹获得#点护盾",
+	"change":"消耗至多2筹，每筹获得#点护盾",
 	"cheap_draw":"从抽牌堆抽#张零费牌",
 	"held_free":"每剩1张零费牌，追加#点伤害",
 
@@ -195,6 +196,10 @@ static func settle_cargo(s:Dictionary):
 # 只说明这一刻能确认的对象和代价，沉底后翻出的牌只能等实打时看。
 # 点梦与合印分两次按当时的生命结算。即便是同一页，第二次也可能已经锁血。
 static func copy_hint(f,page:Dictionary,n:int)->String:
+	if page.code=="fresh":
+		var count=mini(page.amount*n,mini(f.book.HAND_LIMIT-f.s.hand.size(),f.s.draw.size()+f.s.discard.size()))
+		if count<1:return "手牌已满" if f.s.hand.size()>=f.book.HAND_LIMIT else "无牌可抽"
+		return "抽%d张牌"%count
 	if page.code=="wait":
 		if f.Life.down(f.s):return "锁血，本次无伤害"
 		if f.s.target==0 and f.Life.reserve(f.s)>0:
@@ -206,7 +211,7 @@ static func note(f,code:String,n:int,prior:Dictionary)->String:
 	match code:
 		"recall","reel":
 			if prior.sword_slot>=0:return "收回「%s」"%f.book.card(s.spent[prior.sword_slot]).name
-			return "无剑可收"
+			return "本轮没有可收回的刃牌"
 		"bank":return "敌人行动后，剩盾最多转%d舱"%mini(24-s.cargo,n+s.get("bank",0))
 		"haul":
 			var possible=mini(f.book.HAND_LIMIT-s.hand.size(),s.draw.size()+s.discard.size())

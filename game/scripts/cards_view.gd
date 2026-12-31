@@ -50,14 +50,14 @@ var _flag=""
 var _lit_spans=[]
 var _free_card=false
 
-const FIXED_WORDS=["伤害","否则","明牌","获得","从抽"]
+const FIXED_WORDS=["伤害","否则","明牌","获得","从抽","每费"]
 const KEPT_PAIRS=["每有","收回","每点","剩盾","上张","手中","攻击","手里","减少","能量","连出","照抄","消耗","一半","取整","向上","留手","还有","装入","追加","费用","下次","每张","每轮","每次","手牌","剩余","本轮","纯色","响铃","生命","下轮",
 	"打出","回合","额外","起手","护盾","本战","失去","连招","集戳","敌人","破绽","移除",
 	"抽牌","点伤","付费","零费","敌攻","上限","触发","立即","少有","穿盾","相同","牌堆",
-	"下击","首张","扣除","刃牌","潮牌","星牌","首次","合印","追斩","顺爪","燕返","棘甲","洗牌",
+	"点生","点力","首段","不足","每舱","最贵","每剩","最左","最右","下击","首张","扣除","刃牌","潮牌","星牌","首次","合印","追斩","顺爪","燕返","棘甲","洗牌",
 	"拓梦","弃牌","每筹","同色","铃声","本场","本局","开始","至少","至多","多抽","置顶","三色","虚弱","墨潮","未用"]
 
-func _fit_copy(p,raw:String,field:Rect2,fs:float)->Array:
+func _fit_copy(p,raw:String,field:Rect2,fs:float,fixed:bool=false)->Array:
 	# Balance only when whole clauses would force an unnecessarily tiny face.
 	# Keep signs, digits and their unit together; prefer a comma to a verb.
 	var count=raw.length()
@@ -73,11 +73,12 @@ func _fit_copy(p,raw:String,field:Rect2,fs:float)->Array:
 		if n+1==count or ch in punctuation:loss=0
 		elif after in punctuation or ch in "+×-" or after=="×":loss=1000
 		elif ch in keep and after in "0123456789烬棘戳段封伤盾层次轮张点倍筹铃墨锋羽星梦舱能血力颗攻":loss=1000
+		elif ch=="张" and after=="牌" and n>0 and raw[n-1] in keep:loss=1000
 		elif ch in "花抽耗每第" and after in keep:loss=1000
 		elif after=="时" and n+2<count and raw[n+2]=="，":loss=60
 		elif ch+after in FIXED_WORDS:loss=1000
 		elif ch+after in KEPT_PAIRS:loss=46
-		elif ch in "得抽打施回留加有至每或和能第失清烧少":loss=14
+		elif ch in "得抽打施回留加有至每或和能第失清烧少" or ch+after=="点护":loss=14
 		elif after in "则每另并再":loss=1.8
 		splits.append(loss)
 	for span in terms.scan(raw):
@@ -88,11 +89,12 @@ func _fit_copy(p,raw:String,field:Rect2,fs:float)->Array:
 	var result=[[],0]
 	var upper=roundi(fs)
 	for lines in range(1,mini(count,6)+1):
+		if fixed and best>-INF:break
 		var target=total/lines
 		var leading=1.12 if lines>=5 else 1.18
 		var max_size=mini(upper,floori(minf(field.size.x/target,field.size.y/(1.0+leading*(lines-1)))))
-		if max_size<best or max_size<5:continue
-		for size in range(max_size,maxi(4,max_size-5),-1):
+		if max_size<best or max_size<5 or (fixed and max_size<upper):continue
+		for size in range(max_size,max_size-1 if fixed else maxi(4,max_size-5),-1):
 			if size<best:break
 			var limit=field.size.x/size+.002
 			var energy={0:0.0}
@@ -126,6 +128,7 @@ func _fit_copy(p,raw:String,field:Rect2,fs:float)->Array:
 			# larger print would leave room to prefer a clause boundary.
 			var penalty=minf(upper*.23,.87*energy[count]/lines)
 			if upper<=20:penalty=minf(.94 if size<=14 else 1.9,penalty*.56)
+			elif size<=14:penalty=minf(.94,penalty)
 			var value=size-penalty
 			if value>best:
 				var rows=[]
@@ -139,6 +142,51 @@ func _fit_copy(p,raw:String,field:Rect2,fs:float)->Array:
 			if value>size-.95:break
 	return result
 
+# In the workshop and the book, the two editions face each other. Give both
+# columns the same type size and keep a line boundary between effects whenever
+# the paper allows it. Other views (especially the hand) fit independently.
+var _peer=""
+
+func paint_edition(p,id:String,r:Rect2,hovered:bool=false):
+	var other=id.trim_suffix("+") if id.ends_with("+") else id+"+"
+	_peer=p.book.card(other).text
+	paint(p,id,r,false,false,hovered)
+	_peer=""
+
+func _sentence_rows(p,raw:String,field:Rect2,px:int)->Array:
+	var lines=[]
+	for part in raw.split("。",false):
+		var block=_fit_copy(p,part+"。",field,px,true)
+		if block[1]!=px:return []
+		lines.append_array(block[0])
+	# Respect the same leading and bottom inset as an ordinary card.
+	var step=1.12 if lines.size()>=5 else 1.18
+	if (1.+step*(lines.size()-1))*px>field.size.y+.001 or "".join(lines)!=raw:return []
+	return lines
+
+func _paired_copy(p,raw:String,peer:String,field:Rect2,fs:float)->Array:
+	var papers=[_fit_copy(p,raw,field,fs),_fit_copy(p,peer,field,fs)]
+	var cap=mini(papers[0][1],papers[1][1])
+	if cap<5:return papers
+	var size=cap
+	# Spend at most two points for a clean sentence break in the comparison
+	# panels. Compact sheets already at 16 px or less keep their full size.
+	var floor_px=mini(cap,maxi(16,cap-2))
+	for px in range(cap,floor_px-1,-1):
+		var left=_sentence_rows(p,raw,field,px)
+		var right=_sentence_rows(p,peer,field,px)
+		if not left.is_empty() and not right.is_empty():
+			size=px
+			papers=[[left,px],[right,px]]
+			break
+	for i in 2:
+		if papers[i][1]!=size:
+			var body=raw if i==0 else peer
+			papers[i]=_fit_copy(p,body,field,size,true)
+	var taller=maxi(papers[0][0].size(),papers[1][0].size())
+	for side in papers:side.append(taller)
+	return papers
+
 func _ink_line(p,face:Font,origin:Vector2,line:String,px:int,color:Color,marks:Array,offset:int):
 	Light.wash(p,face,origin,line,px,offset,_lit_spans,_flag)
 	terms.record(p,face,origin,line,px,color,marks,offset,_paper_id,_paper_rect)
@@ -150,18 +198,24 @@ func _print_text(p,raw:String,field:Rect2,fs:float)->void:
 	# Width changes smoothly as the fan opens. Quantise down to the next
 	# pair of pixels to avoid reflowing the same card on every subpixel.
 	field.size.x=maxf(4.0,floorf(field.size.x*.5+.001)*2)
-	var key=str(p.get("print_type")==true)+"|"+raw+"|"+str(roundi(field.size.x))+"|"+str(roundi(field.size.y))+"|"+str(roundi(fs))
+	var shape=str(p.get("print_type")==true)+"|"+str(roundi(field.size.x))+"|"+str(roundi(field.size.y))+"|"+str(roundi(fs))+"|"
+	var key=shape+raw+"|"+_peer
 	if not _printed.has(key):
-		var entry=_fit_copy(p,raw,field,fs)
 		if _printed.size()>1800:_printed.clear()
-		_printed[key]=entry
+		if _peer=="":
+			_printed[key]=_fit_copy(p,raw,field,fs)
+		else:
+			var pair=_paired_copy(p,raw,_peer,field,fs)
+			_printed[key]=pair[0]
+			_printed[shape+_peer+"|"+raw]=pair[1]
 	var result=_printed[key]
 	var size=result[1]
 	if size<4:
 		p.wrap(field,raw,fs,INK,1)
 		return
-	var leading=size*(1.12 if result[0].size()>=5 else 1.18)
-	var y=field.get_center().y-leading*result[0].size()*.5
+	var slots=result[2] if result.size()>2 else result[0].size()
+	var leading=size*(1.12 if slots>=5 else 1.18)
+	var y=field.get_center().y-leading*slots*.5
 	# Preserve the printed line breaks. On the 220 × 258 phone stock the
 	# optical margin can carry a full-width punctuation mark at the edge.
 	var line_box=field
@@ -227,7 +281,7 @@ func _imprint(p,r:Rect2,hero:int,kind:String,unit:float)->void:
 	_die(p,mid-Vector2(f*1.18,0),f*.87,kind,dye)
 	p.txt(Rect2(mid-Vector2(f*.5,r.size.y*.46),Vector2(f*2.15,r.size.y*.92)),kind,f,CREAM,1)
 
-func paint_hand(p,id:String,r:Rect2,index:int,selected:bool=false,dimmed:bool=false,hovered:bool=false,flag:String="",active:Array=[]):
+func paint_hand(p,id:String,r:Rect2,index:int,selected:bool=false,dimmed:bool=false,hovered:bool=false,flag:String="",active:Array=[],branches:Dictionary={}):
 	# The index belongs to this physical copy. Never infer the mark from
 	# the name of a card or attach it to the outgoing/discard animation.
 	var state=p.fight.s
@@ -237,7 +291,7 @@ func paint_hand(p,id:String,r:Rect2,index:int,selected:bool=false,dimmed:bool=fa
 	if locked or fire or clasp.get("slot",-1)==index:
 		_marks={"locked":locked,"fire":fire,"clasp":clasp if clasp.get("slot",-1)==index else {}}
 	_flag=flag
-	_lit_spans=Light.spans(p.book.card(id),active) if flag!="" and id!="wet" else []
+	_lit_spans=Light.spans(p.book.card(id),active,branches) if flag!="" and id!="wet" else []
 	_free_card=index in state.get("gratis",[])
 	paint(p,id,r,selected,dimmed,hovered)
 	_free_card=false
@@ -297,7 +351,7 @@ func paint(p, id: String, r: Rect2, selected: bool = false, dimmed: bool = false
 	_stock.apply(p,r,rank,"frame")
 	p.txt(Rect2(x+w*.201,ribbon_top,w*.598,ribbon_h),card.name,30. if small else minf(ribbon_h*.66,w*.128),JADE if id.ends_with("+") else CREAM,1,true)
 	var body_font = minf(w * 0.104, h * (0.095 if compact else 0.08))
-	if card.text.length() < 12:
+	if card.text.length()<12 and _peer.length()<12:
 		body_font = minf(w * 0.12, h * (0.115 if compact else 0.086))
 	if small:
 		_print_text(p,card.text,field.grow_individual(-4,-2,-4,-3),28.)

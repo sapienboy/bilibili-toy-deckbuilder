@@ -117,6 +117,19 @@ func test_before_sailing():
 	check(advanced.s.cargo==3 and advanced.s.block==0,"压舱不能多于实际余盾")
 
 func test_faces():
+	# Each pair is shown on a 122 px comparison strip. Retained actions,
+	# costs, changed timing and bonus clauses are distinct player decisions.
+	var samples={
+		"0_00":[["造成5点伤害","造成7点穿盾伤害"]],
+		"0_32":[["先攻击，再施加破绽","先施加破绽，再攻击"],["造成6点伤害","造成7点伤害"]],
+		"0_34":[["本战移除","可再次抽到"]],
+		"0_48":[["费用 2","费用 1"]],
+		"1_20":[["获得7点护盾","获得8点护盾"],["新增","不足4舱时，装入2舱"]],
+		"1_32":[["新增","获得5点护盾"]],
+		"1_33":[["获得6点护盾","获得8点护盾"],["空舱时","不足4舱时"]],
+		"2_33":[["抽牌前按留手牌获得墨","抽牌后按留手牌获得墨"]],
+		"3_35":[["先数手牌，再抽牌","先抽牌，再数手牌"],["获得6点护盾","获得7点护盾"]]
+	}
 	var longest=0
 	for h in 4:
 		for slot in range(76):
@@ -124,6 +137,15 @@ func test_faces():
 			var one=book.card(key)
 			var two=book.card(key+"+")
 			var diff=Bulletin.changes(one,two)
+			check(diff.size()<=3 and diff.all(func(row):return row.size()==2 and row[0]!=row[1] and "" not in row),"ambiguous change "+key)
+			if key in samples:check(diff==samples[key],"upgrade comparison "+key+" "+str(diff))
+			for idx in one.fx.size():
+				if idx>=one.clauses.size() or one.fx[idx] not in two.fx:continue
+				var same=two.fx.find(one.fx[idx])
+				if same>=two.clauses.size():continue
+				var line=one.clauses[idx]
+				check(line==two.clauses[same] or line.trim_prefix("再")==two.clauses[same].trim_prefix("再"),"reworded unchanged action "+key)
+
 			var shape=func(op):return [op[0],op[2]]
 			check(one.cost>two.cost or one.fx.map(shape)!=two.fx.map(shape),"numeric upgrade "+key)
 			check(one.name+"+"==two.name and one.rank==two.rank and one.kind==two.kind and not diff.is_empty(),"identity or changes "+key)

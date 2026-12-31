@@ -57,6 +57,7 @@ var _last_ability={}
 var _forecast={}
 var _ready_cards={}
 var _ready_rows={}
+var _ready_branches={}
 var turn_ready=0.
 var _last_fight = -1
 
@@ -837,6 +838,8 @@ func _message(s:Dictionary,fight,pick:int,_selected:Dictionary)->String:
 	if s.get("life_bar",{}).get("down",false):
 		return (note if "锁血" in note else "本轮锁血 · "+note) if note!="" else "首领倒地，本轮锁血 · 结束回合后起身"
 	if note=="":note=_forecast.get("benefit","")
+	# The action ticket already displays the total for shield-only plays.
+	if not _forecast.is_empty() and _forecast.get("damage",0)==0 and note=="获得%d点护盾"%_forecast.get("shield",0):note=""
 	if _forecast.get("seal","")!="":return (note+" · " if note!="" else "三色合印 · ")+_forecast.seal
 	if note!="":return note
 	if _forecast.get("missing","")!="":return _forecast.missing
@@ -1017,7 +1020,7 @@ func _slot(p,s:Dictionary,slot:Dictionary,pick:int,focus:int)->void:
 			# line that will be copied, even if the other line is also playable.
 			flag=_forecast.subject[i]
 			rows=_held_line(p.book.card(card)) if flag in ["照抄","拓梦"] else []
-		p.cards.paint_hand(p,card,visible,i,selected,overdraw and not selected and not hover and flag=="",hover,flag,rows)
+		p.cards.paint_hand(p,card,visible,i,selected,overdraw and not selected and not hover and flag=="",hover,flag,rows,_ready_branches.get(i,{}) if flag in ["触发","合印"] else {})
 	p.set_print_transform(p.offset,0,Vector2.ONE*p.zoom)
 
 # Cards are always printed at the same dimensions, including while dragged.
@@ -1369,6 +1372,7 @@ func paint(p, fight, selected: int) -> void:
 	var reading=lift_index if lift_index>=0 else pick
 	_ready_cards.clear()
 	_ready_rows.clear()
+	_ready_branches.clear()
 	_forecast={}
 	if _handoff.is_empty() and fight.has_method("outlook") and s.outcome=="":
 		var ending=p.hover(_end_zone(p)) and not p.lifting
@@ -1384,7 +1388,8 @@ func paint(p, fight, selected: int) -> void:
 				var data=fight.outlook(i,_aim.focus)
 				_ready_cards[i]="合印" if data.get("seal","")!="" else "触发"
 				_ready_rows[i]=data.get("active_rows",[])
-		if reading in range(s.hand.size()):_forecast=fight.outlook(reading,_aim.focus)
+				if not data.branches.is_empty():_ready_branches[i]=data.branches
+		if not ending and reading in range(s.hand.size()):_forecast=fight.outlook(reading,_aim.focus)
 	_tray(p,visible,fight,pick,card if _available(visible,pick) else {},y,_last_ability)
 	_controls(p,visible,pick,card,top,p.h,_last_ability)
 	if _handoff.is_empty():_hand(p,s,pick,top,bottom,hand)

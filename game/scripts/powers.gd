@@ -3,22 +3,22 @@ extends RefCounted
 ## modifiers installed for the rest of the encounter.
 const PowerSet=preload("res://scripts/power_set.gd")
 const DURING={
-	"speed":"每次追斩多造成%d点伤害",
-	"case":"每次追斩多得%d点护盾",
-	"inkling":"每次追斩抽%d张牌",
-	"bird":"每次集戳得%d羽",
-	"plate":"每次打出潮牌多得%d盾",
-	"rust":"每轮开始得%d棘",
-	"dock":"每段受击后得%d盾",
-	"return":"每轮开始，消耗至多%d舱换等量护盾",
-	"bilge":"每次集戳装%d舱",
-	"mist":"每轮开始获得%d墨",
-	"drip":"每出1张刃牌获得%d墨",
-	"fog":"轮初有烬时，消耗1烬施%d墨",
-	"chime":"每次响铃造成%d点伤害",
-	"den":"每次响铃得%d盾",
-	"zero":"每出1张零费牌，造成%d点伤害",
-	"credit":"每次集戳得%d筹"
+	"speed":"本战每次追斩，多造成%d点伤害",
+	"case":"本战每次追斩，获得%d点护盾",
+	"inkling":"本战每次追斩，抽%d张牌",
+	"bird":"本战每次集戳，获得%d羽",
+	"plate":"本战每打出1张潮牌，获得%d点护盾",
+	"rust":"本战每轮开始时，获得%d棘",
+	"dock":"本战每段受击后，获得%d点护盾",
+	"return":"每轮开始时，消耗至多%d舱，获得等量护盾",
+	"bilge":"本战每次集戳，装入%d舱",
+	"mist":"本战每轮开始时，获得%d墨",
+	"drip":"本战每打出1张刃牌，获得%d墨",
+	"fog":"每轮开始时若有烬，消耗1烬，获得%d墨",
+	"chime":"本战每次响铃，造成%d点伤害",
+	"den":"本战每次响铃，获得%d点护盾",
+	"zero":"本战每打出1张零费牌，造成%d点伤害",
+	"credit":"本战每次集戳，获得%d筹"
 }
 static func continuous(fx:Array)->Dictionary:
 	var grants={}

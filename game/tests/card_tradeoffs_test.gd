@@ -37,7 +37,7 @@ func cast(f,slot:int=0)->Dictionary:
 	var card=f.hand_card(slot)
 	var w=f.outlook(slot)
 	check(w==f.outlook(slot) and f.s==before and f.take_contacts().is_empty(),"悬停改变战局 "+card.id)
-	check(Light.spans(card,w.active_rows).size()==w.active_rows.size(),"高亮位置 "+card.id)
+	check(Light.spans(card,w.active_rows,w.branches).size()==w.active_rows.size(),"高亮位置 "+card.id)
 	check(f.play(slot),"打不出 "+card.id)
 	check(w.loss==before.foe_hp-f.s.foe_hp and w.shield==maxi(0,f.s.block-before.block),"预览不符 "+card.id)
 	return w
@@ -94,7 +94,7 @@ func shipwright():
 			var w=cast(f)
 			var kept=stock-4 if paid else stock+(2 if plus else 0)
 			check(f.s.cargo==kept and f.s.block==(8 if plus else 7)+(8 if paid else 0),"修船锤 "+str(stock)+plus)
-			if plus:check(("花4舱" if paid else "装入2舱") in w.benefit,"锤子只提示当前分支")
+			if plus:check(("消耗4舱" if paid else "装入2舱") in w.benefit,"锤子只提示当前分支")
 			check(f.s.resource==2,"分两次得盾只给一次棘")
 	for stock in [3,4]:
 		var f=board(1,["1_65","1_20+"],{"cargo":stock})

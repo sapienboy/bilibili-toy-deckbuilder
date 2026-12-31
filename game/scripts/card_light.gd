@@ -61,16 +61,26 @@ static func glint(p,at:Vector2,unit:float,flag:String):
 	p.diamond(heart,reach*.36,tint)
 
 # Ranges are measured on the exact printed string. No reflow or font changes.
-static func spans(card:Dictionary,active:Array)->Array:
+static func spans(card:Dictionary,active:Array,branches:Dictionary={})->Array:
 	if active.is_empty():return []
 	var result=[]
 	# Some guard cards state the fixed amount first and the conditional
 	# amount second. Locate the exact clause, including sentence boundaries.
 	var paper="。"+card.text
 	for j in active:
-		var phrase=card.clauses[j]
+		var phrase:String=card.clauses[j]
 		var start=paper.find("。"+phrase+"。")
-		if start>=0:result.append(Vector2i(start,start+phrase.length()))
+		if start<0:continue
+		# The paid, fallback and guaranteed effects can share one print row.
+		# Keep offsets relative to the actual face, including tuned numbers.
+		var left=0
+		var right=phrase.length()
+		match branches.get(j,""):
+			"borrow":right=phrase.find("，否则")
+			"load","haul":left=phrase.find("。")+1
+			"guard","pay","stow","sink":right=phrase.find("。")
+			"free":left=phrase.find("追斩")
+		if left>=0 and right>left:result.append(Vector2i(start+left,start+right))
 	return result
 
 static func wash(p,face:Font,origin:Vector2,text:String,px:int,offset:int,rows:Array,flag:String):

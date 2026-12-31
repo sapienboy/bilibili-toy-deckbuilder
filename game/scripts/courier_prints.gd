@@ -81,7 +81,7 @@ const ROWS={
 const CONDITIONS={
 	"no_feather":"没有羽时","full_edge":"有3锋",
 	"in_form":"本牌用剑式","no_form":"未用剑式",
-	"spare_chips":"至少2筹","cash":"本轮已收摊","streak":"连中未断","shown":"牌顶已亮时"
+	"spare_chips":"至少2筹","cash":"本轮已收摊","streak":"连中未断","shown":"有明牌时"
 }
 const EFFECTS={
 	"plume_guard":"花2羽得#盾","plume_gap":"花1羽让敌人露出#轮破绽",

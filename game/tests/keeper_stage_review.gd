@@ -64,11 +64,12 @@ class Desk extends "res://scripts/main.gd":
 		if text!="" and not bold:print_line(font,r,text,fs)
 		if modal=="relic_detail" and not _help_layer:detail.append(text)
 		super.txt(r,text,fs,color,align,bold)
-	func wrap(r:Rect2,text:String,fs:float,color:Color,align:int=0,bold:bool=false):
+	# Both plain paragraphs and tinted item text pass through this layout.
+	func wrap_terms(r:Rect2,text:String,fs:float,color:Color,align:int,bold:bool,terms):
 		copy.append(text)
 		if modal=="relic_detail" and not _help_layer:detail.append(text)
 		bounds=r
-		super.wrap(r,text,fs,color,align,bold)
+		super.wrap_terms(r,text,fs,color,align,bold,terms)
 		bounds=Rect2()
 
 var p:Desk

@@ -253,7 +253,7 @@ func txt(r:Rect2,text:String,fs:float,color:Color,align:int=1,bold:bool=false):
 const NO_LEAD="，。、？！…：；」』》）］】”’％%×"
 const NO_TAIL="「『《（［【“‘×"
 
-func _paragraph(raw:String,limit:float,fs:int)->Array:
+func _paragraph(raw:String,limit:float,fs:int,terms=null)->Array:
 	if raw.is_empty() or _width(raw,fs)<=limit:return [raw]
 	# Chinese and numbers share a baseline, but they cannot break in the
 	# same places. Prefer clauses and balance the final pair of lines.
@@ -263,6 +263,13 @@ func _paragraph(raw:String,limit:float,fs:int)->Array:
 	var advance=PackedFloat32Array()
 	cost.resize(n+1)
 	next.resize(n+1)
+	# The hoverable label should remain one visible word. A very narrow
+	# panel can still split it, in which case both pieces keep their ink.
+	var protected_at=PackedByteArray()
+	protected_at.resize(n+1)
+	if terms!=null:
+		for mark in terms.scan(raw):
+			for cut in range(mark[0]+1,mark[1]):protected_at[cut]=1
 	for c in raw:advance.append(_width(c,fs))
 	for start in range(n-1,-1,-1):
 		var span=0.
@@ -276,6 +283,7 @@ func _paragraph(raw:String,limit:float,fs:int)->Array:
 			var loss=100.+cost[j+1]
 			if not right.is_empty():
 				if left in NO_TAIL or right in NO_LEAD:loss+=300.
+				if protected_at[j+1]:loss+=220.
 				if left in "0123456789" and right in "0123456789点费张轮格次伤盾攻血能墨锋铃羽筹舱枚折层烬棘戳段封/":loss+=260.
 				if left in "+-/" and right in "0123456789":loss+=250.
 				if left in "。？！；”」":loss-=6.
@@ -293,23 +301,27 @@ func _paragraph(raw:String,limit:float,fs:int)->Array:
 		at_char=next[at_char]
 	return result
 
-func lines_for(text:String,limit:float,fs:int) -> Array:
+func lines_for(text:String,limit:float,fs:int,terms=null) -> Array:
 	var key=str(fs)+"/"+str(roundi(limit))+"/"+text
+	if terms!=null:key=str(terms.get_instance_id())+"/"+key
 	if _wraps.has(key): return _wraps[key]
 	var rows=[]
 	for para in text.split("\n"):
-		rows.append_array(_paragraph(para,limit,fs))
+		rows.append_array(_paragraph(para,limit,fs,terms))
 	if _wraps.size()>900: _wraps.clear()
 	_wraps[key]=rows
 	return rows
 
 func wrap(r:Rect2,text:String,fs:float,color:Color,align:int=0,bold:bool=false):
+	wrap_terms(r,text,fs,color,align,bold,null)
+
+func wrap_terms(r:Rect2,text:String,fs:float,color:Color,align:int,bold:bool,terms):
 	if r.size.x<=0 or r.size.y<=0 or text.is_empty(): return
 	var f=maxi(8,roundi(fs))
-	var rows=lines_for(text,r.size.x,f)
+	var rows=lines_for(text,r.size.x,f,terms)
 	while f>10 and (rows.size()-1)*f*1.33+f>r.size.y+0.5:
 		f-=1
-		rows=lines_for(text,r.size.x,f)
+		rows=lines_for(text,r.size.x,f,terms)
 	var lh=f*1.33
 	var y=r.get_center().y-lh*rows.size()/2
 	for row in rows:

@@ -146,6 +146,23 @@ func _stories():
 		_item(Shore.GIFT+story,page[0])
 	_close()
 
+func _power_list()->String:
+	var entries=PackedStringArray(["# 能力牌 · "+str(ProjectSettings.get_setting("application/config/version")),"",
+		"打出能力牌后，持续效果保留到这场战斗结束，同名效果可以叠加。写着「打出时」的那一项只结算一次。点角色脚下的图标查看当前层数，或按 B 一起看成长、状态和能力。"])
+	var total=0
+	for h in Foundation.HEROES.size():
+		var rows=PackedStringArray()
+		for id in book.collection_ids(h):
+			var first=book.card(id)
+			if first.kind!="power":continue
+			var second=book.card(id+"+")
+			rows.append("| %s | %d 费　%s | %d 费　%s |"%[first.name,first.cost,first.text,second.cost,second.text])
+		entries.append_array(PackedStringArray(["","## %s · %d 张"%[book.hero(h).name,rows.size()],"","| 牌名 | 原牌 | 升级后 |","| --- | --- | --- |"]))
+		entries.append_array(rows)
+		total+=rows.size()
+	_check(total==powers,"能力牌核对表数量")
+	return "\n".join(entries)+"\n"
+
 func _initialize():
 	lines.append("# 鲸落邮局 · 全卡查询\n")
 	lines.append("四人各有 72 张收藏牌，合计 288 张。每人另有 4 张奇遇牌，全册共 304 张。原牌和升级版共用一个编号。\n")
@@ -157,23 +174,26 @@ func _initialize():
 	_relics()
 	_stories()
 	_check(cards.size()==304 and items.size()==Foundation.VISIBLE_RELICS and powers==52,"总数")
+	var power_list=_power_list()
 	if not errors.is_empty():
 		printerr("\n".join(errors))
 		quit(1)
 		return
-	var content="\n".join(lines)+"\n"
-	if "--check" in OS.get_cmdline_user_args():
-		if not FileAccess.file_exists(FILE) or FileAccess.get_file_as_string(FILE).replace("\r\n","\n")!=content:
-			printerr("docs/cards.md 与现行牌表有差异，请重新生成。")
-			quit(1)
-			return
-	else:
-		var out=FileAccess.open(FILE,FileAccess.WRITE)
-		if not out:
-			printerr("无法写入 docs/cards.md")
-			quit(1)
-			return
-		out.store_string(content)
-		out.close()
-	print("docs/cards.md · ",cards.size()," 张牌，",cards.size()*2," 个牌面，",items.size()," 件信物")
+	var documents={FILE:"\n".join(lines)+"\n","res://../docs/powers.md":power_list}
+	for path in documents:
+		var content=documents[path]
+		if "--check" in OS.get_cmdline_user_args():
+			if not FileAccess.file_exists(path) or FileAccess.get_file_as_string(path).replace("\r\n","\n")!=content:
+				printerr(path.get_file()+" 与现行牌表有差异，请重新生成。")
+				quit(1)
+				return
+		else:
+			var out=FileAccess.open(path,FileAccess.WRITE)
+			if not out:
+				printerr("无法写入 "+path.get_file())
+				quit(1)
+				return
+			out.store_string(content)
+			out.close()
+	print("docs/cards.md · ",cards.size()," 张牌，",cards.size()*2," 个牌面，",items.size()," 件信物 · docs/powers.md ",powers," 张能力牌")
 	quit()

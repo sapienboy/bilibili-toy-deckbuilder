@@ -46,34 +46,34 @@ const CARDS=[
 ]
 const TERMS={
 	"swallow_pin":"每轮首次连出两张不同色的牌时，获得%d羽",
-	"brush_cloak":"每轮首次消耗羽，获得%d点护盾",
-	"river_post":"每轮首次在潮牌后出刃牌，造成%d点穿盾伤害",
-	"whetstone":"每轮首次追斩后，下次牌击多造成%d点伤害",
+	"brush_cloak":"每轮首次消耗羽时，获得%d点护盾",
+	"river_post":"每轮首次潮牌接刃牌，造成%d点穿盾伤害",
+	"whetstone":"每轮首次追斩后，下次牌击首段多%d点伤害",
 	"twin_plumes":"每轮首次燕返时，获得%d点护盾",
-	"palm_wind":"每轮开始，每点锋获得%d点护盾",
+	"palm_wind":"每轮开始时，每点锋获得%d点护盾",
 	"sun_halo":"每轮首次三色集戳时，获得%d锋",
-	"geese":"每轮首次纯色集戳，下轮多抽%d张",
+	"geese":"每轮首次纯色集戳时，下轮多抽%d张牌",
 	"wave_seal":"每轮打出首张潮牌时，装入%d舱",
 	"hook_vine":"每轮首次消耗舱时，获得%d棘",
 	"bronze_coat":"每轮首次消耗棘时，获得%d点护盾",
 	"mooring":"敌人行动后，每点剩盾装1舱，至多%d舱",
-	"keel_spike":"每轮首次回澜炮后，下次牌击多%d点伤害",
+	"keel_spike":"每轮首次回澜炮后，下次牌击首段多%d点伤害",
 	"reef_seal":"挡住敌方本轮全部攻击后，造成%d点穿盾伤害",
-	"lightship":"不足6舱时集戳，获%d盾，每轮限1次",
+	"lightship":"集戳时若不足6舱，获得%d点护盾。每轮限1次",
 	"north_wall":"轮末至少有8舱时，额外保留%d棘",
 	"moon_ink":"每轮打出首张潮牌时，获得%d墨",
 	"red_incense":"每轮首次消耗墨时，获得%d点护盾",
-	"sleep_pearl":"每轮开始时有墨，获得%d点护盾",
+	"sleep_pearl":"每轮开始时若有墨，获得%d点护盾",
 	"firefly":"每轮首次消耗墨时，追加%d点穿盾伤害",
 	"paper_doll":"每轮首次拓梦后，抽%d张牌",
 	"ice_heart":"每轮首次拓梦后，下轮获得%d点护盾",
 	"butterfly":"每轮打出首张刃牌时，获得%d墨",
 	"star_pillow":"每轮首次三色集戳时，获得%d墨",
-	"cat_scale":"每轮出过零费牌后，首张付费牌给%d筹",
-	"gold_thread":"每轮首次消耗筹，下次牌击多造成%d点伤害",
-	"night_market":"每轮开始时有至少3筹，获得%d点护盾",
-	"fish_sticks":"每轮首次用顺爪抽到零费牌时，下次牌击多%d点伤害",
-	"moon_debt":"每轮首次用顺爪抽到付费牌时，获得%d筹",
+	"cat_scale":"每轮打出零费牌后，再打出首张付费牌时获得%d筹",
+	"gold_thread":"每轮首次消耗筹时，下次牌击首段多%d点伤害",
+	"night_market":"每轮开始时若至少有3筹，获得%d点护盾",
+	"fish_sticks":"每轮顺爪首次抽到零费牌，下次牌击首段多%d点伤害",
+	"moon_debt":"每轮顺爪首次抽到付费牌，获得%d筹",
 	"mouse_gift":"响铃后手牌不超过3张时，下轮获得%d点护盾。每轮限1次",
 	"ferry_coin":"每轮首次顺爪后，下轮多抽%d张牌",
 	"plummet":"每轮首次纯色集戳时，每张手牌造成%d点穿盾伤害"
@@ -87,15 +87,6 @@ const OPENING=[
 	[["show_top",1],["coinbag",2],["coinbag",2],["plan",1],["b",4],["draw",1],["fare",1],["fresh",2]]]
 
 # The one-off upgrade may arrange something for a later turn.
-static func _on_play(code:String,template:String)->String:
-	match code:
-		"slow":return "打出时，给下轮存#点护盾"
-		"fresh":return "打出时，使下轮多抽#张牌"
-		"next":return "打出时，使下次牌击多#点伤害"
-		"frost":return "打出时，使墨在#轮内不减少"
-		"hold":return "打出时，使剩余护盾保留#轮"
-	return "打出时"+template
-
 static func append_to(collection:Dictionary,effects:Dictionary={},resources:Array=[]):
 	for h in CARDS.size():
 		for i in CARDS[h].size():
@@ -111,7 +102,7 @@ static func append_to(collection:Dictionary,effects:Dictionary={},resources:Arra
 				var ops=[[code,n,""]]
 				if plus and not effects.is_empty():
 					var bonus=OPENING[h][i].duplicate()
-					var line=_on_play(bonus[0],effects[bonus[0]]).replace("@",resources[h])
+					var line="打出时，"+effects[bonus[0]].replace("@",resources[h])
 					bonus[1]=Tune.effect(id,1,bonus[0],bonus[1],line)
 					ops.append([bonus[0],bonus[1],""])
 					clauses.append(line.replace("#",str(bonus[1])))

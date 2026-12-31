@@ -55,7 +55,7 @@ class ChangedFaces extends "res://scripts/canvas.gd":
 		if probe:
 			for sheet in PAPERS:
 				# One short and one long real card exercise both body sizes.
-				for id in ["1_31","0_01"]:
+				for id in ["1_72+","0_01"]:
 					cards.paint(self,id,Rect2(Vector2(16,16),sheet))
 			return
 		if paired:
@@ -407,7 +407,7 @@ func all_prints():
 	var widest=0.
 	var most=0
 	for h in 4:
-		for base in p.book.collection_ids(h):
+		for base in p.book.collection_ids(h)+[p.book.thread_card(h,0),p.book.thread_card(h,1),p.book.thread_card(h,2),p.book.thread_card(h,3)]:
 			var keys_both=terms.words(p.book.card(base))
 			var upgraded=terms.words(p.book.card(base+"+"))
 			for word in upgraded:
@@ -440,7 +440,7 @@ func all_prints():
 					for c in word+terms.TERMS[word]:
 						if c.unicode_at(0)>127 and not p.font.has_char(c.unicode_at(0)):p.missing[c]=1
 				count+=1
-	check(count==576,"incomplete face coverage")
+	check(count==608,"incomplete face coverage")
 	print(prefix," notes ",count,", printed ",p.print_type,", most ",most,", tallest ",crowded," ",tallest," / 522, hand width ",widest)
 
 func upgrade_notes():
@@ -474,6 +474,30 @@ func upgrade_notes():
 		key(KEY_ESCAPE)
 		await frame()
 
+func check_editions(base:String,templates:Dictionary):
+	var a=p.book.card(base).text
+	var b=p.book.card(base+"+").text
+	for paper in [Vector2(244,342),Vector2(365,514)]:
+		var model=templates[[paper,maxi(a.length(),b.length())<12]]
+		var field=model[0]
+		field.size.x=floorf(field.size.x*.5+.001)*2
+		var pair=p.cards._paired_copy(p,a,b,field,model[1])
+		check(pair[0][1]==pair[1][1] and pair[0][1]>=13,"upgrade type changed "+base)
+		for i in 2:
+			var copy=a if i==0 else b
+			var px=pair[i][1]
+			var rows=pair[i][0]
+			check("".join(rows)==copy and rows.size()<=pair[i][2],"incomplete upgrade "+base)
+			check(px*(1.+(pair[i][2]-1)*(1.12 if pair[i][2]>=5 else 1.18))<=field.size.y+.01,"comparison too tall "+base)
+			var cursor=0
+			for row in rows:
+				cursor+=row.length()
+				check(p._width(row,px)<=field.size.x+.01,"comparison too wide "+base)
+				for span in p.cards.terms.scan(copy):
+					check(cursor<=span[0] or cursor>=span[1],"split comparison word "+base+" "+span[2])
+		if base=="1_20":
+			check(pair[0][0].slice(1)==pair[1][0].slice(1,pair[0][0].size()),"matching repair costs moved")
+
 func all_bodies():
 	var sample=ChangedFaces.new()
 	sample.probe=true
@@ -495,6 +519,7 @@ func all_bodies():
 	var stray=[]
 	for h in 4:
 		for base in p.book.collection_ids(h)+[p.book.thread_card(h,0),p.book.thread_card(h,1),p.book.thread_card(h,2),p.book.thread_card(h,3)]:
+			check_editions(base,templates)
 			for suffix in ["","+"]:
 				var card=p.book.card(base+suffix)
 				var raw=card.text
@@ -518,7 +543,7 @@ func all_bodies():
 						if p._width(line,size)>field.size.x+.01:over.append([card.id,line,size,field.size.x])
 						if offset<raw.length() and line[-1].is_valid_int() and raw[offset] in "0123456789烬棘戳段封伤盾层次轮张点倍筹铃墨锋羽星梦舱能血力颗攻":
 							stray.append([card.id,line,raw[offset]])
-						if offset<raw.length() and raw.substr(offset-1,2) in ["伤害","否则","明牌","获得","从抽"]:
+						if offset<raw.length() and raw.substr(offset-1,2) in ["伤害","否则","明牌","获得","从抽","每费"]:
 							cuts.append([card.id,raw.substr(offset-1,2),rows])
 						for span in spans:
 							if span[0]<offset and offset<span[1]:cuts.append([card.id,span[2],rows])

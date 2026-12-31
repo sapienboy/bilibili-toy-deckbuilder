@@ -859,13 +859,13 @@ func _compare(p,r:Rect2):
 		var x=first+i*456
 		var y=r.position.y+220
 		var cr=Rect2(Vector2(x,y),art)
-		var title="原始" if i==0 else "升级后"
+		var title="原牌" if i==0 else "升级后"
 		var ink=WHITE if i==0 else Color("#9fe5c9")
 		p.brush(Rect2(x,y-62,art.x,56),title,37,ink)
 		_rule(p,Rect2(x,y-40,art.x*.29,10),Color(ink,.62))
 		_rule(p,Rect2(x+art.x*.71,y-40,art.x*.29,10),Color(ink,.62))
 		var id=base+("+" if i==1 else "")
-		p.cards.paint(p,id,cr)
+		p.cards.paint_edition(p,id,cr)
 		var term=terms.pointed(p,id,cr)
 		if term!="":focus=term
 	_seal(p,Vector2(first+410,r.get_center().y+62),36,"升")

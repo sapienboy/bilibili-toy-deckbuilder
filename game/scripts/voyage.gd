@@ -315,20 +315,20 @@ func load_data(data:Dictionary) -> bool:
 		if back.source!="camp" and back.index not in range(back.page.options.size()):
 			return false
 	_seal_old_pages(state)
-	# 书签存了选项的旧说明。按已经亮出的牌号重读，不重抽，也不重开商店。
+	# 按书签里已经亮出的编号重读说明，保留原价、售出标记和抽取顺序。
 	var shown=[state.page]
 	if state.stage=="deckpick":shown.append(state.previous.page)
 	for page in shown:
-		if not migrating and page.kind not in ["card","shop","upgrade","erase"]:continue
+		if not migrating and page.kind not in ["card","shop","upgrade","erase","relic","talent"]:continue
 		for o in page.options:
 			if not o is Dictionary or not o.has("action"):continue
-			if migrating and o.action=="voy_talent":
+			if o.action=="voy_talent":
 				var opt=book.talent(state.hero,page.get("tier",state.chapter),o.arg)
 				o.label=opt.name
 				o.desc=opt.text
-			elif migrating and o.action=="voy_relic":
-				var kit=book.relic(o.arg)
-				o.label=kit.name
+			elif o.action=="voy_relic" or (o.action=="voy_buy" and o.has("relic")):
+				var kit=book.relic(o.relic)
+				if not o.get("sold",false):o.label=kit.name
 				o.desc=kit.text
 			elif o.action in ["voy_card","voy_buy","voy_deck"] and book.is_card(o.get("card"),state.hero):
 				var card=book.card(o.card)

@@ -12,34 +12,38 @@ const COMMON={
 	"潮牌":"右上角盖着潮戳的牌。花色和牌的费用、稀有度无关。",
 	"星牌":"右上角盖着星戳的牌。花色和牌的费用、稀有度无关。",
 	"主敌":"多人战中只看领头的敌人，不算同伴和部位。",
-	"上张刃牌":"本轮紧接上一张，且那张是刃牌。已移除或留待下轮收回的牌不能拿。",
+	"上张刃牌":"只看本轮刚打出的那张牌。它得是刃牌，且还能收回。",
 	"上轮":"只看刚结束的那一轮。第一轮没有上轮记录。",
 	"向上取整":"当前有奇数点墨时，取较大的一半。例如有3墨就消耗2墨。",
 	"收回":"把本轮已打出的刃牌拿回手中。已移除或留待下轮收回的牌不算。再打仍要付费。",
-	"本轮已收回刃牌":"本轮已经从出牌堆拿回过刃牌。抽到同名牌不算。",
+	"本轮已收回刃牌":"本轮拿回过打出的刃牌。抽到同名牌不算。",
 	"紧接刃牌":"本轮上一张刚打出的是刃牌。中间不能出别的牌。",
 	"压舱":"敌人行动后，每剩1点护盾就能存1舱。上限可叠加。存进舱的盾不能再保留。",
 	"上轮挡住全部攻击":"上一轮敌人出过手，且没打掉你的生命。敌人没进攻时不算。",
 	"照抄":"看手里的其他牌。立刻得到指定牌的留手效果，那张牌仍在手里。",
-	"沉底":"把亮出的那张放到抽牌堆最底下。没有明牌时只翻开牌顶。",
+	"沉底":"把明牌移到抽牌堆最下面。只剩一张时，牌顶不变。",
 	"折返":"本轮最近三张牌，两头同色，中间不同。如刃、潮、刃。算上正在打的这张。",
 	"主敌将连击":"主敌的招式至少打两次，且还没有被打断。",
 	"上轮未失血":"上一轮没有扣过生命。第一轮不会触发。",
-	"留手":"写有「留到轮末」的牌。锁住或着火的牌不算。提前结算不弃牌，轮末还能生效。",
-	"下轮效果":"已有下轮生效的护盾、能量、抽牌、穿盾伤害或收回的牌。还留在手里的牌不算。",
-	"明牌":"打出前已亮出的抽牌堆顶牌。如亮出2费牌，「每费」的效果算两份。",
+	"留手":"写着「留到轮末」的牌。锁住或着火的不算。照抄后仍能留手。",
+	"下轮效果":"已存下的护盾、能量、抽牌、穿盾伤害或要收回的牌。还在手里的不算。",
+	"明牌":"已亮出的牌堆顶牌。打出前亮着的牌决定这次效果。",
 	"紧接零费牌":"上一张打出的牌费用为零。合印不计入出牌。",
 	"留到轮末":"轮末还在手中才生效，随后弃掉。锁住或烧掉的牌不算。",
 	"余牌":"数手里还剩几张，不算正在打的这张。",
 	"下轮收回本牌":"打出后暂存。下轮先拿回再抽牌。",
-	"下轮":"下一轮开头生效。拓梦抄下的那份立刻生效。",
-	"回能":"立刻回能，能超过起手值。轮末清空。",
+	"下轮":"下一轮开始时生效。照抄到的效果立即生效。",
+	"回能":"立即获得能量，能超过本轮的起始值。",
+	"护盾":"每点挡1点伤害，挡不住穿盾伤害。轮末通常清空。",
+	"手牌":"手里最多10张牌。数剩余手牌时，刚打的这张不算。",
+	"首张牌":"本轮打出的第一张牌。合印不算出牌。",
+	"前2张牌":"本轮打出的第一张或第二张牌。",
 	"能量为零":"先付牌费。算到这句时，手上没有能量才生效。",
 	"先手":"本轮打出的第一张牌。合印不算出牌。",
-	"牌击":"用牌直接打出的伤害，受力和破绽影响。刃戳加强首击，追斩另算。",
+	"牌击":"用牌直接打出的伤害，受力量和破绽影响。刃戳加强首击，追斩另算。",
 	"下次牌击":"下次用牌直接攻击时生效。加伤只加第一段，多打一次则追加一段。",
 	"半血":"生命上限的一半。恰好剩一半，也算在内。",
-	"力":"每点力让每段牌击多造成1点伤害。",
+	"力量":"每点力量让每段牌击多造成1点伤害。",
 	"破绽":"牌击的伤害提高一半，零头舍去。",
 	"虚弱":"敌人基础攻击减少25%，最低1伤。",
 	"穿盾":"越过护盾，直接扣生命。",
@@ -49,18 +53,18 @@ const COMMON={
 	"领队":"只看主敌本轮是否进攻，同伴的攻击不算。",
 	"零费":"打这张牌不花能量。",
 	"付费牌":"打出时要花能量的牌。",
-	"置顶":"放到抽牌堆最上面，下次先抽。",
+	"置顶":"放到抽牌堆顶。指定首张时，从牌顶往下找。",
 	"本战移除":"打出后移出牌堆，下一战归还。只留到轮末不会移除。",
 	"能力":"打出后本战不再抽到。持续效果留到战斗结束，同名可叠加。",
 	"已出牌":"本轮在这张之前打出的牌，不算这张。",
 	"已出刃":"本轮在这张之前打出的刃牌，改过花色的按新花色算。",
 	"已出零费":"本轮在这张之前打出的零费牌。",
-	"上张":"本轮紧接在这张前面打出的牌。第一张牌没有上张。",
+	"上张":"本轮在这张之前刚打出的牌。首张牌没有上张。",
 	"同色戳":"照这张牌出手时的花色再盖戳。",
 	"异色":"和本轮上一张打出的牌花色不同。第一张不算。",
 	"集戳":"每三枚邮戳结算一次。同色增强下张牌，三色立即发动合印。",
 	"本牌集戳":"轮到这张牌时已有两枚戳，正好补齐一组。",
-	"纯色":"一组三枚戳全同色，连招效果翻倍。",
+	"纯色":"三枚邮戳花色相同，下张牌的邮戳加成翻倍。",
 	"截击":"本轮先于护盾挡伤，反弹挡下的一半，零头进一。",
 	"三色":"刃、潮、星各一枚，集齐时立即发动合印。",
 	"合印":"三枚邮戳各不相同时，自动发动一次角色招式。按 Q 查看。",
@@ -84,13 +88,13 @@ const COMMON={
 	"顺爪":"抽1张，本轮免费。如果本来就零费，额外得2筹。"
 }
 const ALIASES={
-	"本战力":"力","本轮力":"力","每段受击":"受击",
+	"每段受击":"受击","不同色":"异色","已出过牌":"已出牌","已打出":"已出牌","本轮此前":"已出牌",
 	"付费":"付费牌","零费牌":"零费",
-	"纯色集戳":"纯色","力量":"力","下轮收益":"下轮效果","留手牌":"留手",
+	"纯色集戳":"纯色","下轮收益":"下轮效果","留手牌":"留手",
 	"连出刃、非刃、刃":"折返","连出潮、非潮、潮":"折返","连出星、非星、星":"折返",
-	"上张潮":"上张","上张刃":"上张","上张星":"上张","接异色":"异色","与上张异色":"异色",
+	"接异色":"异色","与上张异色":"异色","与上张不同色":"异色",
 
-	"舱量":"舱"
+	"舱量":"舱","能力牌":"能力","剩余手牌":"手牌"
 }
 var TERMS=COMMON.duplicate()
 var _by_first={}
@@ -101,6 +105,7 @@ var last_box=Rect2()
 var last_terms=[]
 
 var _aliases=ALIASES.duplicate()
+var match_draws=false
 
 func _init(extra:Dictionary={},aliases:Dictionary={}):
 	TERMS.merge(preload("res://scripts/courier_prints.gd").TERMS)
@@ -117,6 +122,7 @@ func _init(extra:Dictionary={},aliases:Dictionary={}):
 		TERMS["铃"]=TERMS["铃"].replace("1铃","%d铃"%Tune.courier(3,"bead",1))
 		TERMS["响铃"]=TERMS["响铃"].replace("1能","%d能"%Tune.courier(3,"refill",1)).replace("1张","%d张"%Tune.courier(3,"ring",1))
 	_aliases.merge(aliases,true)
+	match_draws=TERMS.has("抽牌")
 	for token in TERMS.keys()+_aliases.keys():
 		if not _by_first.has(token[0]):_by_first[token[0]]=[]
 		_by_first[token[0]].append(token)
@@ -129,7 +135,7 @@ func scan(text:String)->Array:
 	var pos=0
 	while pos<text.length():
 		var start=pos
-		if text.substr(pos,2)=="恢复":
+		if text.substr(pos,2) in ["恢复","回复"]:
 			var stop=pos+2
 			while stop<text.length() and text[stop].is_valid_int():stop+=1
 			if stop>pos+2 and text.substr(stop,3)=="点能量":
@@ -141,7 +147,16 @@ func scan(text:String)->Array:
 			while end<text.length() and text[end].is_valid_int():end+=1
 			if end<text.length() and text[end]=="能":
 				pos=end+1
+				if pos<text.length() and text[pos]=="量":pos+=1
 				marks.append([start,pos,"回能"])
+				continue
+		if match_draws and text[pos]=="抽":
+			var stop=pos+1
+			while stop<text.length() and text[stop].is_valid_int():stop+=1
+			if stop>pos+1 and text.substr(stop,1)=="张":
+				pos=stop+1
+				if text.substr(pos,1)=="牌" and text.substr(pos,2)!="牌击":pos+=1
+				marks.append([start,pos,"抽牌"])
 				continue
 		for token in _by_first.get(text[pos],[]):
 			if text.substr(pos,token.length())==token:
@@ -160,7 +175,10 @@ func words(card:Dictionary)->Array:
 	# phrase remains individually inspectable on the printed line.
 	if "留到轮末" in result or "下轮收回本牌" in result:result.erase("下轮")
 	if card.kind=="power" and "能力" not in result:result.append("能力")
-	if result.is_empty():result.append(["刃戳","潮戳","星戳"][card.suit])
+	# Hover always resolves the printed word. Keep the comparison column about the
+	# distinctive terms when a hand already contains several special effects.
+	if result.size()>3:result.erase("护盾")
+	if result.size()>3:result.erase("手牌")
 	return result
 
 func begin():

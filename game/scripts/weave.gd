@@ -2,22 +2,22 @@ extends RefCounted
 ## A card can convert an existing resource into another, extend its lifetime or
 ## cash it out. All mutations go through fight's normal resolution primitives.
 const RULES={
-	"feather":"获得#羽", "flock":"耗尽羽，每点追加#点伤害", "wing":"每有1羽，获得#点护盾", "fletch":"花1羽，追斩#次",
-	"dives":"每有1羽，下次牌击多#点伤害", "bird":"本战每次集戳获得#羽", "frag":"破绽时追斩#次",
-	"alt":"若与上张不同色，获得#羽", "stitch":"花2羽，恢复#点能量", "quill":"花1羽，延长已有破绽#轮",
+	"feather":"获得#羽", "flock":"耗尽羽，每点追加#点伤害", "wing":"每有1羽，获得#点护盾", "fletch":"消耗1羽，追斩#次",
+	"dives":"每有1羽，下次牌击首段多#点伤害", "frag":"破绽时追斩#次",
+	"alt":"与上张不同色时，获得#羽", "stitch":"消耗2羽，恢复#点能量", "quill":"消耗1羽，延长已有破绽#轮",
 	"ballast":"装入#舱", "store":"将至多#点护盾存入舱", "launch":"耗尽舱，每舱追加#点伤害",
 	"double":"每4舱得#棘", "pump":"至少有4舱时，消耗4舱再获得#点护盾", "drain":"耗尽棘，每点装#舱",
-	"boiler":"每3棘装入#舱", "bilge":"本战每次集戳装入#舱", "raft":"每4舱追加#点伤害",
-	"return":"每轮开始，消耗至多#舱换等量护盾", "surge":"花6舱，再攻击3次，每次#点伤害",
+	"boiler":"每3棘装入#舱", "raft":"每4舱追加#点伤害",
+	"surge":"消耗6舱，再攻击3次，每次#点伤害",
 	"soot":"每点烬造成#点伤害", "wash":"将至多#烬换成等量墨", "cinder":"花3烬抽#张牌",
 	"bud":"向梦注入#点", "feed":"消耗至多#烬，每点增加2梦", "lucid":"每6梦获得#点护盾",
 	"wake":"满6梦才碎梦，每6梦换#墨", "thaw":"花4烬使墨保留#轮", "pause":"梦龄减#轮",
-	"fire":"留#烬", "mirror":"每6梦造成#点穿盾伤害", "fog":"本战每轮开始用1烬换#墨",
-	"plan":"将抽牌堆首张零费牌置顶", "fare":"将抽牌堆首张付费牌置顶",
-	"coinbag":"获得#筹", "raise":"每有1筹，获得#点护盾", "ante":"耗尽筹，每筹追加#点伤害", "stake":"花2筹，响铃#次",
-	"hedge":"下次押错恢复#点能量", "credit":"本战集戳得#筹",
+	"fire":"留#烬", "mirror":"每6梦造成#点穿盾伤害",
+	"plan":"置顶首张零费牌", "fare":"置顶首张付费牌",
+	"coinbag":"获得#筹", "raise":"每有1筹，获得#点护盾", "ante":"耗尽筹，每筹追加#点伤害", "stake":"消耗2筹，响铃#次",
+	"hedge":"下次押错恢复#点能量",
 	"pocket":"每剩2张手牌，获得#筹", "worth":"每次连中获得#点护盾", "chain":"每次连中造成#点伤害",
-	"deal":"花1筹，抽#张牌", "roll":"将最贵的手牌置顶，获得#铃"
+	"deal":"消耗1筹，抽#张牌", "roll":"将最贵的手牌置顶，获得#铃"
 }
 const CONDITIONS={
 	"stance":"剑式就绪", "winged":"至少有2羽时", "follow":"本轮已追斩时", "swinging":"本轮已换式",

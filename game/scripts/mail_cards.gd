@@ -15,9 +15,9 @@ const Rhythm=preload("res://scripts/courier_rhythm.gd")
 const SUITS = ["刃","潮","星"]
 const RESOURCE = ["锋","棘","墨","铃"]
 const INTRO = {
-	"first":"若是本轮首张牌", "edge":"若上张是刃牌", "sea":"若上张是潮牌", "sky":"若上张是星牌",
+	"first":"作为本轮首张牌时", "edge":"上张是刃牌时", "sea":"上张是潮牌时", "sky":"上张是星牌时",
 	"fin":"打出后集齐三戳", "low":"生命不超过一半", "kill":"目标生命不超过一半",
-	"late":"本轮已出至少2张牌时", "hurt":"上轮失血", "att":"主敌将攻击时",
+	"late":"本轮已打出至少2张牌时", "hurt":"上轮失血", "att":"主敌将攻击时",
 	"idle":"主敌不攻击时", "crack":"敌方有破绽时", "foil":"目标有护盾时",
 	"rich":"至少有2@时", "heavy":"至少5@", "bare":"自己没有护盾时", "safe":"自己有护盾时",
 	"left":"留到轮末", "cross":"本轮已合印时", "dry":"能量为零", "tiny":"剩余手牌不超过2张时"
@@ -26,42 +26,41 @@ const EFFECTS = {
 	"a":"造成#点伤害", "b":"获得#点护盾", "hit":"攻击2次，每次#点伤害",
 	"multi":"攻击3次，每次#点伤害", "rain":"攻击5次，每次#点伤害",
 	"pierce":"造成#点穿盾伤害", "draw":"抽#张牌", "open":"使敌方获得#轮破绽", "weak":"使敌方虚弱#轮",
-	"e":"恢复#点能量", "future":"下轮多#点能量", "fresh":"下轮多抽#张牌",
-	"temp":"本轮获得#点力量", "pow":"本战增加#点力", "steal":"本战敌人攻击降低#点",
+	"e":"恢复#点能量", "future":"下轮多获得#点能量", "fresh":"下轮多抽#张牌",
+	"temp":"本轮获得#点力量", "pow":"本战获得#点力量", "steal":"本战敌人攻击降低#点",
 	"heal":"恢复#点生命", "pay":"失去#点生命", "ex":"本战移除",
 	"fuel":"获得#@", "hold":"剩余护盾保留#轮", "slow":"下轮获得#点护盾", "wait":"下轮造成#点穿盾伤害",
-	"combo":"下次连招多造成#点伤害", "next":"下次牌击的首段多#点伤害",
+	"combo":"下次连招多造成#点伤害", "next":"下次牌击首段多#点伤害",
 	"stamp":"再盖#枚同色戳", "repeat":"下次牌击多打#次",
 	"red":"每有1锋，追加#点伤害", "silk":"每点锋获得#点护盾", "spend":"耗尽锋，每点追加#点伤害",
-	"sword":"本轮每打过1张刃牌，追加#点伤害", "speed":"本战每次追斩多造成#点伤害",
-	"case":"本战每次追斩多得#点护盾", "flash":"追斩#次", "inkling":"本战每次追斩抽#张牌",
+	"sword":"本轮此前每打出1张刃牌，追加#点伤害",
+	"flash":"追斩#次",
 	"bash":"每2点护盾追加1点伤害", "slam":"按自身护盾值造成伤害，最多留40盾", "ram":"耗尽护盾，每点造成#点伤害",
-	"thorn":"每1棘造成#点伤害", "shell":"每有1棘，获得#点护盾",
-	"plate":"本战每出1张潮牌，获得#点护盾", "rust":"本战每轮开始获得#棘", "dock":"本战每段受击后获得#点护盾",
-	"stay":"接下来#轮，棘不减少", "rage":"耗尽棘，每点追加#点伤害",
+	"thorn":"每点棘造成#点伤害", "shell":"每有1棘，获得#点护盾",
+	"stay":"#轮内棘不减少", "rage":"耗尽棘，每点追加#点伤害",
 	"blot":"另造成墨值一半的伤害", "flare":"造成墨值#倍的伤害", "dream":"每有2墨，再获得1点护盾",
 	"lit":"消耗一半墨，向上取整。每点追加#点伤害", "burn":"耗尽墨，每点追加#点伤害",
-	"dye":"使墨翻倍，最多增加#墨", "frost":"接下来#轮，墨不减少",
-	"mist":"本战每轮开始获得#墨", "drip":"本战每出1张刃牌，获得#墨",
-	"run":"本轮每打过1张牌，追加#点伤害", "tail":"本轮已出牌每张获得#点护盾",
+	"dye":"使墨翻倍，最多增加#墨", "frost":"#轮内墨不减少",
+	"run":"本轮此前每打出1张牌，追加#点伤害", "tail":"本轮已出牌每张获得#点护盾",
 	"coin":"随机造成#点伤害或获得#点护盾", "twocoin":"掷两次，每次随机造成#点伤害或获得#点护盾",
-	"free":"本轮每打过1张零费牌，追加#点伤害",
+	"free":"本轮此前每打出1张零费牌，追加#点伤害",
 	"full":"每剩1张手牌，追加#点伤害", "bag":"每剩1张手牌，获得#点护盾",
-	"chime":"本战每次响铃造成#点伤害", "den":"本战每次响铃获得#点护盾",
-	"bell":"立即响铃#次", "zero":"本战每出1张零费牌，造成#点伤害", "swipe":"每有1铃，追加#点伤害",
-	"swing":"下张付费牌打出后恢复#点能量", "returnhand":"下轮收回本牌"
+	"bell":"立即响铃#次", "swipe":"每有1铃，追加#点伤害",
+	"swing":"打出下张付费牌后，恢复#点能量", "returnhand":"下轮收回本牌"
 }
 
 static func build(current:bool=true) -> Dictionary:
 	var collection = {}
 	var effects=EFFECTS.duplicate()
 	effects.merge(Weave.RULES)
+	# One ongoing rule for both the face and its stacked combat icon.
+	for code in Powers.DURING:effects[code]=Powers.DURING[code].replace("%d","#")
 	effects.merge(Rhythm.EFFECTS)
 	effects.merge(Links.EFFECTS)
 	var conditions=INTRO.duplicate()
 	conditions.merge(Weave.CONDITIONS)
 	conditions.merge(Rhythm.CONDITIONS)
-	conditions.merge({"used":"本轮已合印时","early":"若是本轮前2张牌之一","other":"若与上张不同色"})
+	conditions.merge({"used":"本轮已合印时","early":"作为本轮前2张牌之一时","other":"与上张不同色时"})
 	for writer in [Couriers,Harbour]:
 		effects.merge(writer.EFFECTS)
 		conditions.merge(writer.CONDITIONS)
@@ -138,8 +137,9 @@ static func build(current:bool=true) -> Dictionary:
 static func _face_text(_id:String,fx:Array,desc:PackedStringArray,current:bool)->String:
 	# Print guaranteed guard first. The resolution order and the workshop's
 	# indexed fields stay intact, including the first-guard stamp.
-	if current and desc.size()==2 and fx[0][0] in ["pump","dream"] and fx[1][0]=="b":
-		return desc[1]+"。"+desc[0]+"。"
+	if current and desc.size()==2 and fx[1][0]=="b" and fx[1][2]=="":
+		if fx[0][0] in ["pump","dream"] or (fx[0][0]=="fresh" and fx[0][2]=="emptyhold"):
+			return desc[1]+"。"+desc[0]+"。"
 	return "。".join(desc)+"。"
 
 static func _value(value: String, plus: bool) -> int:

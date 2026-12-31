@@ -22,7 +22,55 @@ func opening(h:int,version:String,hp:int):
 		"chapter":1,"relics":[],"deck":deck},11,false,9207)
 	return f
 
+func bookmark(v,label:String):
+	var current=v.save_data()
+	var old=current.duplicate(true)
+	var shown=[old.page]
+	if old.stage=="deckpick":shown.append(old.previous.page)
+	var replaced=0
+	for page in shown:
+		for option in page.options:
+			if option.has("card") or option.has("relic") or option.action=="voy_talent":
+				option.desc="旧书签中的说明"
+				replaced+=1
+	var reopened=preload("res://scripts/voyage.gd").new()
+	verify(replaced>0 and reopened.load_data(JSON.parse_string(JSON.stringify(old))),"reopen "+label)
+	# The entire voyage, including RNG, offer order, price and sold labels,
+	# must match a freshly printed page after a JSON round trip.
+	verify(reopened.save_data()==current,"old wording or other changes "+label)
+
+func old_bookmarks():
+	section="saved pages"
+	for h in 4:
+		var v=preload("res://scripts/voyage.gd").new()
+		v.start(h,1,3181)
+		var region=v.info().options[0]
+		v.act(region.action,region.arg)
+		if v.d.rows.is_empty():
+			var step=v.info().options[0]
+			v.act(step.action,step.arg)
+		v._relic_page("chest")
+		bookmark(v,"three gifts")
+		v.d.letters.append(v.Tide.STAMPS[0])
+		v._talent_page()
+		bookmark(v,"talent")
+		v.d.letters.pop_back()
+		v._card_page(0)
+		bookmark(v,"three cards")
+		v.d.gold=150
+		v._make_shop()
+		bookmark(v,"shop")
+		v.d.stock[1].sold=true
+		v._shop_page()
+		bookmark(v,"sold")
+		v._buy(2)
+		bookmark(v,"shop behind deck")
+		v._camp()
+		v._deck_page("upgrade","camp")
+		bookmark(v,"upgrade")
+
 func _initialize():
+	old_bookmarks()
 	for h in 4:
 		for version in ["","+"]:
 			for hp in [1,2,3,40]:

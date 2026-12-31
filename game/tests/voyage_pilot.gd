@@ -157,13 +157,12 @@ func _trinket(id:int)->float:
 # All keeper offerings share a category. Compare their trigger requirements
 # with the current deck, never the number assigned to their border.
 func _gift_value(id:int,d:Dictionary)->float:
-	var gift=book.relic(id)
+	if not Gifts.valid(id):return _trinket(id)
 	var value=6.
 	var sizes=[0,0,0]
 	var cheap=0
 	var heavy=0
 	var kept=0
-	var back=0
 	var multi=0
 	for key in d.deck:
 		var c=book.card(key)
@@ -172,28 +171,29 @@ func _gift_value(id:int,d:Dictionary)->float:
 		cheap+=int(c.cost==0)
 		heavy+=int(c.cost>=2)
 		kept+=int(tags.has("left"))
-		back+=int(_has_any(tags,["returnhand","stow"]))
 		multi+=int(_has_any(tags,["hit","rain","multi","flash","tines"]))
-	var line=gift.text
+	# The public trigger and reward are already typed. A rewrite such as
+	# “力量增加” → “获得力量” must not affect a fixed-seed replay.
+	var rule=Gifts.ITEMS[id]
+	var trigger=rule[3]
+	var reward=rule[4]
 	var total=float(maxi(1,d.deck.size()))
+	var suits=[["first_blade","third_blade","tide_blade","blade_tide"],["first_tide","tide_blade","blade_tide"],["first_star"]]
 	for i in 3:
-		if SUITS[i]+"牌" in line or SUITS[i]+"邮" in line:
-			value+=clampf(6.*sizes[i]/total-1.8,-1.5,1.5)
-	if "三色" in line or "异色" in line:
-		value+=clampf(10.*sizes.min()/total-1.7,-2.,1.6)
-	if "同色" in line:value+=clampf(7.*sizes.max()/total-2.5,0.,1.6)
-	if ("回复" in line and "生命" in line) or "回血" in line:value+=1. if d.hp*2<d.max_hp else .35
-	if "留盾" in line or "保留" in line and "护盾" in line:value+=1.5 if hero==1 else .35
-	if "零费" in line and not ("没有零费" in line or "未用过零费" in line):value+=minf(2.,cheap*.55)-1.
+		if trigger in suits[i]:value+=clampf(6.*sizes[i]/total-1.8,-1.5,1.5)
+	if trigger=="alternate":value+=clampf(10.*sizes.min()/total-1.7,-2.,1.6)
+	if trigger in ["same","same_pair","first_double"]:value+=clampf(7.*sizes.max()/total-2.5,0.,1.6)
+	if reward=="heal":value+=1. if d.hp*2<d.max_hp else .35
+	if reward in ["keep","retain"]:value+=1.5 if hero==1 else .35
+	if trigger=="first_light":value+=minf(2.,cheap*.55)-1.
 	if not plan and comparison!="relics":return value
-	if "至少2费" in line or "至少2能" in line or "花2能" in line:
+	if trigger=="heavy" or reward=="fetch_heavy":
 		value+=minf(1.5,heavy*.7) if heavy else -4.
-	if "轮末" in line:value+=minf(2.,kept*.85) if kept else -1.
-	if "收回" in line:value+=minf(2.,back*.95) if back else -1.
-	if "命中" in line or "每段牌击" in line:value+=minf(2.,multi*.6)
-	if "第4张" in line or "第2张牌若比" in line:value+=minf(1.8,cheap*.5)
-	if "没有零费" in line or "未用过零费" in line:value-=minf(2.,cheap*.6)
-	if "每轮" in line and ("得" in line or "抽" in line):value+=.55
+	if trigger in ["end_spare","end_hand","end_empty","end_shield"] or (trigger=="first_hurt" and reward in ["strength","heal"]):
+		value+=minf(2.,kept*.85) if kept else -1.
+	if trigger=="opening" and reward=="power":value+=minf(2.,multi*.6)
+	var recurrent=trigger not in ["start","even","odd","second","early","first_hurt","opening_hit","opening_combo","opening_art","round_three","even_art"]
+	if recurrent and (reward in ["guard","draw","draw_next","open"] or trigger=="first_guard"):value+=.55
 	return value
 
 # At a fork the pilot receives only the visible icon and its own supplies.
@@ -247,7 +247,10 @@ func _port(d,p,o)->float:
 					elif count==2:value+=5.
 				return -value
 			if p.kind=="upgrade" and plan:
-				value+=float("盾" in c.text)*1.6+float("抽" in c.text)*.7
+				# Include cards that arrange the next draw even when the
+				# shorter print says 置顶 without spelling out 抽牌堆.
+				var draws=_has_any(_profile(c),["draw","fresh","blade_draw","page_draw","cheap_draw","borrow","deal","haul","plan","fare","inkling","geese","paper_doll","ferry_coin","fish_sticks","moon_debt"])
+				value+=float("盾" in c.text)*1.6+float(draws)*.7
 			return value
 		"voy_skip":return (7. if d.deck.size()<16 else 10.) if plan else (4. if d.deck.size()>18 else 0.)
 		"voy_buy":

@@ -391,32 +391,92 @@ func _gallery(p,info,ids:Array,start:int,chosen:int)->int:
 		p.hit(hit,"inspect",index)
 	return chosen if chosen>=0 else preview
 
-# Match clauses by their action, not by their place in the sentence. Inserting
-# an opening action must not make every later clause look like a replacement.
+# Compare the lines the player actually reads. A stronger hit is still one
+# hit entry, even when the resolver switches from normal to piercing damage.
+static func _printed(card:Dictionary)->Array:
+	var lines=[]
+	var clauses=card.get("clauses",[card.text])
+	var tags=card.get("tags",["text"])
+	for i in clauses.size():
+		var label:String=clauses[i]
+		lines.append({"tag":tags[i],"label":label,"pos":("。"+card.text).find("。"+label+"。")})
+	lines.sort_custom(func(a,b):return a.pos<b.pos)
+	return lines
+
+# Only changes in resolution that affect the result need a timing row.
+# Swapping a conditional second strike for a conditional single hit does
+# not change the order in which the guaranteed hit and the bonus resolve.
+static func _timing(before:Array,after:Array)->Array:
+	if before.size()!=2 or after.size()!=2:return []
+	var a=before[0].tag
+	var b=before[1].tag
+	if a!=after[1].tag:return []
+	if a=="unload" and b=="draw" and after[0].tag=="haul":
+		return ["先消耗舱，再抽牌","先抽牌，再消耗舱"]
+	if b!=after[0].tag:return []
+	if a=="a" and b=="open":return ["先攻击，再施加破绽","先施加破绽，再攻击"]
+	if a=="page_ink" and b=="page_draw":return ["抽牌前按留手牌获得墨","抽牌后按留手牌获得墨"]
+	if a=="b" and b=="cheap_draw":return ["先数手牌，再抽牌","先抽牌，再数手牌"]
+	return []
+
+static func _compare(first:String,second:String)->Array:
+	if first==second:return []
+	# Keep the same effect in place when only its trigger has changed.
+	var start=first.get_slice("，",0)
+	if start.ends_with("时") and first.contains("，"):
+		var rest=first.trim_prefix(start+"，")
+		var next=second.get_slice("，",0)
+		if rest==second:return [start,"取消此条件"]
+		if next.ends_with("时") and rest==second.trim_prefix(next+"，"):return [start,next]
+	if first.contains("。") and first.get_slice("。",1)==second.get_slice("。",1):
+		first=first.get_slice("。",0)
+		second=second.get_slice("。",0)
+	# A condition retained on both cards need not crowd out the changed value.
+	for split in ["。","，"]:
+		if not first.contains(split) or not second.contains(split):continue
+		var shared=first.get_slice(split,0)+split
+		if second.begins_with(shared) and not second.trim_prefix(shared).begins_with("否则"):
+			first=first.trim_prefix(shared)
+			second=second.trim_prefix(shared)
+	# The upgrade keeps the old action and adds an exception or a fallback.
+	for split in ["。","，"]:
+		if second.begins_with(first+split):return ["新增",second.trim_prefix(first+split)]
+	return [first,second]
+
 static func changes(old:Dictionary,updated:Dictionary)->Array:
 	var rows=[]
-	if old.cost!=updated.cost:rows.append(["%d 能"%old.cost,"%d 能"%updated.cost])
-	var before=Array(old.get("clauses",[old.text]))
-	var after=Array(updated.get("clauses",[updated.text]))
-	var prev=Array(old.get("tags",["text"]))
-	var next=Array(updated.get("tags",["text"]))
-	for i in range(after.size()-1,-1,-1):
-		var j=before.find(after[i])
+	if old.cost!=updated.cost:rows.append(["费用 %d"%old.cost,"费用 %d"%updated.cost])
+	var before=_printed(old)
+	var after=_printed(updated)
+	var timing=_timing(before,after)
+	if not timing.is_empty():
+		rows.append(timing)
+		before.reverse()
+	# Compare life payment and exhaustion separately. Removing a payment
+	# never means it was replaced by a new attack.
+	for i in range(before.size()-1,-1,-1):
+		var tag=before[i].tag
+		if tag not in ["pay","ex"] or after.any(func(it):return it.tag==tag):continue
+		rows.append([before[i].label,"不再失去生命" if tag=="pay" else "可再次抽到"])
+		before.remove_at(i)
+	for i in range(before.size()-1,-1,-1):
+		var line=before[i]
+		var j=after.find_custom(func(it):return it.label==line.label)
 		if j<0:continue
-		after.remove_at(i)
-		next.remove_at(i)
-		before.remove_at(j)
-		prev.remove_at(j)
-	for i in after.size():
-		var j=prev.find(next[i])
-		if j<0:
-			rows.append(["新增",after[i]])
+		before.remove_at(i)
+		after.remove_at(j)
+	for line in after:
+		if before.is_empty():
+			rows.append(["新增",line.label])
 			continue
-		rows.append([before[j],after[i]])
-		prev.remove_at(j)
-		before.remove_at(j)
-	for line in before:rows.append([line,"不再需要" if line.begins_with("失去") else "移除这条"])
-	if rows.is_empty() and old.text!=updated.text:rows.append(["顺序调整","按新顺序生效"])
+		var match_at=0
+		if before.size()!=after.size():
+			var same=before.find_custom(func(it):return it.tag==line.tag)
+			if same>=0:match_at=same
+		var diff=_compare(before[match_at].label,line.label)
+		if not diff.is_empty():rows.append(diff)
+		before.remove_at(match_at)
+	for line in before:rows.append([line.label,"取消"])
 	return rows
 
 func _diff(p,old:Dictionary,updated:Dictionary):
@@ -445,7 +505,7 @@ func _upgrade(p,opt,index:int):
 		var face=Rect2(left,210,244,342)
 		var ink=Color("9ff7db") if n else CREAM
 		p.txt(Rect2(left,161,244,44),"升级后" if n else "原牌",26,ink,1,true)
-		p.cards.paint(p,opt.upgraded if n else opt.card,face,false,false,p.hover(face))
+		p.cards.paint_edition(p,opt.upgraded if n else opt.card,face,p.hover(face))
 		p.hit(face,"card_detail",index)
 	kit._chevron(p,Vector2(1274,382),16,GOLD)
 	_diff(p,p.book.card(opt.card),changed)

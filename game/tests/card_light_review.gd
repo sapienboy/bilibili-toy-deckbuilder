@@ -3,6 +3,7 @@ extends "res://tests/clarity_review.gd"
 ## The hands, enemy armour and colours below are staged. No profile is written.
 class Stock extends "res://scripts/cards_view.gd":
 	var marks={}
+	var lit={}
 	var labels=[]
 	var printed={}
 	func _imprint(p,r:Rect2,hero:int,kind:String,unit:float):
@@ -11,10 +12,12 @@ class Stock extends "res://scripts/cards_view.gd":
 		var row=[]
 		for i in range(first,p.texts.size()):row.append(p.texts[i][0])
 		if row!=[kind]:labels.append(row)
-	func paint_hand(p,id:String,r:Rect2,index:int,selected:bool=false,dimmed:bool=false,hovered:bool=false,flag:String="",active:Array=[]):
+	func paint_hand(p,id:String,r:Rect2,index:int,selected:bool=false,dimmed:bool=false,hovered:bool=false,flag:String="",active:Array=[],branches:Dictionary={}):
 		marks[index]=[flag,active.duplicate()]
+		var face=p.book.card(id)
+		lit[index]=Light.spans(face,active,branches).map(func(span):return face.text.substr(span.x,span.y-span.x))
 		var first=p.texts.size()
-		super.paint_hand(p,id,r,index,selected,dimmed,hovered,flag,active)
+		super.paint_hand(p,id,r,index,selected,dimmed,hovered,flag,active,branches)
 		var lines=[]
 		for j in range(first,p.texts.size()):lines.append([p.texts[j][0],p.texts[j][2]])
 		printed[index]=lines
@@ -61,6 +64,19 @@ func demo_ink():
 	check(p.cards.marks[4]==["留手",[1]] and p.cards.marks[2]==["",[]],"closed copy or zero energy")
 	move(Vector2.ONE)
 	await settle()
+
+func alternate_lines():
+	await intro(1,0,["1_20+","1_02+","1_21+","1_11+","1_18"])
+	var s=p.fight.s
+	s.cargo=2
+	await settle("cargo")
+	check(p.cards.lit[0]==["不足4舱时，装入2舱"],"stale repair preview")
+	check(p.cards.lit[1][0]=="至少有2舱时，再抽1张牌","do not mark a guaranteed draw")
+	check(p.cards.lit[2]==["暂存最贵付费牌，每费装3舱"],"wrong payable cargo branch")
+	var lines=p.cards.printed[0].duplicate(true)
+	s.cargo=6
+	await settle("repair")
+	check(p.cards.printed[0]==lines and p.cards.lit[0]==["至少有4舱时，消耗4舱再获得8点护盾"],"repair text moved or lit both branches")
 
 func change_targets():
 	await intro(1,11,["1_24","1_01","1_09","1_18","1_04"])
@@ -138,6 +154,7 @@ func _cases():
 		p._motion=extent.y==1080
 		await process_frame
 		await demo_ink()
+		await alternate_lines()
 		await change_targets()
 		await show_seal()
 		await fan(prefix)

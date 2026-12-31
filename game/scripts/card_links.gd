@@ -8,15 +8,15 @@ const ROWS={
 }
 
 const EFFECTS={
-	"borrow":"收回上张刃牌并回1能，否则抽#张牌",
-	"stow":"暂存最贵的牌，每费装#舱。无付费牌装1舱",
+	"borrow":"收回上张刃牌并回1能量，否则抽#张",
+	"stow":"暂存最贵付费牌，每费装#舱。否则装1舱",
 	"ripen":"有梦则催长1轮，无梦则施加#墨",
 	"swap":"将最贵的手牌与牌顶互换"
 }
 const TERMS={
 	"收回刚出的刃牌":"仅限本轮上张，改色也算。已移除或下轮收回的不能拿。",
 	"暂存":"手牌移到一旁，下轮抽牌前拿回。不算打出，也不触发留到轮末。",
-	"最贵":"看手里当前能移动的牌，取费用最高的一张。同费取最左边。本轮免费的算零费。",
+	"最贵":"剩余手牌中费用最高的一张。同费取最左边，跳过锁牌和湿信。",
 	"催长":"梦种照常长一次。满三轮当即破裂，其余轮初效果不动。",
 	"牌顶互换":"手里这张放上牌顶，原来的牌顶拿到手里。任一边没牌就不换。"
 }
@@ -79,7 +79,7 @@ static func note(book,before:Dictionary,after:Dictionary,index:int)->String:
 		match fx[0]:
 			"borrow":
 				var id=last_blade(before)
-				if id!="":return "收回「%s」 · 回1能"%book.card(id).name
+				if id!="":return "收回「%s」 · 恢复1点能量"%book.card(id).name
 				var available=before.draw.size()+before.discard.size()
 				return "抽%d张"%mini(fx[1],mini(available,book.HAND_LIMIT-before.hand.size()+1)) if available else "无牌可抽"
 			"stow":

@@ -248,22 +248,18 @@ static func strike_label(unit:Dictionary)->String:
 	return Brief.strike(unit)
 
 # 拆招和牌面使用同一份词表。点数独立着色，正文不拆出新的按钮。
-static func ink_line(p,r:Rect2,row:String,fs:int):
-	var marks=_terms.scan(row)
+static func ink_line(p,r:Rect2,row:String,fs:int,marks:Array,offset:int):
 	var base=Color("251e28")
 	var keyword=Color("a72b1b")
 	var number=Color("88301f")
 	var start=0
 	var spot=0
-	var last=-1
 	var tone=base
 	for i in row.length()+1:
 		var shade=base
 		if i<row.length():
-			if spot<marks.size() and i==marks[spot][0]:
-				last=marks[spot][1]
-				spot+=1
-			if i<last:shade=keyword
+			while spot<marks.size() and marks[spot][1]<=offset+i:spot+=1
+			if spot<marks.size() and marks[spot][0]<=offset+i:shade=keyword
 			elif row[i] in "0123456789%":shade=number
 		if shade!=tone or i==row.length():
 			if i>start:
@@ -292,7 +288,7 @@ func _intent_layout(p,cells:Array,heading:String,stamp:String,copy:String)->Dict
 			var inside=width-2*padding
 			var split=name_width+stamp_width>inside
 			if maxf(name_width,stamp_width)>inside:continue
-			var rows=[] if copy=="" else p.lines_for(copy,inside-3.,fs)
+			var rows=[] if copy=="" else p.lines_for(copy,inside-3.,fs,_terms)
 			var title=(fs+6.)*(2. if split else 1.)+14.
 			var height=title+(21. if rows else 2.)+leading*rows.size()
 			if height>gap.size.y:continue
@@ -334,8 +330,12 @@ func _intent_note(p,s,cells:Array,index:int,heading:String,stamp:String,copy:Str
 	p.shade(paper,Color("fffbe299"),Color("faecd390"))
 	p.line(Vector2(paper.position.x,y),Vector2(r.end.x,y),rim,1.6)
 	y+=9.
+	var marks=_terms.scan(copy)
+	var offset=0
 	for row in layout.rows:
-		ink_line(p,Rect2(x,y,width,layout.leading),row,layout.fs)
+		offset=maxi(offset,copy.find(row,offset))
+		ink_line(p,Rect2(x,y,width,layout.leading),row,layout.fs,marks,offset)
+		offset+=row.length()
 		y+=layout.leading
 
 func paint(p,s):

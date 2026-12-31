@@ -46,6 +46,40 @@ func scan(dir:String):
 				if word in line:check(false,file+" "+str(i+1)+" 玩家文案出现内部用语「"+word+"」")
 			if "遗物" in line:check(file=="voyage.gd" and 'value.replace("遗物",' in line,"旧称只能用于存档迁移 "+file)
 
+class InkProbe:
+	var all=""
+	var colored=""
+	func _width(line:String,_px:int)->float:return line.length()*18.
+	func txt(_rect:Rect2,line:String,_fs:int,tint:Color,_align:int):
+		all+=line
+		if tint==Color("a72b1b"):colored+=line
+
+func intent_ink():
+	# Even in a gap too narrow for a whole term, both fragments must be
+	# tinted. Repeated terms on later rows use offsets in the full copy.
+	var intel=preload("res://scripts/intel.gd")
+	var body="击破护盾后，攻击降至6点。下轮获得4点护盾。"
+	var marks=intel._terms.scan(body)
+	for cut in range(1,body.length()):
+		var proof=InkProbe.new()
+		intel.ink_line(proof,Rect2(0,0,500,30),body.left(cut),18,marks,0)
+		intel.ink_line(proof,Rect2(0,30,500,30),body.substr(cut),18,marks,cut)
+		check(proof.all==body and proof.colored=="击破护盾下轮护盾","拆招换行丢字或漏色 "+str(cut))
+
+func read_terms(terms,line:String,tag:String):
+	var cursor=0
+	var marks=terms.scan(line)
+	for mark in marks:
+		check(mark[0]>=cursor and mark[1]>mark[0] and mark[1]<=line.length(),tag+" 词条越界或重叠")
+		check(not str(terms.TERMS.get(mark[2],"")).is_empty(),tag+" 缺少词条 "+mark[2])
+		cursor=mark[1]
+	return marks
+
+func exact_terms(terms,line:String)->Array:
+	var out=[]
+	for mark in terms.scan(line):out.append(line.substr(mark[0],mark[1]-mark[0]))
+	return out
+
 func _init():
 	scan("res://scripts")
 	check(Foundation.LETTER_MARKS==Atlas.STAMPS and Foundation.HEROES.size()==4,"投递员与印记")
@@ -64,16 +98,28 @@ func _init():
 	for i in range(1,Trials.LAST+1):
 		for rule in Trials.rules(i):
 			read_line(Trials.NAMES[i],rule,UNREAD+Foundation.HEROES+["来信","线索","点意图看解法","攻略","门槛"])
+	intent_ink()
 	var book=Book.new()
+	var faces=preload("res://scripts/cards_terms.gd").new()
+	var gifts=preload("res://scripts/relic_terms.gd").new()
+	check(exact_terms(gifts,"剩余能量，恢复12点能量，抽10张牌。")==["能量","恢复12点能量","抽10张牌"],"能量或抽牌标记不完整")
+	check(exact_terms(gifts,"本轮力量增加1。")==["力量"],"力量只亮了半个词")
+	check(exact_terms(faces,"上张是刃牌时，与上张不同色时。")==["上张","刃牌","与上张不同色"],"花色条件被截断")
+	check(faces.words({"text":"抽2张牌。","kind":"card","suit":0}).is_empty(),"未写在牌面上的邮戳不应出现")
 	for h in Foundation.HEROES.size():
 		read_line("人物 "+str(h),book.hero(h).lore,UNREAD)
-		for id in book.collection_ids(h):
+		for id in book.collection_ids(h)+[book.thread_card(h,0),book.thread_card(h,1),book.thread_card(h,2),book.thread_card(h,3)]:
 			for suffix in ["","+"]:
 				var c=book.card(id+suffix)
 				read_line(id+suffix,c.name+" "+c.text)
+				var marks=read_terms(faces,c.text,c.name)
+				for term in faces.words(c):
+					check(marks.any(func(m):return m[2]==term) or (c.kind=="power" and term=="能力"),c.name+" 词条和牌面不符 "+term)
+				if c.kind=="power":check(c.passive in c.text and c.passive!="",c.name+" 能力图标和牌面用语不符")
 	for i in Foundation.RELICS:
 		var item=book.relic(i)
 		read_line("信物 "+item.name,item.text)
+		check(not read_terms(gifts,item.text,item.name).is_empty(),item.name+" 缺少信物说明")
 	for id in book.enemy_ids():
 		var e=book.enemy(id)
 		read_line("意图 "+e.name,e.trait+e.counter,UNREAD)
